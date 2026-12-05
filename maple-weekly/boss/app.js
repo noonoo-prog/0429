@@ -2648,6 +2648,7 @@ function renderMobile(){
   }else if(filterMode!=="all"&&!weeklyList.length&&!monthlyList.length){
     list+='<div class="party-filter-empty compact"><strong>'+(filterMode==="solo"?"등록된 1인 보스가 없어요.":"2인 이상 파티가 없어요.")+'</strong><span>다른 캐릭터를 선택하거나 전체 보기를 눌러 주세요.</span></div>';
   }
+  if(!unlocked&&filterMode==="all"&&!REMAINING_ONLY&&!weeklyList.length&&!monthlyList.length)list+='<div class="remaining-empty">등록한 보스가 없어요. 위의 보스 등록을 눌러 시작하세요.</div>';
   list+='</div>';
 
   box.innerHTML=strip+summary+list;
@@ -3126,6 +3127,10 @@ async function syncNexon(inputKey,rememberKey=true){
         nexonLocalRemove(nexonStorage(id));nexonLocalRemove(nexonReportKey(id));nexonSessions.set(id,key);
       }
     }
+    stage="profile";
+    const avatarResult=await nexonRefreshProfiles(id,matched,key,progress);
+    report.profileCount=avatarResult.count;report.profileFailed=avatarResult.failed;
+    ensureActive();stage="query";
     const batches={bossWeekly:[],bossMonthly:[]};
     for(const {pi,name,ocid} of matched){
       ensureActive();
@@ -3158,9 +3163,6 @@ async function syncNexon(inputKey,rememberKey=true){
       report.saved.push(...items.map(({characterName,bossName,difficulty})=>({characterName,bossName,difficulty})));
       report.pending-=items.length;
     }
-    stage="profile";
-    const avatarResult=await nexonRefreshProfiles(id,matched,key,progress);
-    report.profileCount=avatarResult.count;report.profileFailed=avatarResult.failed;
     report.state="success";report.lastSuccess=Date.now();
     report.message="캐릭터 "+report.scanned+"명 조회 · 신규 "+report.saved.length+"개 저장 완료 · 외형 "+report.profileCount+"명"+(report.profileFailed?" ("+report.profileFailed+"명 조회 실패)":"")+keyNotice;
   }catch(e){
