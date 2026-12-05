@@ -194,6 +194,16 @@ body.mobile-single-view #mobileBoard:not([hidden]){display:block;max-width:720px
 .individual-boss-grid .individual-boss-tile.is-monthly{margin:0}
 @media(max-width:420px){.individual-character-card{padding:9px}.individual-character-top{gap:7px}.individual-avatar{width:70px;height:86px;flex-basis:70px}.individual-actions{gap:3px}.individual-edit{font-size:11px;padding:4px 7px}.individual-character-info .mobile-character-name-line{font-size:15px}}
 </style>
+<style>
+@media(min-width:960px){
+  body.mobile-single-view #mobileBoard .character-strip{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;padding:2px 0}
+  body.mobile-single-view #mobileBoard .char-tab{flex:none;padding:6px 11px;border:1px solid var(--owner-line);border-radius:8px;background:var(--surface);color:var(--owner-accent);font-size:12px;font-weight:850}
+  body.mobile-single-view #mobileBoard .char-tab.active{border-color:var(--owner-accent);background:color-mix(in srgb,var(--owner-accent) 14%,var(--surface))}
+  body.mobile-single-view #mobileBoard .mini-count{display:block;font-size:10px}
+  body.mobile-single-view #mobileBoard .individual-edit-list{display:flex;flex-direction:column;gap:5px}
+  body.mobile-single-view #mobileBoard .individual-edit-list .compact-main{grid-template-columns:68px minmax(0,1fr) auto}
+}
+</style>
 </head>
 <body>
 <div class="app-shell">
@@ -306,7 +316,7 @@ body.mobile-single-view #mobileBoard:not([hidden]){display:block;max-width:720px
 
 <div class="toast" id="toast"></div>
 <noscript><div style="padding:24px;font-family:sans-serif">JavaScript를 켜야 보스 현황판을 사용할 수 있어요.</div></noscript>
-<script defer src="./app.js?v=individual-avatar-v1"></script>
+<script defer src="./app.js?v=individual-avatar-v2"></script>
 <dialog id="nexonDialog" aria-labelledby="nexonTitle">
   <form method="dialog">
     <div class="nexon-dialog-title"><h3 id="nexonTitle">넥슨 보스 기록</h3><button id="nexonClose" aria-label="닫기" value="close">×</button></div>
