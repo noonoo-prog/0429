@@ -5088,3 +5088,41 @@ html[data-theme="dark"] #nexonDialog {
   border:1px solid var(--line-strong);
   color:var(--text);
 }
+
+/* Keep the mobile navigation and character summary on the same dark scale. */
+html[data-theme="dark"] .ownerbar {
+  background:#191d19;
+  border-color:#353b32;
+}
+html[data-theme="dark"] .char-tab {
+  background:#272b26;
+  color:#c7c9bb;
+  border-color:#44493e;
+}
+html[data-theme="dark"] .char-tab.active,
+html[data-theme="dark"] .owner-tab.active {
+  background:color-mix(in srgb,var(--owner-accent) 15%,#222620);
+  border-color:var(--owner-accent);
+  color:var(--owner-accent);
+}
+html[data-theme="dark"] .add-char-tab {
+  background:#252923!important;
+  color:#bcc1b1!important;
+}
+html[data-theme="dark"] .mobile-character-head {
+  background:#292d27;
+  color:#e1e0d4;
+  border-color:#41463b;
+  border-left-color:var(--owner-accent);
+}
+html[data-theme="dark"] .page-switch-btn.active,
+html[data-theme="dark"] .btn.primary,
+html[data-theme="dark"] .save-board-btn.needs-save {
+  background:#b6c68c;
+  border-color:#b6c68c;
+  color:#242b1b;
+}
+html[data-theme="dark"] .manage-menu>summary,
+html[data-theme="dark"] .boss-section-label {
+  color:#b8bead;
+}
