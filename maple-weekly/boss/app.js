@@ -1839,7 +1839,7 @@ function applyPayload(data){
 
 function loadRemote(show){
   if(show===false&&SELECT_ACTIVE)return Promise.resolve();
-  if(show!==false){document.getElementById("saveText").textContent="공용 DB 불러오는 중…";document.getElementById("mobileBoard").innerHTML='<div class="mobile-loading">보스판을 불러오는 중…</div>'}
+  if(show!==false){document.getElementById("saveText").textContent="공용 DB 불러오는 중…";document.getElementById("mobileBoard").innerHTML='<div class="mobile-loading">보스판을 불러오는 중…</div>';document.getElementById("desktopBoard").innerHTML=document.getElementById("mobileBoard").innerHTML}
   return callApi("bootstrap").then(function(data){
     if(SELECT_ACTIVE||dirty||saving)return;
     applyPayload(data);dirty=false;render();document.getElementById("saveText").textContent="공용 DB 연결됨";
@@ -1850,6 +1850,7 @@ function loadRemote(show){
     }
     document.getElementById("saveText").textContent="DB 연결 실패";
     document.getElementById("mobileBoard").innerHTML='<div class="mobile-loading">연결하지 못했어요.<br><button class="btn" style="margin-top:10px" onclick="location.reload()">다시 시도</button></div>';
+    document.getElementById("desktopBoard").innerHTML=document.getElementById("mobileBoard").innerHTML;
     toast(e.message||"보스판을 불러오지 못했습니다.");
   });
 }
@@ -2521,7 +2522,7 @@ function renderDesktop(){
       '<header class="character-column-head">'+
         '<div class="character-title-row">'+
           '<span class="drag-dots '+(unlocked&&filterMode==="all"?"order-enabled":"")+'" '+(unlocked&&filterMode==="all"?'draggable="true" data-drag-character="'+pi+'" title="드래그해서 캐릭터 순서 변경"':'aria-hidden="true"')+'>⠿</span>'+
-          '<input class="column-player-name player-input" data-player="'+pi+'" value="'+esc(p)+'" '+(unlocked?"":"disabled")+'>'+
+          '<input class="column-player-name player-input" data-player="'+pi+'" value="'+esc(p)+'" title="'+esc(p)+'" '+(unlocked?"":"disabled")+'>'+
           (pi===0?'<span class="representative-badge">대표</span>':'')+
           '<strong class="column-count '+(w>=LIMIT?"full":"")+'">'+w+'/'+LIMIT+'</strong>'+
           '<button class="remove-player column-remove" data-remove="'+pi+'" '+(unlocked?"":"disabled")+' aria-label="캐릭터 삭제">×</button>'+
