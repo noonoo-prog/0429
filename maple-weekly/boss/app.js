@@ -1798,7 +1798,7 @@ function normalizeBoard(board,name){
 function callApi(action,payload){
   payload=payload||{};
   var body=JSON.stringify(Object.assign({action:action},payload));
-  var readOnly=action==="bootstrap"||action==="checklist_bootstrap"||action==="poll_status"||action==="route_slots";
+  var readOnly=action==="bootstrap"||action==="checklist_bootstrap"||action==="poll_status"||action==="route_slots"||action==="character_profiles_get";
   var idempotentPartyWrite=action==="save_party_run_atomic"||action==="save_monthly_party_run_atomic";
   function attempt(n){
     return fetch(API_URL,{
@@ -1844,6 +1844,7 @@ function loadRemote(show){
   return callApi("bootstrap").then(function(data){
     if(SELECT_ACTIVE||dirty||saving)return;
     applyPayload(data);dirty=false;render();document.getElementById("saveText").textContent="공용 DB 연결됨";
+    return loadNexonSharedProfiles(true);
   }).catch(function(e){
     if(show===false&&APP.owners.length){
       document.getElementById("saveText").textContent="공용 DB 재연결 중…";
@@ -2965,7 +2966,7 @@ function pollStatus(){
   return callApi("poll_status",{includeChecklist:includeChecklist}).then(function(data){
     if(!data||data.ok!==true)throw new Error("동기화 상태 응답 오류");
     if(dirty||saving||SELECT_ACTIVE||CHECKLIST_SAVING)return;
-    var tasks=[];
+    var tasks=[loadNexonSharedProfiles()];
     if(!BOARD_VERSION||String(data.boardVersion)!==BOARD_VERSION){
       tasks.push(loadRemote(false));
     }
@@ -3035,15 +3036,61 @@ async function nexonGet(path,key){
   return r.json();
 }
 
-const nexonProfileCache=new Map();
+const nexonProfileCache=new Map(),nexonSharedProfiles=new Map();
+let nexonSharedLoading=null,nexonSharedLoadedAt=0,nexonSharedRevision=0;
+function nexonSharedRow(row){
+  if(!row||typeof row.owner_id!=="string"||typeof row.character_name!=="string")return null;
+  const image=nexonImageUrl(row.image_url);
+  if(!image)return null;
+  return {name:row.character_name,image,job:String(row.job||""),level:Number(row.level)||0,updatedAt:String(row.updated_at||"")};
+}
+function nexonMergeSharedRows(rows,replaceAll){
+  const next=replaceAll?new Map():new Map([...nexonSharedProfiles].map(([id,profiles])=>[id,new Map(profiles)]));
+  for(const row of rows){
+    const profile=nexonSharedRow(row);if(!profile)continue;
+    if(!next.has(row.owner_id))next.set(row.owner_id,new Map());
+    next.get(row.owner_id).set(profile.name,profile);
+  }
+  const signature=map=>JSON.stringify([...map].map(([id,profiles])=>[id,[...profiles].sort(([a],[b])=>a.localeCompare(b))]).sort(([a],[b])=>a.localeCompare(b)));
+  const changed=signature(next)!==signature(nexonSharedProfiles);
+  if(changed){nexonSharedProfiles.clear();next.forEach((v,k)=>nexonSharedProfiles.set(k,v))}
+  return changed;
+}
+function loadNexonSharedProfiles(force=false){
+  if(nexonSharedLoading)return nexonSharedLoading;
+  if(!force&&Date.now()-nexonSharedLoadedAt<30000)return Promise.resolve();
+  const revision=nexonSharedRevision;
+  nexonSharedLoading=callApi("character_profiles_get").then(data=>{
+    if(!data?.ok||!Array.isArray(data.profiles))throw Error("공용 외형 조회 실패");
+    if(revision!==nexonSharedRevision)return;
+    nexonSharedLoadedAt=Date.now();
+    if(nexonMergeSharedRows(data.profiles,true)){
+      nexonRefreshUI();
+      if(PAGE_VIEW==="board"&&!dirty&&!saving&&!SELECT_ACTIVE)renderMobile();
+    }
+  }).catch(()=>{}).finally(()=>{nexonSharedLoading=null});
+  return nexonSharedLoading;
+}
+async function saveNexonSharedProfiles(id,pin,profiles){
+  if(!profiles.length)return 0;
+  const items=profiles.map(({name,image,job,level})=>({name,image,job,level}));
+  const result=await callApi("character_profiles_save",{ownerId:id,pin,items});
+  if(!result?.ok||!Array.isArray(result.profiles)||result.profiles.length!==items.length)throw Error("외형 저장 결과를 확인하지 못했어요.");
+  nexonSharedRevision++;nexonMergeSharedRows(result.profiles,false);
+  return result.profiles.length;
+}
 function nexonProfileKey(id){return "boss-board-nexon-profiles-v1-"+id}
 function nexonImageUrl(value){
   try{const u=new URL(value);return u.protocol==="https:"&&u.hostname==="open.api.nexon.com"&&u.pathname.startsWith("/static/maplestory/character/look/")?u.href:""}catch{return ""}
 }
 function nexonCharacterProfiles(id){
-  if(nexonProfileCache.has(id))return nexonProfileCache.get(id);
-  let list=[];try{const raw=JSON.parse(nexonLocalGet(nexonProfileKey(id)));if(Array.isArray(raw))list=raw.filter(p=>p&&typeof p.name==="string").map(p=>({name:p.name,image:nexonImageUrl(p.image),job:String(p.job||""),level:Number(p.level)||0}))}catch{}
-  nexonProfileCache.set(id,list);return list;
+  if(!nexonProfileCache.has(id)){
+    let list=[];try{const raw=JSON.parse(nexonLocalGet(nexonProfileKey(id)));if(Array.isArray(raw))list=raw.filter(p=>p&&typeof p.name==="string").map(p=>({name:p.name,image:nexonImageUrl(p.image),job:String(p.job||""),level:Number(p.level)||0}))}catch{}
+    nexonProfileCache.set(id,list);
+  }
+  const profiles=new Map(nexonProfileCache.get(id).filter(p=>p.image).map(p=>[p.name,p]));
+  for(const [name,p] of nexonSharedProfiles.get(id)||[])profiles.set(name,p);
+  return [...profiles.values()];
 }
 function nexonStoreProfiles(id,list){
   nexonProfileCache.set(id,list);
@@ -3051,7 +3098,7 @@ function nexonStoreProfiles(id,list){
   else nexonLocalRemove(nexonProfileKey(id));
 }
 async function nexonRefreshProfiles(id,matched,key,progress){
-  const previous=nexonCharacterProfiles(id),list=[];
+  const previous=nexonCharacterProfiles(id),list=[],fresh=[];
   let failed=0;
   for(let i=0;i<matched.length;i+=3){
     progress("캐릭터 외형 "+Math.min(i+3,matched.length)+"/"+matched.length+" 확인 중…");
@@ -3060,13 +3107,13 @@ async function nexonRefreshProfiles(id,matched,key,progress){
         const basic=await nexonGet("character/basic?ocid="+encodeURIComponent(c.ocid),key);
         const image=nexonImageUrl(basic.character_image);
         if(!image)throw Error("외형 없음");
-        return {name:c.name,image,job:String(basic.character_class||""),level:Number(basic.character_level)||0};
+        const profile={name:c.name,image,job:String(basic.character_class||""),level:Number(basic.character_level)||0};fresh.push(profile);return profile;
       }catch{failed++;return previous.find(p=>p.name===c.name)||null}
     }));
     list.push(...group.filter(Boolean));
   }
   nexonStoreProfiles(id,list);
-  return {count:list.filter(p=>p.image).length,failed};
+  return {count:list.filter(p=>p.image).length,failed,fresh};
 }
 function nexonLocalGet(k){try{return localStorage.getItem(k)}catch{return null}}
 function nexonLocalRemove(k){try{localStorage.removeItem(k)}catch{}}
@@ -3090,9 +3137,10 @@ function nexonRefreshUI(){
   if(!o){if(bar)bar.hidden=true;return}
   const id=o.id,has=nexonHasKey(id),r=nexonLastReport(id),working=nexonBusy&&nexonBusyOwner===id;
   const stored=!!nexonLocalGet(nexonStorage(id));
+  const shared=[...(nexonSharedProfiles.get(id)||new Map()).values()],sharedTime=shared.map(p=>p.updatedAt).sort().pop();
   if(bar){bar.hidden=PAGE_VIEW!=="board"&&PAGE_VIEW!=="checklist";bar.dataset.state=working?"busy":r?.state==="error"?"error":has?"connected":"disconnected"}
   nexonText("nexonBarState",has?(stored?"넥슨 키 저장됨":"넥슨 임시 연결"):"넥슨 미연결");
-  let message=working?nexonProgress:r?(r.state==="success"?"최근 "+nexonTime(r.lastSuccess)+" · "+r.saved.length+"개 신규 저장"+(r.profileCount!=null?" · 외형 "+r.profileCount+"명":""):r.message+(r.lastSuccess?" · 최근 성공 "+nexonTime(r.lastSuccess):"")):has?"갱신 버튼을 눌러 조회":"개인 API 키로 연결";
+  let message=working?nexonProgress:r?(r.state==="success"?"최근 "+nexonTime(r.lastSuccess)+" · "+r.saved.length+"개 신규 저장"+(r.profileSaved!=null?" · 외형 "+r.profileSaved+"명 공유"+(r.profileSaveFailed?" · 외형 저장 미확인":""):r.profileCount!=null?" · 외형 "+r.profileCount+"명":""):r.message+(r.lastSuccess?" · 최근 성공 "+nexonTime(r.lastSuccess):"")):has?"갱신 버튼을 눌러 조회":shared.length?"공유 외형 "+shared.length+"명 · "+nexonTime(sharedTime):"개인 API 키로 연결";
   nexonText("nexonBarResult",message);
   const quick=document.getElementById("nexonQuick");
   if(quick){quick.textContent=working?"갱신 중…":has?"↻ 갱신":"연결";quick.disabled=nexonBusy||nexonAuthBusy}
@@ -3116,7 +3164,7 @@ function nexonRefreshUI(){
       results.hidden=!r?.saved?.length;
     }
     const note=document.getElementById("nexonResultNote");
-    if(note){note.textContent=working?nexonProgress:r?(r.unmatched.length?"미일치 캐릭터 "+r.unmatched.length+"명: "+r.unmatched.join(", "):r.saved.length?"신규 저장 기록은 조회 날짜로 표시됩니다.":r.state==="success"?"추가할 새 클리어 기록이 없어요.":"기존 기록은 지우지 않았습니다."):"갱신 결과가 여기에 표시됩니다."}
+    if(note){note.textContent=working?nexonProgress:r?((r.profileSaved!=null?"외형 공용 저장 "+r.profileSaved+"명"+(r.profileSaveFailed?" · 저장 미확인 "+r.profileSaveFailed+"명":"")+(r.profileFailed?" · 조회 실패 "+r.profileFailed+"명":"")+" · ":"")+(r.unmatched.length?"미일치 캐릭터 "+r.unmatched.length+"명: "+r.unmatched.join(", "):r.saved.length?"신규 저장 기록은 조회 날짜로 표시됩니다.":r.state==="success"?"추가할 새 클리어 기록이 없어요.":"기존 기록은 지우지 않았습니다.")):shared.length?"공유 외형 "+shared.length+"명 · "+nexonTime(sharedTime):"갱신 결과가 여기에 표시됩니다."}
   }
 }
 async function nexonAuthorize(o){
@@ -3190,6 +3238,13 @@ async function syncNexon(inputKey,rememberKey=true){
     stage="profile";
     const avatarResult=await nexonRefreshProfiles(id,matched,key,progress);
     report.profileCount=avatarResult.count;report.profileFailed=avatarResult.failed;
+    ensureActive();
+    report.profileSaved=0;report.profileSaveFailed=0;
+    if(avatarResult.fresh.length){
+      progress("캐릭터 외형 공용 서버 저장 중…");
+      try{report.profileSaved=await saveNexonSharedProfiles(id,pin,avatarResult.fresh)}
+      catch{report.profileSaveFailed=avatarResult.fresh.length}
+    }
     ensureActive();stage="query";
     const batches={bossWeekly:[],bossMonthly:[]};
     for(const {pi,name,ocid} of matched){
@@ -3224,7 +3279,7 @@ async function syncNexon(inputKey,rememberKey=true){
       report.pending-=items.length;
     }
     report.state="success";report.lastSuccess=Date.now();
-    report.message="캐릭터 "+report.scanned+"명 조회 · 신규 "+report.saved.length+"개 저장 완료 · 외형 "+report.profileCount+"명"+(report.profileFailed?" ("+report.profileFailed+"명 조회 실패)":"")+keyNotice;
+    report.message="캐릭터 "+report.scanned+"명 조회 · 신규 "+report.saved.length+"개 저장 완료 · 외형 "+report.profileSaved+"명 공유 저장"+(report.profileFailed?" · 외형 조회 실패 "+report.profileFailed+"명":"")+(report.profileSaveFailed?" · 외형 저장 미확인 "+report.profileSaveFailed+"명":"")+keyNotice;
   }catch(e){
     report.state="error";
     if(stage==="auth")nexonPins.delete(id);
@@ -3256,7 +3311,7 @@ document.getElementById("nexonForget").onclick=()=>{
   nexonSessions.delete(o.id);nexonPins.delete(o.id);nexonReports.delete(o.id);
   const settings=document.getElementById("nexonKeySettings");if(settings)settings.open=true;
   nexonInput.value="";nexonRefreshUI();if(PAGE_VIEW==="board")renderMobile();
-  nexonStatus.textContent="이 기기에서 연결을 해제했어요. 기존 보스 기록은 유지됩니다.";
+  nexonStatus.textContent="이 기기에서 API 키를 해제했어요. 공용 외형과 기존 보스 기록은 유지됩니다.";
 };
 
 LAST_KST_MONTH=currentKstMonthStart();
