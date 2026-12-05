@@ -2558,6 +2558,23 @@ function renderDesktop(){
   bindCommon(root);
   bindCharacterReorder(root,unlocked&&filterMode==="all");
 }
+function individualProfile(id,name){
+  var profiles=nexonCharacterProfiles(id);
+  return profiles.find(function(p){return p.name===name})||null;
+}
+function individualBossTile(b,bi,c,pi){
+  var checked=planned(c)&&boardBossChecked(b,pi);
+  var d=compactDifficultySelect(c,false,bi,pi);
+  var count=compactCountSelect(c,false,bi,pi);
+  var title='<div class="individual-boss-face"><strong>'+esc(b)+'</strong>'+(checked?'<span class="individual-done" aria-label="클리어 완료">완</span>':'')+'</div>';
+  return '<article class="compact-boss-card individual-boss-tile '+(planned(c)?"is-set ":"is-empty ")+(checked?"is-cleared ":"")+(MONTHLY.has(b)?"is-monthly ":"")+(planned(c)?"is-checkable":"")+'" '+(planned(c)?'data-board-check-bi="'+bi+'" data-board-check-pi="'+pi+'" aria-pressed="'+String(checked)+'"':"")+'>'+title+
+    '<div class="individual-difficulty">'+d+count+'</div>'+compactPartyMembers(c,bi,pi,false)+boardRateHtml(b,c,pi)+boardSaveBadge(b,pi)+'</article>';
+}
+function individualMeso(n){
+  n=Math.max(0,Math.floor(Number(n)||0));
+  var e=Math.floor(n/100000000),m=Math.floor(n%100000000/10000);
+  return (e?e.toLocaleString("ko-KR")+"억 ":"")+(m?m.toLocaleString("ko-KR")+"만":e?"":"0메소");
+}
 function renderMobile(){
   var box=document.getElementById("mobileBoard"),st=state(),o=owner();
   if(!st||!o){box.innerHTML='<div class="mobile-loading">보스판이 없습니다.</div>';return}
@@ -2574,34 +2591,41 @@ function renderMobile(){
       esc(p)+'<span class="mini-count">'+wi+'/'+LIMIT+'</span></button>';
   }).join("")+(unlocked?'<button class="char-tab add-char-tab" data-add-character="1">＋ 캐릭터</button>':'')+'</div>';
 
-  var charIncome=characterWeeklyIncome(pi),ownerIncome=ownerWeeklyIncome(),missingPrices=characterMissingPriceCount(pi),ownerMissing=ownerMissingPriceCount();
-  var summary='<div class="mobile-character-head owner-themed" data-theme="'+theme+'">'+
-    '<div><div class="mobile-character-name-line"><strong>'+esc(st.players[pi])+'</strong>'+(pi===0?'<span class="representative-badge">대표</span>':'')+(unlocked?'<button type="button" class="mobile-rename-character" data-rename-character="'+pi+'">수정</button>':'')+'</div>'+
-      remainingBossesHtml(pi)+
-      '<span>주간 수익 <b class="mobile-income">'+formatEok(charIncome)+'</b>'+(missingPrices?' · 가격 미등록 '+missingPrices+'건':'')+(w>=LIMIT?' · 미설정 숨김':'')+'</span>'+
-    '</div>'+
-    '<div class="mobile-char-actions">'+
-      (unlocked?'<div class="mobile-order-actions">'+
-        '<button class="mobile-order-btn" data-move-character="-1" '+(pi===0?'disabled':'')+' aria-label="캐릭터를 왼쪽으로 이동">←</button>'+
-        '<button class="mobile-order-btn" data-move-character="1" '+(pi===st.players.length-1?'disabled':'')+' aria-label="캐릭터를 오른쪽으로 이동">→</button>'+
-      '</div>':'')+
-      '<div class="mobile-char-count"><b>'+w+'/'+LIMIT+'</b><small>월간 '+m+'/1</small></div>'+
-      (unlocked?'<button class="mobile-remove-character" data-remove="'+pi+'" aria-label="현재 캐릭터 삭제">삭제</button>':'')+
-    '</div>'+
-  '</div>';
-
-  var list='<div class="mobile-compact-list">';
+  var charIncome=characterWeeklyIncome(pi),missingPrices=characterMissingPriceCount(pi);
+  var profile=individualProfile(o.id,st.players[pi]);
+  var weeklyDone=0,monthlyDone=0,remainingIncome=0;
+  BOSSES.forEach(function(b){
+    var c=st.cells[b]&&st.cells[b][pi];if(!planned(c))return;
+    var checked=boardBossChecked(b,pi);
+    if(MONTHLY.has(b)){if(checked)monthlyDone++;return}
+    if(checked)weeklyDone++;else remainingIncome+=bossWeeklyIncome(b,c);
+  });
+  var avatar=profile&&profile.image?'<img class="individual-avatar-img" src="'+esc(profile.image)+'" alt="'+esc(st.players[pi])+' 외형" loading="lazy" referrerpolicy="no-referrer">':'<span class="individual-avatar-placeholder" aria-hidden="true">◇</span>';
+  var summary='<div class="individual-character-card owner-themed" data-theme="'+theme+'">'+
+    '<div class="individual-character-top"><div class="individual-avatar">'+avatar+'</div><div class="individual-character-info">'+
+    '<div class="mobile-character-name-line"><strong>'+esc(st.players[pi])+'</strong>'+(pi===0?'<span class="representative-badge">대표</span>':'')+'</div>'+
+    (profile?'<small class="individual-class">'+esc((profile.job||"")+(profile.level?" · Lv."+profile.level:""))+'</small>':'<small class="individual-class">넥슨 갱신 시 외형 표시</small>')+
+    '<small>주간 예상 수익</small><b class="individual-income">'+individualMeso(charIncome)+'</b>'+
+    '<small>남은 수익 <b>'+(CHECKLIST_LOADED?individualMeso(remainingIncome):"확인 중")+'</b>'+(missingPrices?' · 가격 미등록 '+missingPrices+'건':'')+'</small>'+
+    '<small>주간 '+(CHECKLIST_LOADED?weeklyDone:"–")+'/'+w+' · 월간 '+(CHECKLIST_LOADED?monthlyDone:"–")+'/'+m+'</small>'+
+    '</div><div class="individual-actions"><button type="button" class="individual-edit" data-individual-edit="1">'+(unlocked?"수정 종료":"보스 등록")+'</button>'+
+    (unlocked?'<button type="button" class="mobile-rename-character" data-rename-character="'+pi+'">이름 수정</button><button class="mobile-remove-character" data-remove="'+pi+'">삭제</button>':'')+'</div></div>'+
+    '<div class="individual-progress" role="progressbar" aria-label="주간 클리어 진행률" aria-valuemin="0" aria-valuemax="'+Math.max(1,w)+'" aria-valuenow="'+weeklyDone+'"><span style="width:'+Math.min(100,w?weeklyDone/w*100:0)+'%"></span></div>'+
+    (unlocked?'<div class="mobile-order-actions"><button class="mobile-order-btn" data-move-character="-1" '+(pi===0?'disabled':'')+'>← 순서</button><button class="mobile-order-btn" data-move-character="1" '+(pi===st.players.length-1?'disabled':'')+'>순서 →</button></div>':'')+
+    '</div>';
+  var list='<div class="'+(unlocked?'mobile-compact-list individual-edit-list':'individual-boss-grid owner-themed')+'" data-theme="'+theme+'">';
   var weeklyList=BOSSES.filter(function(b){
     if(MONTHLY.has(b))return false;
     var c=st.cells[b][pi]||emptyCell();
     if(REMAINING_ONLY&&(!planned(c)||boardBossChecked(b,pi)))return false;
     if(filterMode!=="all")return matchesPartyFilter(c,filterMode);
+    if(!unlocked&&!planned(c))return false;
     if(w>=LIMIT&&!planned(c))return false;
     return true;
   });
   var monthlyList=BOSSES.filter(function(b){
     if(!MONTHLY.has(b)||REMAINING_ONLY)return false;
-    if(filterMode==="all")return true;
+    if(filterMode==="all")return unlocked||planned(st.cells[b][pi]);
     return matchesPartyFilter(st.cells[b][pi]||emptyCell(),filterMode);
   });
 
@@ -2609,14 +2633,14 @@ function renderMobile(){
     list+='<div class="boss-section-label boss-section-weekly"><strong>주간 보스</strong><span>'+w+'/'+LIMIT+'</span></div>';
     weeklyList.forEach(function(b){
       var bi=BOSSES.indexOf(b),c=st.cells[b][pi]||emptyCell();
-      list+=compactBossCard(b,bi,c,pi,unlocked);
+      list+=unlocked?compactBossCard(b,bi,c,pi,unlocked):individualBossTile(b,bi,c,pi);
     });
   }
   if(monthlyList.length){
     list+='<div class="boss-section-label boss-section-monthly"><strong>월간 보스</strong><span>'+m+'/1</span></div>';
     monthlyList.forEach(function(b){
       var bi=BOSSES.indexOf(b),c=st.cells[b][pi]||emptyCell();
-      list+=compactBossCard(b,bi,c,pi,unlocked);
+      list+=unlocked?compactBossCard(b,bi,c,pi,unlocked):individualBossTile(b,bi,c,pi);
     });
   }
   if(REMAINING_ONLY&&!weeklyList.length&&!monthlyList.length){
@@ -2631,6 +2655,8 @@ function renderMobile(){
     btn.onclick=function(){setActiveChar(+btn.dataset.char)};
   });
   bindCommon(box);
+  var edit=box.querySelector("[data-individual-edit]");if(edit)edit.onclick=function(){document.getElementById("unlockOwner").click()};
+  var avatarImg=box.querySelector(".individual-avatar-img");if(avatarImg)avatarImg.onerror=function(){this.hidden=true;this.parentElement.classList.add("avatar-unavailable")};
 }
 function render(){
   renderOwners();
@@ -2948,6 +2974,39 @@ async function nexonGet(path,key){
   return r.json();
 }
 
+const nexonProfileCache=new Map();
+function nexonProfileKey(id){return "boss-board-nexon-profiles-v1-"+id}
+function nexonImageUrl(value){
+  try{const u=new URL(value);return u.protocol==="https:"&&u.hostname==="open.api.nexon.com"&&u.pathname.startsWith("/static/maplestory/character/look/")?u.href:""}catch{return ""}
+}
+function nexonCharacterProfiles(id){
+  if(nexonProfileCache.has(id))return nexonProfileCache.get(id);
+  let list=[];try{const raw=JSON.parse(nexonLocalGet(nexonProfileKey(id)));if(Array.isArray(raw))list=raw.filter(p=>p&&typeof p.name==="string").map(p=>({name:p.name,image:nexonImageUrl(p.image),job:String(p.job||""),level:Number(p.level)||0}))}catch{}
+  nexonProfileCache.set(id,list);return list;
+}
+function nexonStoreProfiles(id,list){
+  nexonProfileCache.set(id,list);
+  if(nexonLocalGet(nexonStorage(id)))try{localStorage.setItem(nexonProfileKey(id),JSON.stringify(list))}catch{}
+  else nexonLocalRemove(nexonProfileKey(id));
+}
+async function nexonRefreshProfiles(id,matched,key,progress){
+  const previous=nexonCharacterProfiles(id),list=[];
+  let failed=0;
+  for(let i=0;i<matched.length;i+=3){
+    progress("캐릭터 외형 "+Math.min(i+3,matched.length)+"/"+matched.length+" 확인 중…");
+    const group=await Promise.all(matched.slice(i,i+3).map(async c=>{
+      try{
+        const basic=await nexonGet("character/basic?ocid="+encodeURIComponent(c.ocid),key);
+        const image=nexonImageUrl(basic.character_image);
+        if(!image)throw Error("외형 없음");
+        return {name:c.name,image,job:String(basic.character_class||""),level:Number(basic.character_level)||0};
+      }catch{failed++;return previous.find(p=>p.name===c.name)||null}
+    }));
+    list.push(...group.filter(Boolean));
+  }
+  nexonStoreProfiles(id,list);
+  return {count:list.filter(p=>p.image).length,failed};
+}
 function nexonLocalGet(k){try{return localStorage.getItem(k)}catch{return null}}
 function nexonLocalRemove(k){try{localStorage.removeItem(k)}catch{}}
 function nexonHasKey(id){return !!(nexonSessions.has(id)||nexonLocalGet(nexonStorage(id)))}
@@ -2972,7 +3031,7 @@ function nexonRefreshUI(){
   const stored=!!nexonLocalGet(nexonStorage(id));
   if(bar){bar.hidden=PAGE_VIEW!=="board"&&PAGE_VIEW!=="checklist";bar.dataset.state=working?"busy":r?.state==="error"?"error":has?"connected":"disconnected"}
   nexonText("nexonBarState",has?(stored?"넥슨 키 저장됨":"넥슨 임시 연결"):"넥슨 미연결");
-  let message=working?nexonProgress:r?(r.state==="success"?"최근 "+nexonTime(r.lastSuccess)+" · "+r.saved.length+"개 신규 저장":r.message+(r.lastSuccess?" · 최근 성공 "+nexonTime(r.lastSuccess):"")):has?"갱신 버튼을 눌러 조회":"개인 API 키로 연결";
+  let message=working?nexonProgress:r?(r.state==="success"?"최근 "+nexonTime(r.lastSuccess)+" · "+r.saved.length+"개 신규 저장"+(r.profileCount!=null?" · 외형 "+r.profileCount+"명":""):r.message+(r.lastSuccess?" · 최근 성공 "+nexonTime(r.lastSuccess):"")):has?"갱신 버튼을 눌러 조회":"개인 API 키로 연결";
   nexonText("nexonBarResult",message);
   const quick=document.getElementById("nexonQuick");
   if(quick){quick.textContent=working?"갱신 중…":has?"↻ 갱신":"연결";quick.disabled=nexonBusy||nexonAuthBusy}
@@ -3099,8 +3158,11 @@ async function syncNexon(inputKey,rememberKey=true){
       report.saved.push(...items.map(({characterName,bossName,difficulty})=>({characterName,bossName,difficulty})));
       report.pending-=items.length;
     }
+    stage="profile";
+    const avatarResult=await nexonRefreshProfiles(id,matched,key,progress);
+    report.profileCount=avatarResult.count;report.profileFailed=avatarResult.failed;
     report.state="success";report.lastSuccess=Date.now();
-    report.message="캐릭터 "+report.scanned+"명 조회 · 신규 "+report.saved.length+"개 저장 완료"+keyNotice;
+    report.message="캐릭터 "+report.scanned+"명 조회 · 신규 "+report.saved.length+"개 저장 완료 · 외형 "+report.profileCount+"명"+(report.profileFailed?" ("+report.profileFailed+"명 조회 실패)":"")+keyNotice;
   }catch(e){
     report.state="error";
     if(stage==="auth")nexonPins.delete(id);
@@ -3110,7 +3172,7 @@ async function syncNexon(inputKey,rememberKey=true){
     nexonPutReport(id,report);
     if(report.saved.length){CHECKLIST_REVISION++;await loadChecklist(false)}
     nexonBusy=false;nexonBusyOwner="";nexonProgress="";
-    nexonRefreshUI();
+    nexonRefreshUI();if(owner()?.id===id&&PAGE_VIEW==="board")renderMobile();
     if(owner()?.id===id&&!nexonDialog.open)toast(report.message);
   }
 }
@@ -3128,10 +3190,10 @@ document.getElementById("nexonSync").onclick=()=>{
 document.getElementById("nexonForget").onclick=()=>{
   if(nexonBusy||nexonAuthBusy)return;
   const o=owner();if(!o)return;
-  nexonLocalRemove(nexonStorage(o.id));nexonLocalRemove(nexonReportKey(o.id));
+  nexonLocalRemove(nexonStorage(o.id));nexonLocalRemove(nexonReportKey(o.id));nexonLocalRemove(nexonProfileKey(o.id));nexonProfileCache.delete(o.id);
   nexonSessions.delete(o.id);nexonPins.delete(o.id);nexonReports.delete(o.id);
   const settings=document.getElementById("nexonKeySettings");if(settings)settings.open=true;
-  nexonInput.value="";nexonRefreshUI();
+  nexonInput.value="";nexonRefreshUI();if(PAGE_VIEW==="board")renderMobile();
   nexonStatus.textContent="이 기기에서 연결을 해제했어요. 기존 보스 기록은 유지됩니다.";
 };
 
