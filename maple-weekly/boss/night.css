@@ -1,0 +1,48 @@
+/* Shared dark-mode colors for the board, checklist and party workspace. */
+html[data-theme="dark"] {
+  --text:#e0dfd4;
+  --muted:#bbbcae;
+  --muted2:#a1a594;
+  --surface:#272a25;
+  --surface-soft:#2d302a;
+  --line:#454a3f;
+  --line-strong:#646957;
+  --accent:#b6c68c;
+  --meso:#e3bd7d;
+}
+html[data-theme="dark"] :is(.mobile-income,.owner-weekly-total,.compact-income:not(.missing),.representative-total,.month-day-total) {
+  color:var(--meso);
+}
+html[data-theme="dark"] :is(.party-tab.active,.party-boss-build,.recruit-primary,.route-build-btn,.route-step-title>span,.route-character-simple-head>div>span) {
+  background:var(--accent);
+  border-color:var(--accent);
+  color:#242b1b;
+}
+html[data-theme="dark"] :is(.party-boss-edit-toggle,.party-boss-compare-actions button,.party-boss-compare-table button) {
+  background:#343c2d;
+  color:#d6e3b8;
+  border-color:#647453;
+}
+html[data-theme="dark"] :is(.party-boss-controls,.party-boss-result,.party-boss-char) {
+  background:var(--surface);
+}
+html[data-theme="dark"] .direct-character-card,
+html[data-theme="dark"] .direct-party-member {
+  background:color-mix(in srgb,var(--owner-color,#b5bca9) 10%,var(--surface));
+}
+html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day-total {
+  color:var(--meso);
+}
+html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day.selected .month-day-date,
+html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day.selected:has(.month-day-runs em:not(.more)) .month-day-date {
+  background:#394032;
+  color:#e0e6d4;
+}
+html[data-theme="dark"] .recruit-filters button.selected {
+  color:var(--accent);
+  border-color:var(--accent);
+}
+html[data-theme="dark"] .recruit-status.confirmed { color:#9bc8a8 }
+html[data-theme="dark"] .recruit-status.active { color:#97c6d2 }
+html[data-theme="dark"] .recruit-error { color:#efa39c }
+html[data-theme="dark"] :focus-visible { outline-color:var(--accent) }
