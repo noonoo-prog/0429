@@ -2103,19 +2103,52 @@ function compactCountSelect(c,editable,bi,pi){
       [1,2,3,4,5,6].map(function(n){return '<option value="'+n+'" '+(c.count===n?"selected":"")+'>'+n+'인</option>'}).join("")+
     '</select></span>';
 }
+function shortPartyOwnerName(name){
+  var full=String(name||"").trim();
+  var aliases={"꿈품은":"꿈품","달하늘의별을":"달별","황광석":"황광"};
+  if(Object.prototype.hasOwnProperty.call(aliases,full))return aliases[full];
+  var chars=Array.from(full);
+  return chars.length<=2?full:chars[0]+chars[Math.floor(chars.length/2)];
+}
+function boardPartyMemberInfo(raw){
+  var name=String(raw||"").trim();
+  var owned=name&&name!=="미정"?characterOwner(name):null;
+  return {name:name,owner:owned?owned.name:"",theme:owned?ownerTheme(owned.name):"default",
+    label:owned?shortPartyOwnerName(owned.name):(name?shortPartyOwnerName(name):"미정"),
+    kind:name==="미정"?"tbd":(name?"":"empty")};
+}
+function openBoardPartyDetails(bi,pi){
+  var st=state(),o=owner(),boss=BOSSES[bi];
+  var c=st&&st.cells[boss]&&st.cells[boss][pi];
+  if(!c||!o||!planned(c)||c.count<=1)return;
+  var dlg=document.getElementById("boardPartyDetails");
+  if(!dlg)return;
+  document.getElementById("boardPartyDetailsTitle").textContent=boss+" · "+c.count+"인 파티";
+  var rows=[{owner:o.name,name:st.players[pi]||"",theme:ownerTheme(o.name),self:true}];
+  for(var i=0;i<c.count-1;i++)rows.push(boardPartyMemberInfo((c.names||[])[i]));
+  document.getElementById("boardPartyDetailsList").innerHTML=rows.map(function(m){
+    return '<li><strong class="owner-themed" data-theme="'+esc(m.theme)+'">'+esc(m.owner||(m.name&&m.name!=="미정"?"직접 입력":"미정"))+'</strong><span>'+esc(m.name||"미정")+(m.self?" (현재 캐릭터)":"")+'</span></li>';
+  }).join("");
+  if(!dlg.open)dlg.showModal();
+}
 function compactPartyMembers(c,bi,pi,editable){
   if(!planned(c)||!c.count||c.count<=1)return "";
-  var st=state(),currentOwner=owner();
-  var selfName=(st&&st.players&&st.players[pi])?String(st.players[pi]):"";
-  var selfTheme=currentOwner?ownerTheme(currentOwner.name):"default";
-  var h='<div class="compact-party-members">';
-  h+='<span class="compact-member compact-member-self owner-themed" data-theme="'+selfTheme+'">'+esc(selfName)+'</span>';
-  for(var i=0;i<c.count-1;i++){
-    var name=(c.names&&c.names[i])||"";
-    var owned=name&&name!=="미정"?characterOwner(name):null;
-    var theme=owned?ownerTheme(owned.name):"default";
-    var memberClass=name==="미정"?"tbd":(name?"":"empty");
-    h+='<button class="compact-member party-picker-trigger owner-themed '+memberClass+'" data-theme="'+theme+'" data-b="'+bi+'" data-p="'+pi+'" data-m="'+i+'" '+(editable?"":"disabled")+'>'+esc(name||"파티원")+'</button>';
+  var members=[];
+  for(var i=0;i<c.count-1;i++)members.push(boardPartyMemberInfo((c.names||[])[i]));
+  var h='<div class="compact-party-members board-party-members">';
+  if(editable){
+    members.forEach(function(m,i){
+      h+='<button type="button" class="compact-member party-picker-trigger owner-themed '+m.kind+'" data-theme="'+esc(m.theme)+'" data-b="'+bi+'" data-p="'+pi+'" data-m="'+i+'" title="'+esc((m.owner?m.owner+" · ":"")+(m.name||"파티원 선택"))+'" aria-label="'+esc("파티원 "+(i+1)+" 수정: "+(m.name||"미정"))+'">'+esc(m.label)+'</button>';
+    });
+    h+='<button type="button" class="board-party-details-link" data-party-detail-b="'+bi+'" data-party-detail-p="'+pi+'" aria-label="전체 파티 명단 보기">명단</button>';
+  }else{
+    var shown=members.length>3?members.slice(0,2):members;
+    h+='<button type="button" class="board-party-summary" data-party-detail-b="'+bi+'" data-party-detail-p="'+pi+'" aria-label="전체 파티 명단 보기">';
+    shown.forEach(function(m){
+      h+='<span class="compact-member owner-themed '+m.kind+'" data-theme="'+esc(m.theme)+'">'+esc(m.label)+'</span>';
+    });
+    if(shown.length<members.length)h+='<span class="compact-member board-party-more">외 '+(members.length-shown.length)+'명</span>';
+    h+='</button>';
   }
   return h+'</div>';
 }
@@ -2650,9 +2683,12 @@ function bindCommon(root){
   Array.prototype.forEach.call(root.querySelectorAll("[data-count]:not(:disabled)"),function(e){e.onchange=function(){if(!e.checked)return;SELECT_ACTIVE=false;PENDING_RENDER=false;changeCount(+e.dataset.b,+e.dataset.p,+e.dataset.count)}});
   Array.prototype.forEach.call(root.querySelectorAll("[data-mobile-count]:not(:disabled)"),function(e){e.onchange=function(){SELECT_ACTIVE=false;PENDING_RENDER=false;changeCount(+e.dataset.b,+e.dataset.p,+e.value)}});
   Array.prototype.forEach.call(root.querySelectorAll(".party-picker-trigger:not(:disabled)"),function(e){e.onclick=function(){openPartyPicker(+e.dataset.b,+e.dataset.p,+e.dataset.m)}});
+  Array.prototype.forEach.call(root.querySelectorAll("[data-party-detail-b]"),function(btn){
+    btn.onclick=function(e){e.stopPropagation();openBoardPartyDetails(+btn.dataset.partyDetailB,+btn.dataset.partyDetailP)};
+  });
   Array.prototype.forEach.call(root.querySelectorAll("[data-board-check-bi]"),function(card){
     card.onclick=function(e){
-      if(e.target&&e.target.closest&&e.target.closest("button,select,input"))return;
+      if(e.target&&e.target.closest&&e.target.closest("button,select,input,.board-party-members"))return;
       toggleBoardBossCheck(+card.dataset.boardCheckBi,+card.dataset.boardCheckPi);
     };
   });
