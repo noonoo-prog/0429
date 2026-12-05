@@ -1739,6 +1739,7 @@ function updatePageView(){
   if(partyBossPanel)partyBossPanel.hidden=!party;
   if(save)save.hidden=!board;
   if(partyFilter)partyFilter.hidden=!board;
+  nexonRefreshUI();
   if(ownerbar)ownerbar.hidden=route||party;
 
   var pageTitle=document.getElementById("pageTitle"),pageSub=document.getElementById("pageSub");
@@ -2921,7 +2922,8 @@ function startPolling(){
 const nexonDialog=document.getElementById("nexonDialog");
 const nexonInput=document.getElementById("nexonInput");
 const nexonStatus=document.getElementById("nexonStatus");
-let nexonBusy=false;
+const nexonSessions=new Map(),nexonPins=new Map(),nexonReports=new Map();
+let nexonBusy=false,nexonAuthBusy=false,nexonBusyOwner="",nexonProgress="";
 const nexonNames={"가디언엔젤슬라임":"가엔슬","친위대장듄켈":"듄켈","선택받은세렌":"세렌","감시자칼로스":"칼로스","최초의대적자":"대적자","흉성의피날레":"흉성","찬란한흉성":"흉성","진힐라":"진힐라","검은마법사":"검은 마법사"};
 const nexonDifficulties={easy:"이지",normal:"노말",hard:"하드",chaos:"카오스",extreme:"익스트림"};
 function nexonStorage(id){return "boss-board-nexon-v1-"+id}
@@ -2945,33 +2947,132 @@ async function nexonGet(path,key){
   if(!r.ok)throw new Error("넥슨 조회 실패 ("+r.status+"). 키와 호출 한도를 확인해 주세요.");
   return r.json();
 }
-async function syncNexon(inputKey){
-  const o=owner(),pin=o&&getPin(o.id);
-  if(!pin||nexonBusy)return;
-  nexonBusy=true;
-  const today=koreaDateKey(), week=currentBossWeekStart(), month=currentKstMonthStart();
-  const active=()=>owner()?.id===o.id&&getPin(o.id)===pin&&today===koreaDateKey()&&!dirty&&!checklistHasDrafts();
-  let added=0;
-  const report=msg=>{if(owner()?.id===o.id){nexonStatus.textContent=msg;if(!nexonDialog.open)toast(msg)}};
+
+function nexonLocalGet(k){try{return localStorage.getItem(k)}catch{return null}}
+function nexonLocalRemove(k){try{localStorage.removeItem(k)}catch{}}
+function nexonHasKey(id){return !!(nexonSessions.has(id)||nexonLocalGet(nexonStorage(id)))}
+function nexonReportKey(id){return "boss-board-nexon-result-v1-"+id}
+function nexonLastReport(id){
+  if(nexonReports.has(id))return nexonReports.get(id);
+  try{return JSON.parse(nexonLocalGet(nexonReportKey(id)))||null}catch{return null}
+}
+function nexonPutReport(id,report){
+  nexonReports.set(id,report);
+  if(nexonLocalGet(nexonStorage(id)))try{localStorage.setItem(nexonReportKey(id),JSON.stringify(report))}catch{}
+}
+function nexonTime(value){
+  if(!value)return "";
+  try{return new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(value))}catch{return ""}
+}
+function nexonText(id,value){var el=document.getElementById(id);if(el)el.textContent=value}
+function nexonRefreshUI(){
+  const o=owner(),bar=document.getElementById("nexonBar");
+  if(!o){if(bar)bar.hidden=true;return}
+  const id=o.id,has=nexonHasKey(id),r=nexonLastReport(id),working=nexonBusy&&nexonBusyOwner===id;
+  const stored=!!nexonLocalGet(nexonStorage(id));
+  if(bar){bar.hidden=PAGE_VIEW!=="board"&&PAGE_VIEW!=="checklist";bar.dataset.state=working?"busy":r?.state==="error"?"error":has?"connected":"disconnected"}
+  nexonText("nexonBarState",has?(stored?"넥슨 키 저장됨":"넥슨 임시 연결"):"넥슨 미연결");
+  let message=working?nexonProgress:r?(r.state==="success"?"최근 "+nexonTime(r.lastSuccess)+" · "+r.saved.length+"개 신규 저장":r.message+(r.lastSuccess?" · 최근 성공 "+nexonTime(r.lastSuccess):"")):has?"갱신 버튼을 눌러 조회":"개인 API 키로 연결";
+  nexonText("nexonBarResult",message);
+  const quick=document.getElementById("nexonQuick");
+  if(quick){quick.textContent=working?"갱신 중…":has?"↻ 갱신":"연결";quick.disabled=nexonBusy||nexonAuthBusy}
+  const manage=document.getElementById("nexonDetails");if(manage)manage.disabled=nexonAuthBusy;
+  const sync=document.getElementById("nexonSync");if(sync){sync.disabled=nexonBusy||nexonAuthBusy;sync.textContent=working?"갱신 중…":has?"갱신":"연결 · 갱신"}
+  const forget=document.getElementById("nexonForget");if(forget)forget.disabled=nexonBusy||!has;
+  if(nexonDialog.open){
+    nexonStatus.textContent=message;
+    nexonText("nexonLastSuccess",r?.lastSuccess?"마지막 성공 · "+nexonTime(r.lastSuccess):"아직 성공한 갱신 없음");
+    nexonText("nexonResultCharacters",r?r.scanned+" / "+r.total:"—");
+    nexonText("nexonResultSaved",r?String(r.saved.length):"—");
+    nexonText("nexonResultPending",r?String(r.pending):"—");
+    const results=document.getElementById("nexonResultList");
+    if(results){
+      results.replaceChildren();
+      for(const item of r?.saved||[]){
+        const li=document.createElement("li"),name=document.createElement("strong"),boss=document.createElement("span");
+        name.textContent=item.characterName;boss.textContent=item.difficulty+" "+item.bossName;
+        li.append(name,boss);results.append(li);
+      }
+      results.hidden=!r?.saved?.length;
+    }
+    const note=document.getElementById("nexonResultNote");
+    if(note){note.textContent=working?nexonProgress:r?(r.unmatched.length?"미일치 캐릭터 "+r.unmatched.length+"명: "+r.unmatched.join(", "):r.saved.length?"신규 저장 기록은 조회 날짜로 표시됩니다.":r.state==="success"?"추가할 새 클리어 기록이 없어요.":"기존 기록은 지우지 않았습니다."):"갱신 결과가 여기에 표시됩니다."}
+  }
+}
+async function nexonAuthorize(o){
+  if(nexonAuthBusy)return "";
+  const current=getPin(o.id)||nexonPins.get(o.id);
+  if(current)return current;
+  const pin=prompt(o.name+" 보스판 비밀번호를 입력해 주세요.");
+  if(!pin)return "";
+  nexonAuthBusy=true;nexonRefreshUI();
   try{
-    if(!active()||!CHECKLIST_LOADED||CHECKLIST_SAVING)throw new Error("보스판을 저장하고 잠시 후 다시 시도해 주세요.");
-    report("넥슨 기록을 확인하고 있어요.");
-    await callApi("verify",{ownerId:o.id,pin});
-    const key=inputKey||await readNexon(o.id,pin);
+    const verified=await callApi("verify",{ownerId:o.id,pin});
+    if(verified?.ok===false)throw new Error("비밀번호를 확인해 주세요.");
+    if(owner()?.id!==o.id)return "";
+    nexonPins.set(o.id,pin);
+    return pin;
+  }catch(e){toast(e.message||"비밀번호 확인에 실패했어요.");return ""}
+  finally{nexonAuthBusy=false;nexonRefreshUI()}
+}
+function openNexonSettings(){
+  const o=owner();if(!o)return;
+  const has=nexonHasKey(o.id);
+  document.getElementById("nexonTitle").textContent=o.name+" · 넥슨 보스 기록";
+  nexonInput.value="";
+  const settings=document.getElementById("nexonKeySettings");if(settings)settings.open=!has;
+  const remember=document.getElementById("nexonRemember");if(remember)remember.checked=!!nexonLocalGet(nexonStorage(o.id))||!has;
+  if(!nexonDialog.open)nexonDialog.showModal();
+  nexonRefreshUI();
+}
+async function syncNexon(inputKey,rememberKey=true){
+  const o=owner();if(!o||nexonBusy||nexonAuthBusy)return;
+  if(!inputKey&&!nexonHasKey(o.id)){openNexonSettings();return}
+  const pin=await nexonAuthorize(o);
+  if(!pin||owner()?.id!==o.id||nexonBusy)return;
+  nexonBusy=true;nexonBusyOwner=o.id;
+  const id=o.id,today=koreaDateKey(),week=currentBossWeekStart(),month=currentKstMonthStart();
+  const active=()=>owner()?.id===id&&(getPin(id)||nexonPins.get(id))===pin&&today===koreaDateKey()&&!dirty&&!saving&&!checklistHasDrafts()&&!CHECKLIST_SAVING;
+  const prior=nexonLastReport(id);
+  const report={state:"running",lastSuccess:prior?.lastSuccess||null,attemptAt:Date.now(),total:o.board.players.length,scanned:0,matched:0,unmatched:[],saved:[],pending:0,message:""};
+  let stage="prepare",keyNotice="";
+  const progress=msg=>{nexonProgress=msg;report.message=msg;nexonRefreshUI()};
+  const ensureActive=()=>{if(!active())throw new Error("보스판 또는 날짜가 바뀌었어요. 저장 후 다시 갱신해 주세요.")};
+  try{
+    if(!active()||!CHECKLIST_LOADED)throw new Error("보스판을 저장하고 체크 기록이 로드된 뒤 다시 갱신해 주세요.");
+    progress("넥슨 계정 확인 중…");
+    stage="auth";
+    const verified=await callApi("verify",{ownerId:id,pin});
+    if(verified?.ok===false)throw new Error("비밀번호를 확인해 주세요.");
+    ensureActive();
+    stage="key";
+    const key=inputKey||nexonSessions.get(id)||await readNexon(id,pin);
+    stage="query";
     const list=await nexonGet("character/list",key);
     const chars=(list.account_list||[]).flatMap(a=>a.character_list||[]);
     const matched=[];
     for(const [pi,name] of o.board.players.entries()){
       const found=chars.filter(c=>c.character_name===name&&c.ocid);
       if(found.length===1)matched.push({pi,name,ocid:found[0].ocid});
+      else report.unmatched.push(name);
     }
+    report.matched=matched.length;
     if(!matched.length)throw new Error("이 주인의 보스판과 일치하는 캐릭터가 없어요.");
-    if(!active())return;
-    if(inputKey)await rememberNexon(o.id,pin,key);
+    ensureActive();
+    if(inputKey){
+      if(rememberKey){
+        try{await rememberNexon(id,pin,key);nexonSessions.delete(id)}
+        catch{nexonSessions.set(id,key);keyNotice=" · 키는 이번 접속에만 보관"}
+      }else{
+        nexonLocalRemove(nexonStorage(id));nexonLocalRemove(nexonReportKey(id));nexonSessions.set(id,key);
+      }
+    }
     const batches={bossWeekly:[],bossMonthly:[]};
     for(const {pi,name,ocid} of matched){
-      if(!active())return;
+      ensureActive();
+      progress("캐릭터 "+(report.scanned+1)+"/"+matched.length+" 확인 중…");
       const data=await nexonGet("scheduler/character-state?ocid="+encodeURIComponent(ocid),key);
+      ensureActive();
       if(!Array.isArray(data.boss_contents))throw new Error("보스 정보를 확인할 수 없어요.");
       for(const row of data.boss_contents){
         if(String(row.complete_flag)!=="true"||!Object.hasOwn(batches,row.cycle))continue;
@@ -2979,37 +3080,60 @@ async function syncNexon(inputKey){
         const cell=o.board.cells[boss]?.[pi];
         if(!planned(cell)||cell.difficulty!==(nexonDifficulties[row.difficulty]||row.difficulty))continue;
         if(MONTHLY.has(boss)!==(row.cycle==="bossMonthly"))continue;
-        if(!active()||boardBossChecked(boss,pi))continue;
-        batches[row.cycle].push({characterName:name,bossName:boss,completed:true,mesoEarned:Math.round(bossWeeklyIncome(boss,cell))});
+        if(boardBossChecked(boss,pi))continue;
+        if(batches[row.cycle].some(x=>x.characterName===name&&x.bossName===boss))continue;
+        batches[row.cycle].push({characterName:name,bossName:boss,difficulty:cell.difficulty,completed:true,mesoEarned:Math.round(bossWeeklyIncome(boss,cell))});
       }
+      report.scanned++;
     }
+    report.pending=Object.values(batches).reduce((n,items)=>n+items.length,0);
+    stage="save";
     for(const [cycle,items] of Object.entries(batches)){
       if(!items.length)continue;
-      if(!active()||CHECKLIST_SAVING)throw new Error("화면이 변경됐어요. 다시 조회해 주세요.");
+      ensureActive();
+      progress("신규 "+report.pending+"개 서버 저장 중…");
       const monthly=cycle==="bossMonthly";
-      const result=await callApi(monthly?"save_monthly_boss_run_bulk":"save_boss_run_bulk",{ownerId:o.id,pin,weekStart:week,monthStart:month,runDate:today,items});
+      const payload=items.map(({difficulty,...item})=>item);
+      const result=await callApi(monthly?"save_monthly_boss_run_bulk":"save_boss_run_bulk",{ownerId:id,pin,weekStart:week,monthStart:month,runDate:today,items:payload});
       if(!result.ok)throw new Error("기록 저장에 실패했어요.");
-      added+=items.length;
+      report.saved.push(...items.map(({characterName,bossName,difficulty})=>({characterName,bossName,difficulty})));
+      report.pending-=items.length;
     }
-    report("캐릭터 "+matched.length+"개 확인 · 새 기록 "+added+"개 반영");
-  }catch(e){report(e.message||"조회에 실패했어요.")}
-  finally{if(added){CHECKLIST_REVISION++;await loadChecklist(false)}nexonBusy=false}
-}
-document.getElementById("nexonManage").onclick=async function(){
-  const o=owner();if(!o)return;
-  if(!getPin(o.id)){
-    const pin=prompt(o.name+" 보스판 비밀번호를 입력해 주세요.");if(!pin)return;
-    try{await callApi("verify",{ownerId:o.id,pin});if(owner()?.id!==o.id)return;setPin(o.id,pin)}
-    catch(e){toast(e.message);return}
+    report.state="success";report.lastSuccess=Date.now();
+    report.message="캐릭터 "+report.scanned+"명 조회 · 신규 "+report.saved.length+"개 저장 완료"+keyNotice;
+  }catch(e){
+    report.state="error";
+    if(stage==="auth")nexonPins.delete(id);
+    const msg=e.message||"다시 시도해 주세요.";
+    report.message=(stage==="save"?"저장 미확인":stage==="query"?"넥슨 조회 실패":stage==="key"?"API 키 확인":stage==="auth"?"인증 실패":"갱신 중단")+" · "+msg;
+  }finally{
+    nexonPutReport(id,report);
+    if(report.saved.length){CHECKLIST_REVISION++;await loadChecklist(false)}
+    nexonBusy=false;nexonBusyOwner="";nexonProgress="";
+    nexonRefreshUI();
+    if(owner()?.id===id&&!nexonDialog.open)toast(report.message);
   }
-  document.getElementById("nexonTitle").textContent=o.name+" · 내 보스 기록";
-  nexonInput.value="";
-  nexonStatus.textContent=localStorage.getItem(nexonStorage(o.id))?"이 기기에 연결되어 있어요.":"개인 API 키를 입력해 주세요.";
-  nexonDialog.showModal();
-};
+}
+document.getElementById("nexonManage").onclick=openNexonSettings;
+const nexonDetailsBtn=document.getElementById("nexonDetails");
+if(nexonDetailsBtn)nexonDetailsBtn.onclick=openNexonSettings;
+const nexonQuickBtn=document.getElementById("nexonQuick");
+if(nexonQuickBtn)nexonQuickBtn.onclick=()=>{const o=owner();if(!o)return;if(nexonHasKey(o.id))syncNexon("");else openNexonSettings()};
 nexonDialog.onclose=()=>{nexonInput.value=""};
-document.getElementById("nexonSync").onclick=()=>{const k=nexonInput.value.trim();nexonInput.value="";syncNexon(k)};
-document.getElementById("nexonForget").onclick=()=>{if(nexonBusy){nexonStatus.textContent="조회가 끝난 뒤 해제해 주세요.";return}localStorage.removeItem(nexonStorage(owner().id));nexonStatus.textContent="이 기기에서 연결을 해제했어요."};
+document.getElementById("nexonSync").onclick=()=>{
+  const k=nexonInput.value.trim(),remember=document.getElementById("nexonRemember");
+  nexonInput.value="";
+  syncNexon(k,remember?remember.checked:true);
+};
+document.getElementById("nexonForget").onclick=()=>{
+  if(nexonBusy||nexonAuthBusy)return;
+  const o=owner();if(!o)return;
+  nexonLocalRemove(nexonStorage(o.id));nexonLocalRemove(nexonReportKey(o.id));
+  nexonSessions.delete(o.id);nexonPins.delete(o.id);nexonReports.delete(o.id);
+  const settings=document.getElementById("nexonKeySettings");if(settings)settings.open=true;
+  nexonInput.value="";nexonRefreshUI();
+  nexonStatus.textContent="이 기기에서 연결을 해제했어요. 기존 보스 기록은 유지됩니다.";
+};
 
 LAST_KST_MONTH=currentKstMonthStart();
 loadRemote(true).then(function(){
