@@ -81,6 +81,7 @@
             <button class="btn" id="addPlayer">+ 캐릭터</button>
             <button class="btn" id="addOwner">+ 주인</button>
             <button class="btn" id="renameOwner">이름 수정</button>
+            <button class="btn span-2" id="nexonManage">내 보스 기록 연결</button>
             <button class="btn" id="changePinOwner">비밀번호 변경</button>
             <button class="btn" id="shareBtn">주소 복사</button>
             <button class="btn" id="reloadBtn">새로고침</button>
@@ -141,6 +142,17 @@
 
 <div class="toast" id="toast"></div>
 <noscript><div style="padding:24px;font-family:sans-serif">JavaScript를 켜야 보스 현황판을 사용할 수 있어요.</div></noscript>
-<script defer src="./app.js?v=weekly-date-move"></script>
+<script defer src="./app.js?v=nexon-owner-sync"></script>
+<dialog id="nexonDialog">
+  <form method="dialog">
+    <h3 id="nexonTitle">내 보스 기록 연결</h3>
+    <p>본인 기기에서 넥슨에 직접 조회해요. 새 기록은 확인한 날짜에 반영돼요.</p>
+    <label>개인 API 키 <input id="nexonInput" type="password" autocomplete="off"></label>
+    <p id="nexonStatus" role="status"></p>
+    <button class="btn primary" id="nexonSync" type="button">연결 · 새로고침</button>
+    <button class="btn" id="nexonForget" type="button">이 기기 연결 해제</button>
+    <button class="btn">닫기</button>
+  </form>
+</dialog>
 </body>
 </html>
