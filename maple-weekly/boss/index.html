@@ -10,7 +10,7 @@
     if(localStorage.getItem("boss-board-theme-v1")==="dark"){
       document.documentElement.setAttribute("data-theme","dark");
       var themeMeta=document.querySelector('meta[name="theme-color"]');
-      if(themeMeta)themeMeta.setAttribute("content","#22272e");
+      if(themeMeta)themeMeta.setAttribute("content","#1c201c");
     }
   }catch(e){}
 })();
@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="48x48" href="./favicon-48.png?v=bear-20260927">
 <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=bear-20260927">
 <link rel="apple-touch-icon" sizes="180x180" href="./favicon-180.png?v=bear-20260927">
-<link rel="stylesheet" href="./style.css?v=board-rates-v1">
+<link rel="stylesheet" href="./style.css?v=warm-dark-v1">
 <style>
 @media (max-width:959px) and (min-width:761px), (max-width:959px) and (pointer:fine) {
   .desktop-board:not([hidden]) {display:block}
@@ -142,7 +142,7 @@
 
 <div class="toast" id="toast"></div>
 <noscript><div style="padding:24px;font-family:sans-serif">JavaScript를 켜야 보스 현황판을 사용할 수 있어요.</div></noscript>
-<script defer src="./app.js?v=nexon-manual-sync"></script>
+<script defer src="./app.js?v=warm-dark-v1"></script>
 <dialog id="nexonDialog">
   <form method="dialog">
     <h3 id="nexonTitle">내 보스 기록 연결</h3>

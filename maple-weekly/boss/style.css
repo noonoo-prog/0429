@@ -2727,15 +2727,15 @@ html[data-theme="dark"] input{
 
 /* SOFT DARK V2 — dimmed, low-saturation palette */
 html[data-theme="dark"]{
-  --bg:#22272e;
-  --surface:#2d333b;
-  --surface-soft:#272d35;
-  --line:#444c56;
-  --line-strong:#545d68;
-  --text:#adbac7;
-  --muted:#909dab;
-  --muted2:#768390;
-  --accent:#8e89c7;
+  --bg:#1c201c;
+  --surface:#292a29;
+  --surface-soft:#302f2c;
+  --line:#4b483e;
+  --line-strong:#696453;
+  --text:#f5f1e7;
+  --muted:#c7bfaf;
+  --muted2:#aaa291;
+  --accent:#f3c779;
   --danger:#c97878;
   --success:#7ba889;
   --shadow:0 2px 10px rgba(0,0,0,.12);
@@ -2790,44 +2790,44 @@ html[data-theme="dark"] .compact-boss-card.is-monthly{
   border-top-color:#806f50;
 }
 html[data-theme="dark"] .page-switch{
-  background:#1c2128;
-  border-color:#444c56;
+  background:#20231f;
+  border-color:#4b483e;
 }
 html[data-theme="dark"] .page-switch-btn.active{
-  background:#373e47;
-  color:#c4cfda;
+  background:#393730;
+  color:#f1ebde;
   box-shadow:none;
 }
 html[data-theme="dark"] .picker-search,
 html[data-theme="dark"] .party-search-box,
 html[data-theme="dark"] .party-search-box input{
-  background:#1c2128;
-  border-color:#444c56;
+  background:#20231f;
+  border-color:#4b483e;
 }
 html[data-theme="dark"] .month-day.outside,
 html[data-theme="dark"] .calendar-day.outside{
-  background:#252b32;
+  background:#272924;
 }
 html[data-theme="dark"] .character-run-grid{
-  background:#1f242b;
+  background:#242621;
 }
 html[data-theme="dark"] .calendar-weekdays{
-  background:#262c34;
+  background:#2b2c27;
 }
 html[data-theme="dark"] .lock-state,
 html[data-theme="dark"] .desktop-board-meta span,
 html[data-theme="dark"] .checklist-status,
 html[data-theme="dark"] .picker-close,
 html[data-theme="dark"] .save-board-btn{
-  background:#373e47;
-  color:#9da9b6;
+  background:#393730;
+  color:#c7bfaf;
 }
 
 /* information/status colors */
 html[data-theme="dark"] .owner-weekly-total,
 html[data-theme="dark"] .compact-income{
-  background:#283744;
-  color:#7fa7cb;
+  background:#383329;
+  color:#f3c779;
 }
 html[data-theme="dark"] .compact-income.missing{
   background:#343a43;
@@ -2835,7 +2835,7 @@ html[data-theme="dark"] .compact-income.missing{
 }
 html[data-theme="dark"] .mobile-income,
 html[data-theme="dark"] .representative-total{
-  color:#7fa7cb;
+  color:#f3c779;
 }
 html[data-theme="dark"] .representative-badge{
   background:#353246;
@@ -2916,32 +2916,32 @@ html[data-theme="dark"] .month-day.sunday .month-day-date{
 /* interactions: much weaker color wash */
 html[data-theme="dark"] .month-day:hover,
 html[data-theme="dark"] .calendar-day:hover{
-  background:color-mix(in srgb,var(--owner-accent,#909dab) 4%,var(--surface));
+  background:color-mix(in srgb,var(--owner-accent,#c7bfaf) 4%,var(--surface));
 }
 html[data-theme="dark"] .month-day.selected,
 html[data-theme="dark"] .calendar-day.selected{
-  background:color-mix(in srgb,var(--owner-accent,#909dab) 6%,var(--surface));
+  background:color-mix(in srgb,var(--owner-accent,#c7bfaf) 6%,var(--surface));
 }
 html[data-theme="dark"] .checklist-month-meso,
 html[data-theme="dark"] .calendar-day b{
-  background:color-mix(in srgb,var(--owner-accent,#909dab) 7%,var(--surface));
+  background:color-mix(in srgb,var(--owner-accent,#c7bfaf) 7%,var(--surface));
 }
 html[data-theme="dark"] .boss-run-row.done,
 html[data-theme="dark"] .calendar-week-row.done .calendar-week-summary,
 html[data-theme="dark"] .checklist-week.done{
-  background:color-mix(in srgb,var(--owner-accent,#909dab) 5%,var(--surface));
+  background:color-mix(in srgb,var(--owner-accent,#c7bfaf) 5%,var(--surface));
 }
 
 /* checked states stay clear without becoming bright blocks */
 html[data-theme="dark"] .boss-run-row.done .boss-run-check,
 html[data-theme="dark"] .checklist-week.done .checklist-checkmark,
 html[data-theme="dark"] .boss-toggle-all.all-checked{
-  background:color-mix(in srgb,var(--owner-accent,#909dab) 65%,#1c2128);
+  background:color-mix(in srgb,var(--owner-accent,#c7bfaf) 65%,#20231f);
   border-color:var(--owner-line,#59616c);
   color:#dce3ea;
 }
 html[data-theme="dark"] .character-toggle-all.all-checked{
-  background:color-mix(in srgb,var(--owner-accent,#909dab) 8%,transparent);
+  background:color-mix(in srgb,var(--owner-accent,#c7bfaf) 8%,transparent);
 }
 
 /* soften small secondary text and separators */
@@ -2954,7 +2954,7 @@ html[data-theme="dark"] .calendar-day-total{
   border-color:#3b434d;
 }
 html[data-theme="dark"] .toast{
-  background:#1c2128;
+  background:#20231f;
   color:#cdd9e5;
   box-shadow:0 6px 22px rgba(0,0,0,.18);
 }
@@ -3054,9 +3054,9 @@ html[data-theme="dark"] .toast{
 }
 html[data-theme="dark"] .party-filter-btn{background:var(--surface)}
 html[data-theme="dark"] .party-filter-btn.active{
-  background:color-mix(in srgb,var(--owner-accent,#909dab) 11%,var(--surface));
-  border-color:var(--owner-accent,#909dab);
-  color:var(--owner-accent,#909dab);
+  background:color-mix(in srgb,var(--owner-accent,#c7bfaf) 11%,var(--surface));
+  border-color:var(--owner-accent,#c7bfaf);
+  color:var(--owner-accent,#c7bfaf);
 }
 
 
@@ -3413,7 +3413,7 @@ html[data-theme="dark"] .party-filter-btn.active{
 }
 
 html[data-theme="dark"] .compact-count-inline-select{
-  background:#1c2128;
+  background:#20231f;
   border-color:var(--line-strong);
   color:var(--text);
 }
@@ -4586,10 +4586,10 @@ html[data-theme="dark"] .compact-boss-card.is-cleared{
 
 /* Dark mode */
 html[data-theme="dark"] #routePanel{
-  --route-soft:#2a3038;
-  --route-soft-2:#30363d;
-  --route-line:#444c56;
-  --route-muted:#909dab;
+  --route-soft:#2c2d29;
+  --route-soft-2:#34332e;
+  --route-line:#4b483e;
+  --route-muted:#c7bfaf;
 }
 html[data-theme="dark"] .route-character-quick-btn,
 html[data-theme="dark"] .route-character-exclude-btn,
@@ -4600,38 +4600,38 @@ html[data-theme="dark"] .route-simple-result,
 html[data-theme="dark"] .route-party-group,
 html[data-theme="dark"] .route-save-slot>button,
 html[data-theme="dark"] .route-save-actions button{
-  background:#2d333b;
+  background:#292a29;
 }
 html[data-theme="dark"] .route-character-chip{
-  border-color:#444c56;
-  background:#30363d;
+  border-color:#4b483e;
+  background:#34332e;
 }
 html[data-theme="dark"] .route-character-chip.active,
 html[data-theme="dark"] .route-character-chip.active .route-character-quick-btn{
-  border-color:var(--owner-accent,#909dab);
-  background:var(--owner-accent,#909dab);
+  border-color:var(--owner-accent,#c7bfaf);
+  background:var(--owner-accent,#c7bfaf);
   color:#fff;
 }
 html[data-theme="dark"] .route-character-chip.active .route-character-exclude-btn{
-  background:#2d333b;
-  color:var(--owner-accent,#909dab);
+  background:#292a29;
+  color:var(--owner-accent,#c7bfaf);
 }
 html[data-theme="dark"] .route-character-chip.excluded,
 html[data-theme="dark"] .route-character-chip.excluded .route-character-quick-btn,
 html[data-theme="dark"] .route-character-chip.excluded .route-character-exclude-btn{
-  border-color:#444c56;
-  background:#30363d;
-  color:#909dab;
+  border-color:#4b483e;
+  background:#34332e;
+  color:#c7bfaf;
 }
 html[data-theme="dark"] .route-character-chip.excluded .route-character-quick-btn b{
-  color:#909dab;
+  color:#c7bfaf;
 }
 html[data-theme="dark"] .route-character-chip.excluded .route-character-quick-btn em{
   background:#3a414a;
-  color:#909dab;
+  color:#c7bfaf;
 }
 html[data-theme="dark"] .route-save-slot.active{
-  background:#272d35;
+  background:#302f2c;
 }
 
 
@@ -4663,9 +4663,9 @@ html[data-theme="dark"] .route-save-slot.active{
   }
 }
 html[data-theme="dark"] .mobile-character-name-line .mobile-rename-character{
-  background:#2d333b;
-  border-color:#444c56;
-  color:#909dab;
+  background:#292a29;
+  border-color:#4b483e;
+  color:#c7bfaf;
 }
 
 /* Shared route names */
@@ -4901,7 +4901,7 @@ html[data-theme="dark"] .selected-day-panel .boss-run-row.done-on-picked-date .b
 html[data-theme="dark"] .selected-day-panel .boss-run-row.done-on-picked-date .boss-run-name small{
   color:#86d8ad;
 }
-html[data-theme="dark"] .selected-day-panel .boss-run-row.done-other-date{background:#292f37}
+html[data-theme="dark"] .selected-day-panel .boss-run-row.done-other-date{background:#302f2c}
 html[data-theme="dark"] .selected-day-panel .boss-run-row.done-other-date .boss-run-check{
   border-color:#626f7e;background:#4d5a69;color:#e9edf2;
 }
@@ -5004,20 +5004,20 @@ html[data-theme="dark"] .selected-day-panel .boss-run-row.pending-day-check{
   color:#334c67;font-size:11px;font-weight:900;line-height:1.35;
   overflow:hidden;white-space:nowrap;text-overflow:ellipsis
 }
-html[data-theme="dark"] #checklistPanel .monthly-calendar .month-weekdays{background:#292f38}
+html[data-theme="dark"] #checklistPanel .monthly-calendar .month-weekdays{background:#2e302a}
 html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day,
 html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day.has-runs,
 html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day:has(.month-day-runs em:not(.more)){
-  background:var(--surface,#22272e)
+  background:var(--surface,#1c201c)
 }
-html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day:hover:not(:disabled){background:#303842}
+html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day:hover:not(:disabled){background:#383830}
 html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day.selected,
 html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day.has-runs.selected,
 html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day:has(.month-day-runs em:not(.more)).selected{
-  background:color-mix(in srgb,var(--owner-accent,#7a91ab) 13%,#22272e);
+  background:color-mix(in srgb,var(--owner-accent,#7a91ab) 13%,#1c201c);
   box-shadow:inset 0 0 0 2px var(--owner-accent,#7a91ab)
 }
-html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day.outside{background:#22262d}
+html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day.outside{background:#242621}
 html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day-date,
 html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day:has(.month-day-runs em:not(.more)) .month-day-date{
   color:#dbe1e8
@@ -5075,3 +5075,16 @@ html[data-theme="dark"] #checklistPanel .monthly-calendar .month-day.selected:ha
 }
 
 .board-character-rate{display:block;color:var(--muted);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+
+html[data-theme="dark"] .btn.primary,
+html[data-theme="dark"] .page-switch-btn.active,
+html[data-theme="dark"] .save-board-btn.needs-save {
+  background:var(--accent);
+  border-color:var(--accent);
+  color:#30291d;
+}
+html[data-theme="dark"] #nexonDialog {
+  background:var(--surface);
+  border:1px solid var(--line-strong);
+  color:var(--text);
+}

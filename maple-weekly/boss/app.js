@@ -102,7 +102,7 @@ function applyTheme(mode){
   localStorage.setItem(THEME_KEY,THEME_MODE);
 
   var meta=document.querySelector('meta[name="theme-color"]');
-  if(meta)meta.setAttribute("content",THEME_MODE==="dark"?"#22272e":"#f4f5f7");
+  if(meta)meta.setAttribute("content",THEME_MODE==="dark"?"#1c201c":"#f4f5f7");
 
   var btn=document.getElementById("themeToggle");
   if(btn){
