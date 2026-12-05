@@ -116,6 +116,42 @@ html[data-theme="dark"] .board-party-members [data-theme="peacock"],html[data-th
   body:not(.mobile-single-view) #desktopBoard .add-character-column span{font-size:9px}
 }
 </style>
+<style>
+.nexon-bar{display:flex;align-items:center;gap:6px;min-width:0;padding:6px 8px;margin:6px 0;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text)}
+.nexon-bar-copy{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px}
+.nexon-bar-state{font-size:11px;white-space:nowrap;font-weight:900}
+.nexon-bar-state::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 5px 1px 0;background:var(--muted)}
+.nexon-bar[data-state="connected"] .nexon-bar-state::before{background:var(--success,#529968)}
+.nexon-bar[data-state="busy"] .nexon-bar-state::before{background:var(--accent)}
+.nexon-bar[data-state="error"] .nexon-bar-state::before{background:var(--danger,#c94747)}
+.nexon-bar-result{font-size:10px;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
+.nexon-bar .btn{flex:none;min-height:30px;padding:4px 8px;font-size:11px;background:var(--surface);color:var(--text)}
+#nexonQuick{font-weight:900}
+#nexonDialog{width:min(440px,calc(100% - 26px));max-height:86dvh;overflow:auto;box-sizing:border-box;border:1px solid var(--line-strong);border-radius:14px;padding:16px;background:var(--surface);color:var(--text)}
+#nexonDialog::backdrop{background:#0008}
+#nexonDialog h3{margin:0;font-size:18px}
+#nexonDialog p{font-size:12px;line-height:1.5;margin:6px 0;color:var(--muted)}
+.nexon-dialog-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#nexonClose{border:0;background:transparent;color:var(--muted);font-size:22px;padding:0 3px;cursor:pointer}
+#nexonDialog .nexon-result-card{margin:12px 0;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft)}
+#nexonDialog .nexon-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;text-align:center;margin:8px 0}
+.nexon-stats div{min-width:0;padding:7px 1px;background:var(--surface);border-radius:6px}
+.nexon-stats span{font-size:10px;color:var(--muted);display:block}
+.nexon-stats strong{display:block;font-size:19px;line-height:1.4}
+#nexonResultSaved{color:var(--success,#529968)}
+#nexonResultPending{color:var(--danger,#c94747)}
+#nexonResultList{list-style:none;margin:8px 0 0;padding:0;max-height:180px;overflow:auto}
+#nexonResultList li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:12px;overflow-wrap:anywhere}
+#nexonResultList li span{color:var(--muted);text-align:right}
+#nexonKeySettings{padding:10px;border:1px solid var(--line);border-radius:8px}
+#nexonKeySettings summary{cursor:pointer;font-size:12px;font-weight:850}
+#nexonDialog #nexonInput{width:100%;height:38px;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface);color:var(--text);padding:7px;margin:9px 0;font-size:16px}
+.nexon-remember{display:flex;gap:6px;align-items:center;font-size:12px}
+.nexon-dialog-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.nexon-dialog-actions .btn{flex:1;min-width:100px}
+#nexonForget{background:var(--surface);color:var(--danger)}
+@media(max-width:959px){.nexon-bar{gap:4px;padding:4px 5px;margin:4px 0}.nexon-bar-copy{gap:1px 5px}.nexon-bar .btn{min-height:32px;padding:4px 6px}.nexon-bar-result{font-size:10px}}
+</style>
 </head>
 <body>
 <div class="app-shell">
@@ -164,6 +200,14 @@ html[data-theme="dark"] .board-party-members [data-theme="peacock"],html[data-th
       </details>
     </div>
 
+    <section class="nexon-bar" id="nexonBar" hidden aria-label="넥슨 기록 연동">
+      <div class="nexon-bar-copy" role="status" aria-live="polite">
+        <strong class="nexon-bar-state" id="nexonBarState">넥슨 미연결</strong>
+        <span class="nexon-bar-result" id="nexonBarResult">개인 API 키로 연결</span>
+      </div>
+      <button type="button" class="btn" id="nexonQuick">연결</button>
+      <button type="button" class="btn" id="nexonDetails" aria-label="넥슨 연결 관리 및 갱신 결과">상세</button>
+    </section>
     <div class="party-filter-row" id="partyFilterRow" role="group" aria-label="보스 표시 설정">
       <button class="party-filter-btn active" type="button" data-party-filter="all" aria-pressed="true">전체 보기</button>
       <button class="party-filter-btn" type="button" data-party-filter="solo" aria-pressed="false">1인만 보기</button>
@@ -220,16 +264,33 @@ html[data-theme="dark"] .board-party-members [data-theme="peacock"],html[data-th
 
 <div class="toast" id="toast"></div>
 <noscript><div style="padding:24px;font-family:sans-serif">JavaScript를 켜야 보스 현황판을 사용할 수 있어요.</div></noscript>
-<script defer src="./app.js?v=mobile-all-v2"></script>
-<dialog id="nexonDialog">
+<script defer src="./app.js?v=nexon-refresh-v1"></script>
+<dialog id="nexonDialog" aria-labelledby="nexonTitle">
   <form method="dialog">
-    <h3 id="nexonTitle">내 보스 기록 연결</h3>
-    <p>‘연결 · 새로고침’을 누를 때만 넥슨 기록을 불러와요. 새 기록은 확인한 날짜에 반영돼요.</p>
-    <label>개인 API 키 <input id="nexonInput" type="password" autocomplete="off"></label>
-    <p id="nexonStatus" role="status"></p>
-    <button class="btn primary" id="nexonSync" type="button">연결 · 새로고침</button>
-    <button class="btn" id="nexonForget" type="button">이 기기 연결 해제</button>
-    <button class="btn">닫기</button>
+    <div class="nexon-dialog-title"><h3 id="nexonTitle">넥슨 보스 기록</h3><button id="nexonClose" aria-label="닫기" value="close">×</button></div>
+    <p>갱신할 때만 넥슨에 조회합니다. 새 클리어 기록은 자동으로 공용 서버에 저장되며, 날짜는 조회일 기준입니다.</p>
+    <p id="nexonStatus" role="status" aria-live="polite"></p>
+    <section class="nexon-result-card" aria-label="최근 갱신 결과">
+      <strong id="nexonLastSuccess">아직 성공한 갱신 없음</strong>
+      <div class="nexon-stats">
+        <div><span>조회 캐릭터</span><strong id="nexonResultCharacters">—</strong></div>
+        <div><span>신규 저장</span><strong id="nexonResultSaved">—</strong></div>
+        <div><span>저장 미확인</span><strong id="nexonResultPending">—</strong></div>
+      </div>
+      <p id="nexonResultNote">갱신 결과가 여기에 표시됩니다.</p>
+      <ul id="nexonResultList" hidden></ul>
+    </section>
+    <details id="nexonKeySettings">
+      <summary>API 키 연결 설정</summary>
+      <label for="nexonInput">개인 API 키</label>
+      <input id="nexonInput" type="password" autocomplete="off" placeholder="연결 또는 키 변경" spellcheck="false">
+      <label class="nexon-remember"><input type="checkbox" id="nexonRemember" checked> 이 기기에 암호화하여 기억</label>
+      <p>키는 공용 서버로 보내지 않습니다. 공용 PC에서는 기억 옵션을 해제하세요.</p>
+    </details>
+    <div class="nexon-dialog-actions">
+      <button class="btn primary" id="nexonSync" type="button">연결 · 갱신</button>
+      <button class="btn" id="nexonForget" type="button">연결 해제</button>
+    </div>
   </form>
 </dialog>
 <dialog id="boardPartyDetails" aria-labelledby="boardPartyDetailsTitle">
