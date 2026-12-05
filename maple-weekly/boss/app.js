@@ -2627,9 +2627,10 @@ function individualBossTile(b,bi,c,pi){
   var checked=planned(c)&&boardBossChecked(b,pi);
   var d=compactDifficultySelect(c,false,bi,pi);
   var count=compactCountSelect(c,false,bi,pi);
-  var title='<div class="individual-boss-face"><strong>'+esc(b)+'</strong>'+(checked?'<span class="individual-done" aria-label="클리어 완료">X</span>':'')+'</div>';
-  return '<article class="compact-boss-card individual-boss-tile '+(planned(c)?"is-set ":"is-empty ")+(checked?"is-cleared ":"")+(MONTHLY.has(b)?"is-monthly ":"")+(planned(c)?"is-checkable":"")+'" '+(planned(c)?'data-board-check-bi="'+bi+'" data-board-check-pi="'+pi+'" aria-pressed="'+String(checked)+'"':"")+'>'+title+
-    '<div class="individual-difficulty">'+d+count+'</div>'+compactPartyMembers(c,bi,pi,false)+boardRateHtml(b,c,pi)+boardSaveBadge(b,pi)+'</article>';
+  var title='<div class="individual-boss-title"><strong>'+esc(b)+'</strong>'+(checked?'<span class="individual-done" aria-label="클리어 완료">X</span>':'')+'</div>';
+  return '<article class="compact-boss-card individual-boss-tile '+(planned(c)?"is-set ":"is-empty ")+(checked?"is-cleared ":"")+(MONTHLY.has(b)?"is-monthly ":"")+(planned(c)?"is-checkable":"")+'" '+(planned(c)?'data-board-check-bi="'+bi+'" data-board-check-pi="'+pi+'" aria-pressed="'+String(checked)+'"':"")+'>'+
+    '<div class="individual-difficulty">'+d+'</div>'+title+
+    '<div class="individual-party-count">'+count.replace("· ","")+'</div>'+compactPartyMembers(c,bi,pi,false)+boardRateHtml(b,c,pi)+boardSaveBadge(b,pi)+'</article>';
 }
 function individualMeso(n){
   n=Math.max(0,Math.floor(Number(n)||0));
