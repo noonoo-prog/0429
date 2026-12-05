@@ -44,6 +44,22 @@
 }
 </style>
 <link rel="stylesheet" href="./night.css?v=1">
+<style>
+.compact-boss-card .board-party-members{flex-wrap:wrap;white-space:normal;overflow:visible}
+.board-party-summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%;min-width:0;border:0;background:transparent;padding:4px 0;text-align:left;cursor:pointer;font:inherit}
+.board-party-members .compact-member{font-size:11px;line-height:1.25;white-space:nowrap}
+.board-party-members .compact-member:not(:last-child):after{content:"·";margin-left:4px}
+.board-party-details-link{border:0;background:transparent;color:var(--muted);font:inherit;font-size:10px;text-decoration:underline;cursor:pointer;padding:3px}
+.board-party-more{color:var(--muted)}
+html[data-theme="dark"] .board-party-members [data-theme="peacock"],html[data-theme="dark"] #boardPartyDetails [data-theme="peacock"]{--owner-accent:#d27a98}
+#boardPartyDetails{width:min(420px,calc(100% - 32px));max-height:80vh;overflow:auto;border:1px solid var(--line-strong);border-radius:16px;background:var(--surface,#fff);color:var(--text,#222);padding:20px}
+#boardPartyDetails::backdrop{background:#0008}
+#boardPartyDetails h3{margin:0 0 16px}
+#boardPartyDetails ul{list-style:none;margin:0 0 18px;padding:0}
+#boardPartyDetails li{display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line,#ddd)}
+#boardPartyDetails li strong{color:var(--owner-accent);min-width:76px}
+#boardPartyDetails li span{overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 <div class="app-shell">
@@ -143,7 +159,7 @@
 
 <div class="toast" id="toast"></div>
 <noscript><div style="padding:24px;font-family:sans-serif">JavaScript를 켜야 보스 현황판을 사용할 수 있어요.</div></noscript>
-<script defer src="./app.js?v=warm-dark-v1"></script>
+<script defer src="./app.js?v=party-alias-v1"></script>
 <dialog id="nexonDialog">
   <form method="dialog">
     <h3 id="nexonTitle">내 보스 기록 연결</h3>
@@ -154,6 +170,11 @@
     <button class="btn" id="nexonForget" type="button">이 기기 연결 해제</button>
     <button class="btn">닫기</button>
   </form>
+</dialog>
+<dialog id="boardPartyDetails" aria-labelledby="boardPartyDetailsTitle">
+  <h3 id="boardPartyDetailsTitle">파티 명단</h3>
+  <ul id="boardPartyDetailsList"></ul>
+  <form method="dialog"><button class="btn">닫기</button></form>
 </dialog>
 </body>
 </html>
