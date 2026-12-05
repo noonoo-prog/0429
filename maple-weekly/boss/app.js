@@ -437,7 +437,6 @@ function loadChecklist(show){
       );
     });
     CHECKLIST_LOADED=true;
-    queueMicrotask(autoNexon);
     if(typeof data.checklistVersion==="string")CHECKLIST_VERSION=data.checklistVersion;
     if(wasLoaded&&PAGE_VIEW==="board"){
       var currentOwner=owner(),changed=0;
@@ -2599,7 +2598,6 @@ function renderMobile(){
   bindCommon(box);
 }
 function render(){
-  queueMicrotask(autoNexon);
   renderOwners();
   updatePageView();
   if(PAGE_VIEW==="checklist"){
@@ -2886,7 +2884,6 @@ function startPolling(){
 const nexonDialog=document.getElementById("nexonDialog");
 const nexonInput=document.getElementById("nexonInput");
 const nexonStatus=document.getElementById("nexonStatus");
-const nexonAttempt=new Map();
 let nexonBusy=false;
 const nexonNames={"가디언엔젤슬라임":"가엔슬","친위대장듄켈":"듄켈","선택받은세렌":"세렌","감시자칼로스":"칼로스","최초의대적자":"대적자","흉성의피날레":"흉성","찬란한흉성":"흉성","진힐라":"진힐라","검은마법사":"검은 마법사"};
 const nexonDifficulties={easy:"이지",normal:"노말",hard:"하드",chaos:"카오스",extreme:"익스트림"};
@@ -2911,14 +2908,14 @@ async function nexonGet(path,key){
   if(!r.ok)throw new Error("넥슨 조회 실패 ("+r.status+"). 키와 호출 한도를 확인해 주세요.");
   return r.json();
 }
-async function syncNexon(inputKey,manual){
+async function syncNexon(inputKey){
   const o=owner(),pin=o&&getPin(o.id);
   if(!pin||nexonBusy)return;
   nexonBusy=true;
   const today=koreaDateKey(), week=currentBossWeekStart(), month=currentKstMonthStart();
   const active=()=>owner()?.id===o.id&&getPin(o.id)===pin&&today===koreaDateKey()&&!dirty&&!checklistHasDrafts();
   let added=0;
-  const report=msg=>{if(owner()?.id===o.id){nexonStatus.textContent=msg;if(!nexonDialog.open && (manual||added))toast(msg)}};
+  const report=msg=>{if(owner()?.id===o.id){nexonStatus.textContent=msg;if(!nexonDialog.open)toast(msg)}};
   try{
     if(!active()||!CHECKLIST_LOADED||CHECKLIST_SAVING)throw new Error("보스판을 저장하고 잠시 후 다시 시도해 주세요.");
     report("넥슨 기록을 확인하고 있어요.");
@@ -2974,14 +2971,8 @@ document.getElementById("nexonManage").onclick=async function(){
   nexonDialog.showModal();
 };
 nexonDialog.onclose=()=>{nexonInput.value=""};
-document.getElementById("nexonSync").onclick=()=>{const k=nexonInput.value.trim();nexonInput.value="";syncNexon(k,true)};
+document.getElementById("nexonSync").onclick=()=>{const k=nexonInput.value.trim();nexonInput.value="";syncNexon(k)};
 document.getElementById("nexonForget").onclick=()=>{if(nexonBusy){nexonStatus.textContent="조회가 끝난 뒤 해제해 주세요.";return}localStorage.removeItem(nexonStorage(owner().id));nexonStatus.textContent="이 기기에서 연결을 해제했어요."};
-function autoNexon(){
-  const o=owner();
-  if(!o||nexonBusy||nexonDialog.open||PAGE_VIEW!=="board"||!CHECKLIST_LOADED||!getPin(o.id)||dirty||checklistHasDrafts()||CHECKLIST_SAVING||!localStorage.getItem(nexonStorage(o.id)))return;
-  if(Date.now()-(nexonAttempt.get(o.id)||0)<300000)return;
-  nexonAttempt.set(o.id,Date.now());syncNexon("",false);
-}
 
 LAST_KST_MONTH=currentKstMonthStart();
 loadRemote(true).then(function(){
