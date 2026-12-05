@@ -321,7 +321,7 @@ body.mobile-single-view #mobileBoard:not([hidden]){display:block;max-width:720px
 
 <div class="toast" id="toast"></div>
 <noscript><div style="padding:24px;font-family:sans-serif">JavaScript를 켜야 보스 현황판을 사용할 수 있어요.</div></noscript>
-<script defer src="./app.js?v=individual-avatar-v3"></script>
+<script defer src="./app.js?v=shared-character-profiles-v1"></script>
 <dialog id="nexonDialog" aria-labelledby="nexonTitle">
   <form method="dialog">
     <div class="nexon-dialog-title"><h3 id="nexonTitle">넥슨 보스 기록</h3><button id="nexonClose" aria-label="닫기" value="close">×</button></div>
@@ -342,7 +342,7 @@ body.mobile-single-view #mobileBoard:not([hidden]){display:block;max-width:720px
       <label for="nexonInput">개인 API 키</label>
       <input id="nexonInput" type="password" autocomplete="off" placeholder="연결 또는 키 변경" spellcheck="false">
       <label class="nexon-remember"><input type="checkbox" id="nexonRemember" checked> 이 기기에 암호화하여 기억</label>
-      <p>키는 공용 서버로 보내지 않습니다. 공용 PC에서는 기억 옵션을 해제하세요.</p>
+      <p>API 키는 공용 서버로 보내지 않습니다. 캐릭터 외형·직업·레벨은 공유 저장됩니다. 공용 PC에서는 기억 옵션을 해제하세요.</p>
     </details>
     <div class="nexon-dialog-actions">
       <button class="btn primary" id="nexonSync" type="button">연결 · 갱신</button>
