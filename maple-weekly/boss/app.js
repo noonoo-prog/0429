@@ -132,17 +132,42 @@ function guardedRender(){
 function updateSaveUI(){
   var btn=document.getElementById("saveBoardBtn");
   var text=document.getElementById("saveText");
-  var o=owner();
-  var unlocked=!!(o&&isUnlocked(o.id));
+  var o=owner(),unlocked=!!(o&&isUnlocked(o.id)),board=PAGE_VIEW==="board";
+  var actionGroup=document.getElementById("boardActionGroup");
+  if(actionGroup)actionGroup.dataset.theme=o?ownerTheme(o.name):"default";
   if(btn){
+    btn.hidden=!(unlocked&&(board||dirty||saving));
     btn.disabled=!unlocked||!dirty||saving;
     btn.classList.toggle("needs-save",!!(unlocked&&dirty&&!saving));
-    btn.textContent=saving?"저장 중…":"저장";
+    btn.textContent=saving?"저장 중…":dirty?"저장":"저장 완료";
   }
+  var edit=document.getElementById("unlockOwner");
+  if(edit){
+    edit.hidden=!board&&!dirty&&!saving;
+    edit.disabled=!o||saving;
+    edit.textContent=ADMIN_UNLOCKED?"관리자 종료":unlocked?"수정 종료":"수정";
+    edit.setAttribute("aria-pressed",String(unlocked));
+  }
+  var ownerSection=document.getElementById("manageOwnerSection");
+  if(ownerSection)ownerSection.hidden=!board||!unlocked;
+  var hint=document.getElementById("manageEditHint");
+  if(hint)hint.hidden=!board||unlocked;
+  var dirtyHint=document.getElementById("manageDirtyHint");
+  if(dirtyHint)dirtyHint.hidden=!dirty&&!saving;
+  var label=document.getElementById("manageOwnerLabel");
+  if(label)label.textContent=(o?o.name+" · ":"")+(ADMIN_UNLOCKED?"관리자 수정 중":unlocked?"수정 중":"보기 전용");
+  var remove=document.getElementById("removeOwner");
+  if(remove)remove.hidden=!board||!unlocked;
+  ["renameOwner","changePinOwner","removeOwner"].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=!unlocked||dirty||saving});
+  ["adminUnlock","addOwner"].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=!o||dirty||saving});
+  var add=document.getElementById("addPlayer");if(add)add.disabled=!unlocked||saving;
+  var reload=document.getElementById("reloadBtn");if(reload)reload.disabled=saving;
+  var manage=document.getElementById("manageOpen");if(manage)manage.disabled=!o;
   if(text){
     if(saving)text.textContent="저장 중…";
     else if(dirty)text.textContent="저장 필요";
     else text.textContent="공용 DB 저장됨";
+    if(text.parentElement)text.parentElement.dataset.state=saving?"saving":dirty?"dirty":"saved";
   }
 }
 function pinKey(id){return PIN_PREFIX+id}
@@ -1750,8 +1775,7 @@ function updatePageView(){
     btn.classList.toggle("active",btn.dataset.pageView===PAGE_VIEW);
   });
 
-  var boardOnlyIds=["addPlayer","renameOwner","changePinOwner","removeOwner"];
-  boardOnlyIds.forEach(function(id){var el=document.getElementById(id);if(el)el.hidden=!board});
+  updateSaveUI();
 }
 function setPageView(view){
   PAGE_VIEW=view==="checklist"?"checklist":"board";
@@ -1988,16 +2012,9 @@ function renderOwners(){
   }});
   var o=owner(),unlocked=o&&isUnlocked(o.id);
   updateBoardTitle();
-  var ownerUnlock=document.getElementById("unlockOwner");
-  ownerUnlock.textContent=ADMIN_UNLOCKED?"관리자 모드 중":(unlocked?"수정 잠그기":"수정 잠금 해제");
-  ownerUnlock.disabled=ADMIN_UNLOCKED;
   var adminBtn=document.getElementById("adminUnlock");
   adminBtn.textContent=ADMIN_UNLOCKED?"관리자 수정 종료":"관리자 전체 수정";
   adminBtn.classList.toggle("active",ADMIN_UNLOCKED);
-  document.getElementById("renameOwner").disabled=!unlocked;
-  document.getElementById("changePinOwner").disabled=!unlocked;
-  document.getElementById("removeOwner").disabled=!unlocked;
-  document.getElementById("addPlayer").disabled=!unlocked;
   updateSaveUI();
 }
 
@@ -2670,8 +2687,7 @@ function renderMobile(){
     '<small>주간 예상 수익</small><b class="individual-income">'+individualMeso(charIncome)+'</b>'+
     '<small>남은 수익 <b>'+(CHECKLIST_LOADED?individualMeso(remainingIncome):"확인 중")+'</b>'+(missingPrices?' · 가격 미등록 '+missingPrices+'건':'')+'</small>'+
     '<small>주간 '+(CHECKLIST_LOADED?weeklyDone:"–")+'/'+w+' · 월간 '+(CHECKLIST_LOADED?monthlyDone:"–")+'/'+m+'</small>'+
-    '</div><div class="individual-actions"><button type="button" class="individual-edit" data-individual-edit="1">'+(unlocked?"수정 종료":"보스 등록")+'</button>'+
-    (unlocked?'<button type="button" class="mobile-rename-character" data-rename-character="'+pi+'">이름 수정</button><button class="mobile-remove-character" data-remove="'+pi+'">삭제</button>':'')+'</div></div>'+
+    '</div>'+(unlocked?'<div class="individual-actions"><button type="button" class="mobile-rename-character" data-rename-character="'+pi+'">닉네임 수정</button><button class="mobile-remove-character" data-remove="'+pi+'">삭제</button></div>':'')+'</div>'+
     '<div class="individual-progress" role="progressbar" aria-label="주간 클리어 진행률" aria-valuemin="0" aria-valuemax="'+Math.max(1,w)+'" aria-valuenow="'+weeklyDone+'"><span style="width:'+Math.min(100,w?weeklyDone/w*100:0)+'%"></span></div>'+
     (unlocked?'<div class="mobile-order-actions"><button class="mobile-order-btn" data-move-character="-1" '+(pi===0?'disabled':'')+'>← 순서</button><button class="mobile-order-btn" data-move-character="1" '+(pi===st.players.length-1?'disabled':'')+'>순서 →</button></div>':'')+
     '</div>';
@@ -2718,7 +2734,6 @@ function renderMobile(){
     btn.onclick=function(){setActiveChar(+btn.dataset.char)};
   });
   bindCommon(box);
-  var edit=box.querySelector("[data-individual-edit]");if(edit)edit.onclick=function(){document.getElementById("unlockOwner").click()};
   var avatarImg=box.querySelector(".individual-avatar-img");if(avatarImg)fitIndividualAvatar(avatarImg);
 }
 function render(){
@@ -2821,9 +2836,21 @@ document.getElementById("partyPickerClear").onclick=function(){
 };
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&PICKER)closePartyPicker()});
 
+var manageDialog=document.getElementById("manageDialog");
+document.getElementById("manageOpen").onclick=function(){
+  if(!owner()||!manageDialog)return;
+  updateSaveUI();
+  document.getElementById("manageAdminSection").open=ADMIN_UNLOCKED;
+  if(!manageDialog.open)manageDialog.showModal();
+};
+document.getElementById("manageClose").onclick=function(){if(manageDialog.open)manageDialog.close()};
+manageDialog.addEventListener("click",function(e){
+  if(e.target.closest&&e.target.closest("[data-manage-action]:not(:disabled)")){manageDialog.close();return}
+  if(e.target===manageDialog){var r=manageDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)manageDialog.close()}
+},true);
 document.getElementById("unlockOwner").onclick=function(){
   var o=owner();if(!o)return;
-  if(ADMIN_UNLOCKED){toast("관리자 전체 수정 모드입니다.");return}
+  if(ADMIN_UNLOCKED){document.getElementById("adminUnlock").click();if(dirty)toast("먼저 저장해 주세요.");return}
   if(isUnlocked(o.id)){
     if(dirty){toast("저장 버튼을 눌러 변경사항을 먼저 저장해 주세요.");return}
     clearPin(o.id);render();toast("수정을 잠갔어요.");
@@ -3294,7 +3321,7 @@ async function syncNexon(inputKey,rememberKey=true){
     if(owner()?.id===id&&!nexonDialog.open)toast(report.message);
   }
 }
-document.getElementById("nexonManage").onclick=openNexonSettings;
+
 const nexonDetailsBtn=document.getElementById("nexonDetails");
 if(nexonDetailsBtn)nexonDetailsBtn.onclick=openNexonSettings;
 const nexonQuickBtn=document.getElementById("nexonQuick");
