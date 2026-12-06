@@ -2577,64 +2577,10 @@ function renderDesktop(){
   bindCharacterReorder(root,unlocked&&filterMode==="all");
 }
 // Trim transparent pixels only; keep the original sprite and its colors.
-var individualAvatarCropCache=new Map();
-function individualAvatarBounds(data,w,h){
-  var left=w,top=h,right=-1,bottom=-1;
-  for(var y=0;y<h;y++)for(var x=0;x<w;x++){
-    if(data[(y*w+x)*4+3]===0)continue;
-    if(x<left)left=x;if(x>right)right=x;if(y<top)top=y;if(y>bottom)bottom=y;
-  }
-  if(right<left||bottom<top)return null;
-  var pad=Math.max(1,Math.ceil(Math.max(right-left+1,bottom-top+1)*.04));
-  left=Math.max(0,left-pad);top=Math.max(0,top-pad);
-  right=Math.min(w-1,right+pad);bottom=Math.min(h-1,bottom+pad);
-  return {x:left,y:top,w:right-left+1,h:bottom-top+1};
-}
-function individualAvatarCrop(url){
-  if(individualAvatarCropCache.has(url))return individualAvatarCropCache.get(url);
-  var promise=new Promise(function(resolve){
-    var source=new Image(),finished=false;
-    var timer=setTimeout(function(){finish(null)},8000);
-    function finish(value){if(finished)return;finished=true;clearTimeout(timer);resolve(value)}
-    source.crossOrigin="anonymous";
-    source.referrerPolicy="no-referrer";
-    source.onload=function(){
-      try{
-        var w=source.naturalWidth,h=source.naturalHeight;
-        if(!w||!h||w*h>4000000){finish(null);return}
-        var canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
-        var ctx=canvas.getContext("2d",{willReadFrequently:true});
-        if(!ctx){finish(null);return}
-        ctx.drawImage(source,0,0);
-        var bounds=individualAvatarBounds(ctx.getImageData(0,0,w,h).data,w,h);
-        if(!bounds){finish(null);return}
-        var output=document.createElement("canvas");output.width=bounds.w;output.height=bounds.h;
-        var out=output.getContext("2d");if(!out){finish(null);return}
-        out.drawImage(canvas,bounds.x,bounds.y,bounds.w,bounds.h,0,0,bounds.w,bounds.h);
-        finish(output.toDataURL("image/png"));
-      }catch(e){finish(null)}
-    };
-    source.onerror=function(){finish(null)};
-    source.src=url;
-  });
-  if(individualAvatarCropCache.size>=64)individualAvatarCropCache.delete(individualAvatarCropCache.keys().next().value);
-  individualAvatarCropCache.set(url,promise);
-  return promise;
-}
+// Use the same original Nexon sprite canvas and zoom for every character.
 function fitIndividualAvatar(img){
-  var url=img.getAttribute("src");
-  if(!url)return;
   img.onerror=function(){this.hidden=true;this.parentElement.classList.add("avatar-unavailable")};
-  if(img.complete&&!img.naturalWidth){img.onerror();return}
-  individualAvatarCrop(url).then(function(cropped){
-    if(!img.isConnected)return;
-    if(cropped){
-      img.classList.remove("avatar-zoom-fallback");img.classList.add("avatar-cropped");
-      img.src=cropped;
-    }else{
-      img.classList.add("avatar-zoom-fallback");
-    }
-  });
+  if(img.complete&&!img.naturalWidth)img.onerror();
 }
 function individualProfile(id,name){
   var profiles=nexonCharacterProfiles(id);
