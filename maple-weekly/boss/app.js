@@ -2124,18 +2124,18 @@ function compactCountSelect(c,editable,bi,pi){
       [1,2,3,4,5,6].map(function(n){return '<option value="'+n+'" '+(c.count===n?"selected":"")+'>'+n+'인</option>'}).join("")+
     '</select></span>';
 }
-function shortPartyOwnerName(name){
+const PARTY_CHARACTER_ALIASES=Object.freeze({"꿈품은":"꿈품","꿈쉐릴":"꿈쉐","꿈꿈꿈":"꿈꿈","꿈이넹":"꿈이","꿈토링":"꿈토","꿈오몽":"꿈오","달하늘의별을":"달별","렌별달":"렌달","달하늘의치킨":"달치","키네달별":"키달","달하늘의제논":"달제","탄산수목금":"탄산","옥수수목금":"옥수","콩국수목금":"콩국","띵s나워":"띵워","띵s렌":"띵렌","띵s카이저":"띵카","띵s일리움":"띵일","띵s썬콜":"띵썬","띵s칼리":"띵칼","띵s메르":"띵메","써니힐":"써니","라라쟝":"라라","황광석":"황광","아리수목금":"아리"});
+function shortPartyCharacterName(name){
   var full=String(name||"").trim();
-  var aliases={"꿈품은":"꿈품","달하늘의별을":"달별","황광석":"황광"};
-  if(Object.prototype.hasOwnProperty.call(aliases,full))return aliases[full];
-  var chars=Array.from(full);
-  return chars.length<=2?full:chars[0]+chars[Math.floor(chars.length/2)];
+  if(!full)return "미정";
+  if(Object.prototype.hasOwnProperty.call(PARTY_CHARACTER_ALIASES,full))return PARTY_CHARACTER_ALIASES[full];
+  return Array.from(full).slice(0,2).join("");
 }
 function boardPartyMemberInfo(raw){
   var name=String(raw||"").trim();
   var owned=name&&name!=="미정"?characterOwner(name):null;
   return {name:name,owner:owned?owned.name:"",theme:owned?ownerTheme(owned.name):"default",
-    label:owned?shortPartyOwnerName(owned.name):(name?shortPartyOwnerName(name):"미정"),
+    label:shortPartyCharacterName(name),
     kind:name==="미정"?"tbd":(name?"":"empty")};
 }
 function openBoardPartyDetails(bi,pi){
@@ -2166,7 +2166,7 @@ function compactPartyMembers(c,bi,pi,editable){
     var shown=members.length>3?members.slice(0,2):members;
     h+='<button type="button" class="board-party-summary" data-party-detail-b="'+bi+'" data-party-detail-p="'+pi+'" aria-label="전체 파티 명단 보기">';
     shown.forEach(function(m){
-      h+='<span class="compact-member owner-themed '+m.kind+'" data-theme="'+esc(m.theme)+'">'+esc(m.label)+'</span>';
+      h+='<span class="compact-member owner-themed '+m.kind+'" data-theme="'+esc(m.theme)+'" title="'+esc((m.owner?m.owner+" · ":"")+(m.name||"미정"))+'">'+esc(m.label)+'</span>';
     });
     if(shown.length<members.length)h+='<span class="compact-member board-party-more">외 '+(members.length-shown.length)+'명</span>';
     h+='</button>';
