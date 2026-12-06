@@ -249,6 +249,20 @@ body.mobile-single-view #mobileBoard:not([hidden]){display:block;max-width:720px
 .manage-admin-body>p{font-size:11px;color:var(--muted);margin:2px 0 5px}
 @media(max-width:959px){.context-row .board-title{flex-basis:100%}.board-action-group{justify-content:flex-start;flex:1 1 100%}.board-action-group .board-manage-btn{margin-left:auto}.board-action-group #saveBoardBtn.needs-save{flex:1 1 auto;max-width:145px}.board-action-group .btn,.board-action-group #saveBoardBtn{height:34px!important;min-height:34px!important}.save-controls #saveText{max-width:92px}}
 </style>
+<style>
+/* Compact filters: mutually exclusive party size, independent display toggles. */
+#partyFilterRow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;width:100%}
+#partyFilterRow[hidden]{display:none!important}
+.party-filter-segments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:3px;border-radius:9px;border:1px solid var(--line);background:var(--surface-soft);min-width:0;flex:1 1 210px;max-width:320px}
+#partyFilterRow .party-filter-segments .party-filter-btn{min-height:29px;width:100%;min-width:0;padding:0 5px;border:1px solid transparent;border-radius:6px;background:transparent;font-size:11px;font-weight:800;letter-spacing:0}
+#partyFilterRow .party-filter-segments .party-filter-btn.active{background:color-mix(in srgb,var(--owner-accent) 12%,var(--surface));border-color:color-mix(in srgb,var(--owner-accent) 60%,var(--line));color:var(--owner-accent)}
+.party-filter-options{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;flex-wrap:wrap}
+#partyFilterRow .party-filter-options .party-filter-btn{display:inline-flex;gap:5px;min-height:30px;width:auto;min-width:0;padding:2px 0;border:0;border-radius:5px;background:transparent;color:var(--muted);font-size:11px;font-weight:750;white-space:nowrap;letter-spacing:0;margin:0}
+#partyFilterRow .party-filter-options .party-filter-btn:before{content:"";display:block;box-sizing:border-box;flex:none;width:25px;height:15px;border:1px solid var(--line-strong);border-radius:99px;background:radial-gradient(circle at 7px 50%,var(--muted) 0 4px,transparent 4.5px),var(--surface-soft)}
+#partyFilterRow .party-filter-options .party-filter-btn[aria-pressed="true"]{color:var(--owner-accent)}
+#partyFilterRow .party-filter-options .party-filter-btn[aria-pressed="true"]:before{border-color:var(--owner-accent);background:radial-gradient(circle at 17px 50%,#fff 0 4px,transparent 4.5px),var(--owner-accent)}
+@media(max-width:600px){#partyFilterRow{gap:2px;margin-top:6px}.party-filter-segments{flex:1 1 100%;max-width:none}.party-filter-options{flex:1 1 100%;justify-content:flex-end;gap:13px}#partyFilterRow .party-filter-options .party-filter-btn{min-height:28px}}
+</style>
 </head>
 <body>
 <div class="app-shell">
@@ -293,11 +307,15 @@ body.mobile-single-view #mobileBoard:not([hidden]){display:block;max-width:720px
       <button type="button" class="btn" id="nexonDetails" aria-label="넥슨 연결 관리 및 갱신 결과">상세</button>
     </section>
     <div class="party-filter-row" id="partyFilterRow" role="group" aria-label="보스 표시 설정">
-      <button class="party-filter-btn active" type="button" data-party-filter="all" aria-pressed="true">전체 보기</button>
-      <button class="party-filter-btn" type="button" data-party-filter="solo" aria-pressed="false">1인만 보기</button>
-      <button class="party-filter-btn" type="button" data-party-filter="multi" aria-pressed="false">2인 이상만 보기</button>
-      <button class="party-filter-btn remaining-filter" id="remainingBossFilter" type="button" aria-pressed="false">남은 보스만</button>
-      <button class="party-filter-btn" id="boardRateToggle" type="button" aria-pressed="false">배율 보기</button>
+      <div class="party-filter-segments" role="group" aria-label="파티 인원">
+        <button class="party-filter-btn active" type="button" data-party-filter="all" aria-pressed="true">전체</button>
+        <button class="party-filter-btn" type="button" data-party-filter="solo" aria-pressed="false">1인</button>
+        <button class="party-filter-btn" type="button" data-party-filter="multi" aria-pressed="false">2인 이상</button>
+      </div>
+      <div class="party-filter-options" role="group" aria-label="추가 표시 옵션">
+        <button class="party-filter-btn remaining-filter" id="remainingBossFilter" type="button" aria-pressed="false">남은 보스만</button>
+        <button class="party-filter-btn" id="boardRateToggle" type="button" aria-pressed="false">배율 보기</button>
+      </div>
     </div>
   </header>
 
