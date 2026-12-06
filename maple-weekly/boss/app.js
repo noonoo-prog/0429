@@ -3186,7 +3186,7 @@ function nexonRefreshUI(){
       results.hidden=!r?.saved?.length;
     }
     const note=document.getElementById("nexonResultNote");
-    if(note){note.textContent=working?nexonProgress:r?((r.profileSaved!=null?"외형 공용 저장 "+r.profileSaved+"명"+(r.profileSaveFailed?" · 저장 미확인 "+r.profileSaveFailed+"명":"")+(r.profileFailed?" · 조회 실패 "+r.profileFailed+"명":"")+" · ":"")+(r.unmatched.length?"미일치 캐릭터 "+r.unmatched.length+"명: "+r.unmatched.join(", "):r.saved.length?"신규 저장 기록은 조회 날짜로 표시됩니다.":r.state==="success"?"추가할 새 클리어 기록이 없어요.":"기존 기록은 지우지 않았습니다.")):shared.length?"공유 외형 "+shared.length+"명 · "+nexonTime(sharedTime):"갱신 결과가 여기에 표시됩니다."}
+    if(note){note.textContent=working?nexonProgress:r?((r.profileSaved!=null?"외형 공용 저장 "+r.profileSaved+"명"+(r.profileSaveFailed?" · 저장 미확인 "+r.profileSaveFailed+"명"+(r.profileSaveError?" ("+r.profileSaveError+")":""):"")+(r.profileFailed?" · 조회 실패 "+r.profileFailed+"명":"")+" · ":"")+(r.unmatched.length?"미일치 캐릭터 "+r.unmatched.length+"명: "+r.unmatched.join(", "):r.saved.length?"신규 저장 기록은 조회 날짜로 표시됩니다.":r.state==="success"?"추가할 새 클리어 기록이 없어요.":"기존 기록은 지우지 않았습니다.")):shared.length?"공유 외형 "+shared.length+"명 · "+nexonTime(sharedTime):"갱신 결과가 여기에 표시됩니다."}
   }
 }
 async function nexonAuthorize(o){
@@ -3265,7 +3265,7 @@ async function syncNexon(inputKey,rememberKey=true){
     if(avatarResult.fresh.length){
       progress("캐릭터 외형 공용 서버 저장 중…");
       try{report.profileSaved=await saveNexonSharedProfiles(id,pin,avatarResult.fresh)}
-      catch{report.profileSaveFailed=avatarResult.fresh.length}
+      catch(e){report.profileSaveFailed=avatarResult.fresh.length;report.profileSaveError=String(e?.message||"외형 저장에 실패했어요.").slice(0,180)}
     }
     ensureActive();stage="query";
     const batches={bossWeekly:[],bossMonthly:[]};
@@ -3301,7 +3301,7 @@ async function syncNexon(inputKey,rememberKey=true){
       report.pending-=items.length;
     }
     report.state="success";report.lastSuccess=Date.now();
-    report.message="캐릭터 "+report.scanned+"명 조회 · 신규 "+report.saved.length+"개 저장 완료 · 외형 "+report.profileSaved+"명 공유 저장"+(report.profileFailed?" · 외형 조회 실패 "+report.profileFailed+"명":"")+(report.profileSaveFailed?" · 외형 저장 미확인 "+report.profileSaveFailed+"명":"")+keyNotice;
+    report.message="캐릭터 "+report.scanned+"명 조회 · 신규 "+report.saved.length+"개 저장 완료 · 외형 "+report.profileSaved+"명 공유 저장"+(report.profileFailed?" · 외형 조회 실패 "+report.profileFailed+"명":"")+(report.profileSaveFailed?" · 외형 저장 미확인 "+report.profileSaveFailed+"명"+(report.profileSaveError?" ("+report.profileSaveError+")":""):"")+keyNotice;
   }catch(e){
     report.state="error";
     if(stage==="auth")nexonPins.delete(id);
