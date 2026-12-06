@@ -309,6 +309,17 @@ body #desktopBoard .aligned-readonly .aligned-boss-card .board-check-save-status
  body #desktopBoard .aligned-readonly .aligned-boss-card .board-check-save-status{font-size:7px}
 }
 </style>
+<style>
+#nexonDialog .nexon-scheduler-box{display:grid;gap:7px;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft)}
+#nexonDialog .nexon-scheduler-box>strong{font-size:14px;color:var(--text)}
+#nexonDialog .nexon-scheduler-box p{font-size:12px;line-height:1.55;margin:0;color:var(--muted)}
+#nexonDialog #nexonScheduler{min-height:42px;width:100%;color:var(--accent);font-weight:850}
+#nexonSchedulerPreview{display:grid;gap:8px;padding-top:8px;border-top:1px solid var(--line);min-width:0}
+#nexonSchedulerPreview ul{margin:0;padding:6px 5px 6px 20px;max-height:200px;overflow:auto;line-height:1.6;font-size:12px;overflow-wrap:anywhere}
+#nexonSchedulerPreview details summary{font-size:12px;font-weight:800;cursor:pointer}
+#nexonSchedulerPreview .nexon-dialog-actions{margin:4px 0 0}
+#nexonSchedulerPreview .btn{min-height:42px}
+</style>
 </head>
 <body>
 <div class="app-shell">
@@ -412,7 +423,7 @@ body #desktopBoard .aligned-readonly .aligned-boss-card .board-check-save-status
 
 <div class="toast" id="toast"></div>
 <noscript><div style="padding:24px;font-family:sans-serif">JavaScript를 켜야 보스 현황판을 사용할 수 있어요.</div></noscript>
-<script defer src="./app.js?v=board-entry-role-v1"></script>
+<script defer src="./app.js?v=scheduler-preview-v1"></script>
 <dialog id="manageDialog" aria-labelledby="manageTitle">
   <div class="manage-dialog-head">
     <div><h3 id="manageTitle">보스판 관리</h3><p id="manageOwnerLabel">보기 전용</p></div>
@@ -460,6 +471,12 @@ body #desktopBoard .aligned-readonly .aligned-boss-card .board-check-save-status
       <label class="nexon-remember"><input type="checkbox" id="nexonRemember" checked> 이 기기에 암호화하여 기억</label>
       <p>API 키는 공용 서버로 보내지 않습니다. 캐릭터 외형·직업·레벨은 공유 저장됩니다. 공용 PC에서는 기억 옵션을 해제하세요.</p>
     </details>
+    <section class="nexon-scheduler-box" aria-label="인게임 스케줄러 일치">
+      <strong>인게임 스케줄러와 일치시키기</strong>
+      <p>등록 보스와 난이도를 불러옵니다. 미리보기에서 확인 후 적용하면 공용 보스판이 변경됩니다.</p>
+      <button class="btn" id="nexonScheduler" type="button">스케줄러 불러오기</button>
+      <div id="nexonSchedulerPreview" hidden></div>
+    </section>
     <div class="nexon-dialog-actions">
       <button class="btn primary" id="nexonSync" type="button">연결 · 갱신</button>
       <button class="btn" id="nexonForget" type="button">연결 해제</button>
