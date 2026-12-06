@@ -162,9 +162,7 @@ body.mobile-single-view #mobileBoard:not([hidden]){display:block;max-width:720px
 .individual-character-card{--profile-accent:var(--owner-accent);padding:12px;border:1px solid color-mix(in srgb,var(--profile-accent) 43%,var(--line));border-radius:15px;background:color-mix(in srgb,var(--profile-accent) 5%,var(--surface));margin-bottom:9px;color:var(--text)}
 .individual-character-top{display:flex;align-items:center;gap:10px}
 .individual-avatar{width:92px;height:102px;flex:0 0 92px;display:grid;place-items:center;position:relative;background:color-mix(in srgb,var(--owner-accent) 8%,transparent);border-radius:12px;overflow:hidden}
-.individual-avatar-img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center;image-rendering:pixelated}
-.individual-avatar-img.avatar-cropped{width:calc(100% - 4px);height:calc(100% - 4px);max-width:100%;max-height:100%}
-.individual-avatar-img.avatar-zoom-fallback{transform:scale(2.65);transform-origin:center}
+.individual-avatar-img{display:block;position:absolute;left:50%;top:50%;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:center;image-rendering:pixelated;transform:translate(-50%,-50%) scale(2.8);transform-origin:center;pointer-events:none}
 .individual-avatar-img[hidden]{display:none!important}
 .individual-avatar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .individual-done{min-width:28px;min-height:28px;display:grid;place-items:center;line-height:1;font-family:inherit}
@@ -366,7 +364,7 @@ body.mobile-single-view #mobileBoard:not([hidden]){display:block;max-width:720px
 
 <div class="toast" id="toast"></div>
 <noscript><div style="padding:24px;font-family:sans-serif">JavaScript를 켜야 보스 현황판을 사용할 수 있어요.</div></noscript>
-<script defer src="./app.js?v=profile-save-fix-v1"></script>
+<script defer src="./app.js?v=uniform-character-zoom-v1"></script>
 <dialog id="manageDialog" aria-labelledby="manageTitle">
   <div class="manage-dialog-head">
     <div><h3 id="manageTitle">보스판 관리</h3><p id="manageOwnerLabel">보기 전용</p></div>
