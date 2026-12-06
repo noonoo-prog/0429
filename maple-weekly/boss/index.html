@@ -211,6 +211,44 @@ body.mobile-single-view #mobileBoard:not([hidden]){display:block;max-width:720px
   body.mobile-single-view #mobileBoard .individual-edit-list .compact-main{grid-template-columns:68px minmax(0,1fr) auto}
 }
 </style>
+<style>
+/* One action group for edit/save/settings, shared by full and individual views. */
+.context-row{gap:7px;flex-wrap:wrap;align-items:center}
+.context-row .board-title{flex:1 1 190px;flex-wrap:wrap}
+.board-action-group{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:0 0 auto;max-width:100%}
+.board-action-group .btn,.board-action-group #saveBoardBtn{min-height:36px!important;height:36px!important;min-width:0!important;width:auto!important;padding:0 12px!important;border-radius:9px!important;font-size:12px!important;font-weight:850!important;white-space:nowrap;box-shadow:none}
+.board-action-group .board-edit-btn{background:color-mix(in srgb,var(--owner-accent) 9%,var(--surface))!important;border:1px solid color-mix(in srgb,var(--owner-accent) 52%,var(--line))!important;color:var(--owner-accent)!important}
+.board-action-group .board-edit-btn[aria-pressed="true"]{background:var(--surface-soft)!important;color:var(--text)!important;border-color:var(--line-strong)!important}
+.board-action-group .board-manage-btn{background:var(--surface)!important;color:var(--muted)!important;border:1px solid var(--line-strong)!important}
+.board-action-group #saveBoardBtn{background:var(--surface-soft)!important;color:var(--muted)!important;border:1px solid var(--line)!important}
+.board-action-group #saveBoardBtn.needs-save{background:var(--owner-accent)!important;color:#fff!important;border-color:var(--owner-accent)!important}
+.board-action-group #saveBoardBtn:disabled{opacity:.68;cursor:default}
+.save-controls{gap:5px!important}
+.save-controls #saveText{max-width:none;white-space:normal;line-height:1.2}
+.save-controls[data-state="dirty"] #saveText{color:var(--danger)}
+.save-controls[data-state="dirty"]>span{background:var(--danger)}
+#manageDialog{box-sizing:border-box;width:min(380px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 40px);padding:0;border:1px solid var(--line-strong);border-radius:17px;background:var(--surface);color:var(--text);box-shadow:0 18px 55px #0004;overflow:auto;overscroll-behavior:contain;margin:auto}
+#manageDialog::backdrop{background:rgba(0,0,0,.42)}
+.manage-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 15px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1;background:var(--surface)}
+.manage-dialog-head h3{margin:0;font-size:17px;font-weight:900}
+.manage-dialog-head p{margin:4px 0 0;font-size:11px;color:var(--muted)}
+.manage-close.btn{width:32px;min-width:32px;height:32px;min-height:32px;padding:0;font-size:21px;line-height:1;color:var(--muted);background:var(--surface-soft);border-color:var(--line)}
+.manage-dialog-body{padding:10px 15px 16px}
+.manage-section{margin:0 0 10px}
+.manage-section h4{margin:6px 0 4px;font-size:11px;font-weight:850;color:var(--muted)}
+#manageDialog .manage-row{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:42px;padding:9px 3px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--text);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+#manageDialog .manage-row:disabled{opacity:.38;cursor:default}
+#manageDialog .manage-row-arrow{color:var(--muted);font-size:17px}
+#manageDialog .manage-danger{color:var(--danger)}
+.manage-hint{font-size:11px;line-height:1.45;color:var(--muted);margin:8px 0 12px}
+.manage-admin{border-top:1px solid var(--line);margin-top:10px;padding-top:9px}
+.manage-admin>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:850;color:var(--muted);min-height:36px;cursor:pointer}
+.manage-admin>summary::-webkit-details-marker{display:none}
+.manage-admin>summary:after{content:"+";font-size:17px;font-weight:500}
+.manage-admin[open]>summary:after{content:"−"}
+.manage-admin-body>p{font-size:11px;color:var(--muted);margin:2px 0 5px}
+@media(max-width:959px){.context-row .board-title{flex-basis:100%}.board-action-group{justify-content:flex-start;flex:1 1 100%}.board-action-group .board-manage-btn{margin-left:auto}.board-action-group #saveBoardBtn.needs-save{flex:1 1 auto;max-width:145px}.board-action-group .btn,.board-action-group #saveBoardBtn{height:34px!important;min-height:34px!important}.save-controls #saveText{max-width:92px}}
+</style>
 </head>
 <body>
 <div class="app-shell">
@@ -230,7 +268,6 @@ body.mobile-single-view #mobileBoard:not([hidden]){display:block;max-width:720px
       <div class="save save-controls" aria-live="polite">
         <span></span>
         <b id="saveText">공용 DB 연결 중…</b>
-        <button class="save-board-btn" id="saveBoardBtn" type="button" disabled>저장</button>
       </div>
     </div>
 
@@ -240,23 +277,11 @@ body.mobile-single-view #mobileBoard:not([hidden]){display:block;max-width:720px
 
     <div class="context-row">
       <div class="board-title" id="boardTitle"></div>
-      <details class="manage-menu">
-        <summary>관리</summary>
-        <div class="manage-popover">
-          <div class="manage-grid">
-            <button class="btn primary" id="unlockOwner">수정 잠금 해제</button>
-            <button class="btn admin-edit span-2" id="adminUnlock">관리자 전체 수정</button>
-            <button class="btn" id="addPlayer">+ 캐릭터</button>
-            <button class="btn" id="addOwner">+ 주인</button>
-            <button class="btn" id="renameOwner">이름 수정</button>
-            <button class="btn span-2" id="nexonManage">내 보스 기록 연결</button>
-            <button class="btn" id="changePinOwner">비밀번호 변경</button>
-            <button class="btn" id="shareBtn">주소 복사</button>
-            <button class="btn" id="reloadBtn">새로고침</button>
-            <button class="btn danger-lite span-2" id="removeOwner">현재 주인 삭제</button>
-          </div>
-        </div>
-      </details>
+      <div class="board-action-group owner-themed" id="boardActionGroup" data-theme="default" role="group" aria-label="보스판 관리">
+        <button class="btn board-edit-btn" id="unlockOwner" type="button">수정</button>
+        <button class="save-board-btn" id="saveBoardBtn" type="button" hidden disabled>저장</button>
+        <button class="btn board-manage-btn" id="manageOpen" type="button" aria-haspopup="dialog" aria-controls="manageDialog">관리 <span aria-hidden="true">···</span></button>
+      </div>
     </div>
 
     <section class="nexon-bar" id="nexonBar" hidden aria-label="넥슨 기록 연동">
@@ -323,7 +348,37 @@ body.mobile-single-view #mobileBoard:not([hidden]){display:block;max-width:720px
 
 <div class="toast" id="toast"></div>
 <noscript><div style="padding:24px;font-family:sans-serif">JavaScript를 켜야 보스 현황판을 사용할 수 있어요.</div></noscript>
-<script defer src="./app.js?v=individual-boss-compact-v1"></script>
+<script defer src="./app.js?v=board-management-v1"></script>
+<dialog id="manageDialog" aria-labelledby="manageTitle">
+  <div class="manage-dialog-head">
+    <div><h3 id="manageTitle">보스판 관리</h3><p id="manageOwnerLabel">보기 전용</p></div>
+    <button class="btn manage-close" id="manageClose" type="button" aria-label="관리 메뉴 닫기">×</button>
+  </div>
+  <div class="manage-dialog-body">
+    <section class="manage-section">
+      <h4>일반</h4>
+      <button class="manage-row" id="shareBtn" type="button" data-manage-action><span>주소 공유</span><span class="manage-row-arrow" aria-hidden="true">↗</span></button>
+      <button class="manage-row" id="reloadBtn" type="button" data-manage-action><span>보스판 새로고침</span><span class="manage-row-arrow" aria-hidden="true">↻</span></button>
+    </section>
+    <section class="manage-section" id="manageOwnerSection" hidden>
+      <h4>내 보스판 설정</h4>
+      <button class="manage-row" id="addPlayer" type="button" data-manage-action><span>캐릭터 추가</span><span class="manage-row-arrow" aria-hidden="true">+</span></button>
+      <button class="manage-row" id="renameOwner" type="button" data-manage-action><span>주인 이름 변경</span><span class="manage-row-arrow" aria-hidden="true">›</span></button>
+      <button class="manage-row" id="changePinOwner" type="button" data-manage-action><span>수정 비밀번호 변경</span><span class="manage-row-arrow" aria-hidden="true">›</span></button>
+    </section>
+    <p class="manage-hint" id="manageEditHint">주인 설정은 상단의 수정 버튼으로 잠금을 해제하면 표시됩니다.</p>
+    <p class="manage-hint" id="manageDirtyHint" hidden>저장하지 않은 변경사항이 있어요. 먼저 저장하면 주인 설정을 변경할 수 있습니다.</p>
+    <details class="manage-admin" id="manageAdminSection">
+      <summary>관리자 설정</summary>
+      <div class="manage-admin-body">
+        <p>관리자 인증이 필요한 기능입니다.</p>
+        <button class="manage-row" id="adminUnlock" type="button" data-manage-action><span>관리자 전체 수정</span></button>
+        <button class="manage-row" id="addOwner" type="button" data-manage-action><span>주인 추가</span><span class="manage-row-arrow" aria-hidden="true">+</span></button>
+        <button class="manage-row manage-danger" id="removeOwner" type="button" data-manage-action hidden><span>현재 주인 삭제</span><span class="manage-row-arrow" aria-hidden="true">›</span></button>
+      </div>
+    </details>
+  </div>
+</dialog>
 <dialog id="nexonDialog" aria-labelledby="nexonTitle">
   <form method="dialog">
     <div class="nexon-dialog-title"><h3 id="nexonTitle">넥슨 보스 기록</h3><button id="nexonClose" aria-label="닫기" value="close">×</button></div>
