@@ -338,6 +338,16 @@ body #desktopBoard .aligned-readonly .aligned-boss-card .board-check-save-status
   body #desktopBoard .aligned-readonly .aligned-boss-card .compact-member{font-size:11px;line-height:12px}
 }
 </style>
+<style>
+@media(min-width:761px){
+  body #desktopBoard .aligned-readonly .character-column-head{height:auto;min-height:84px;max-height:none;padding:5px 4px;grid-template-rows:auto auto auto;gap:3px}
+  body #desktopBoard .aligned-readonly .character-title-row{display:flex;align-items:center;justify-content:center;gap:3px}
+  body #desktopBoard .aligned-readonly .character-title-row .column-player-name{flex:0 1 auto;field-sizing:content;width:auto;min-width:2em;height:24px;font-size:clamp(16px,1.3vw,20px);line-height:24px}
+  body #desktopBoard .aligned-readonly .character-title-row .representative-badge{flex:none;font-size:11px;line-height:16px}
+  body #desktopBoard .aligned-readonly .character-column-head .character-remaining,body #desktopBoard .aligned-readonly .character-column-head .column-sub{font-size:clamp(13px,1vw,15px);line-height:19px}
+  body #desktopBoard .aligned-readonly .character-column-head .character-remaining strong{font-size:16px}
+}
+</style>
 </head>
 <body>
 <div class="app-shell">
