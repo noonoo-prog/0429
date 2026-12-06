@@ -216,6 +216,7 @@ async function loadAll(){
     let previous=selected;
     if(!previous)try{previous=localStorage.getItem(RATE_SELECTION_KEY)||""}catch(e){}
     selected=characters.some(c=>c.key===previous)?previous:(characters[0]&&characters[0].key)||"";
+    const current=characters.find(c=>c.key===selected);if(current)lastCharacterByOwner.set(current.owner,current.key);
     initialLoaded=true;lastLoaded=Date.now();loadError="";
   }catch(e){loadError=e.message||"정보를 불러오지 못했어요."}
   finally{fetching=false;renderRates()}
@@ -228,10 +229,9 @@ async function refreshRates(){
       api("boss-board-api","party_boss_state_get"),
       api("boss-party-recruit","rate_get")
     ]);
-    rates=rateData.rates||{};
-    lastLoaded=Date.now();loadError="";
+    if(!editingRates&&!saving&&!edits.size){rates=rateData.rates||{};lastLoaded=Date.now();loadError="";}
   }catch(e){loadError=e.message||"배율을 새로고침하지 못했어요."}
-  finally{fetching=false;renderRates()}
+  finally{fetching=false;if(!editingRates&&!saving)renderRates()}
 }
 function makeKey(character,boss,difficulty){return JSON.stringify([character,boss,difficulty])}
 function readRate(character,boss,difficulty){
@@ -303,7 +303,7 @@ function renderRates(){
     code+='<textarea id="ratePaste" rows="3" maxlength="30000" placeholder="복사한 내용을 여기에 붙여넣기" aria-label="환산주스탯 보스컷 텍스트 붙여넣기"'+disable+'>'+htmlEscape(pasteText)+'</textarea>';
     code+='<div class="rate-import-bottom"><span class="rate-import-note'+(pasteIsError?' error':'')+'">'+htmlEscape(pasteMessage||"붙여넣으면 자동 입력돼요. 값을 확인하고 저장하세요.")+'</span><button type="button" class="rate-reload" id="rateAnalyze"'+disable+'>자동 채우기</button></div></details>';
   }
-  code+='<div class="rate-step-title rate-results-title"><strong>3. 보스 배율</strong><span>'+(editingRates?'숫자만 입력하세요':'저장된 배율')+'</span></div>';
+  code+='<div class="rate-step-title rate-results-title"><strong>3. 보스 배율</strong><span>'+(editingRates?'숫자만 입력 · 빈칸은 기존 값 유지':'저장된 배율')+'</span></div>';
   code+='<div class="rate-view-switch" aria-label="보스 배율 필터">'+["all","filled","empty"].map(v=>'<button type="button" data-rate-view="'+v+'" aria-pressed="'+String(rateView===v)+'"'+disable+'>'+({all:"전체",filled:"입력 완료",empty:"미입력"})[v]+'</button>').join("")+'</div>';
   const renderBossCard=b=>{
     const diffs=b.diff.filter(d=>rateView==="all"||(rateView==="filled"?effectiveRate(b.name,d)!=="":effectiveRate(b.name,d)===""));
@@ -389,6 +389,11 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.querySelectorAll("[data-party-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.partyTab)));
   const root=panel();
   root.addEventListener("toggle",e=>{if(e.target.id==="rateImportDetails")importOpen=e.target.open},true);
+  root.addEventListener("focusout",e=>{
+    if(!editingRates||saving||!e.target.matches("[data-rate-boss]")||e.target.value!=="")return;
+    const stored=readRate(selected,e.target.dataset.rateBoss,e.target.dataset.rateDifficulty);
+    if(stored!==""){e.target.value=stored;fieldChanged(e.target);}
+  });
   root.addEventListener("input",e=>{
     if(e.target.id==="ratePaste"){
       pasteText=e.target.value;
