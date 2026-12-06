@@ -261,54 +261,7 @@ body.mobile-single-view #mobileBoard:not([hidden]){display:block!important;max-w
 #partyFilterRow .party-filter-options .party-filter-btn[aria-pressed="true"]:before{border-color:var(--owner-accent);background:radial-gradient(circle at 17px 50%,#fff 0 4px,transparent 4.5px),var(--owner-accent)}
 @media(max-width:600px){#partyFilterRow{gap:2px;margin-top:6px}.party-filter-segments{flex:1 1 100%;max-width:none}.party-filter-options{flex:1 1 100%;justify-content:flex-end;gap:13px}#partyFilterRow .party-filter-options .party-filter-btn{min-height:28px}}
 </style>
-<style>
-/* Equal-height full-board cards; editing and individual view keep their original layout. */
-body #desktopBoard .aligned-readonly{--aligned-head:84px;--aligned-card:124px;--aligned-rate:16px;--aligned-gap:4px}
-body #desktopBoard .aligned-readonly.aligned-rates{--aligned-card:140px}
-body #desktopBoard .aligned-readonly .character-column-head{box-sizing:border-box;height:var(--aligned-head);min-height:var(--aligned-head);max-height:var(--aligned-head);padding:5px 3px;display:grid;grid-template-rows:30px 15px minmax(0,1fr);gap:2px;align-content:center;overflow:hidden}
-body #desktopBoard .aligned-readonly .character-title-row{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:16px 12px;gap:1px;align-items:center;justify-items:center;min-width:0;position:relative}
-body #desktopBoard .aligned-readonly .character-title-row .column-player-name{width:100%;min-width:0;max-width:100%;text-align:center;font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0;grid-row:1}
-body #desktopBoard .aligned-readonly .character-title-row .representative-badge{grid-row:2;padding:0 3px;font-size:8px;line-height:12px;margin:0;justify-self:center}
-body #desktopBoard .aligned-readonly .drag-dots[aria-hidden],body #desktopBoard .aligned-readonly .column-remove:disabled{display:none}
-body #desktopBoard .aligned-readonly .character-remaining{margin:0;text-align:center;line-height:15px;font-size:10px;white-space:nowrap}
-body #desktopBoard .aligned-readonly .character-remaining strong{font-size:11px}
-body #desktopBoard .aligned-readonly .column-sub{margin:0;min-height:0;display:flex;justify-content:center;align-items:center;text-align:center;font-size:10px;line-height:1.1;overflow-wrap:anywhere}
-body #desktopBoard .aligned-readonly .character-boss-list{gap:var(--aligned-gap)}
-body #desktopBoard .aligned-readonly .boss-section-weekly{box-sizing:border-box;height:23px;min-height:23px;max-height:23px;margin:0;padding:2px 0;justify-content:center;align-items:center}
-body #desktopBoard .aligned-readonly .aligned-boss-card{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:24px 22px 13px 18px 23px 12px;gap:1px;height:var(--aligned-card);min-height:var(--aligned-card);max-height:var(--aligned-card);flex:0 0 var(--aligned-card);padding:2px;align-content:center;align-items:stretch;text-align:center;overflow:hidden;margin:0}
-body #desktopBoard .aligned-readonly.aligned-rates .aligned-boss-card{grid-template-rows:24px 22px 13px 18px 23px var(--aligned-rate) 12px}
-body #desktopBoard .aligned-readonly .aligned-boss-card>div{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-body #desktopBoard .aligned-readonly .aligned-boss-card .compact-difficulty{width:100%;min-width:0;max-width:100%;height:100%;padding:0;font-size:10px;pointer-events:none}
-body #desktopBoard .aligned-readonly .aligned-boss-card .compact-boss-name{min-width:0;max-width:100%;font-size:12px;line-height:1.1;text-align:center;white-space:normal;overflow-wrap:anywhere}
-body #desktopBoard .aligned-readonly .aligned-boss-card .compact-party-count{font-size:10px;line-height:1;white-space:nowrap}
-body #desktopBoard .aligned-readonly .aligned-boss-card .compact-income-slot{width:auto;min-width:0;max-width:100%;margin:0;align-self:center}
-body #desktopBoard .aligned-readonly .aligned-boss-card .compact-income{font-size:10px;line-height:1.2;white-space:nowrap}
-body #desktopBoard .aligned-readonly .aligned-boss-card .board-party-members{width:100%;padding:0;margin:0;min-height:0;max-width:100%;justify-content:center}
-body #desktopBoard .aligned-readonly .aligned-boss-card .board-party-summary{padding:0;width:100%;max-width:100%;justify-content:center;gap:1px 2px;flex-wrap:wrap}
-body #desktopBoard .aligned-readonly .aligned-boss-card .compact-member{font-size:9px;line-height:11px;min-width:0;max-width:100%;white-space:nowrap}
-body #desktopBoard .aligned-readonly .aligned-boss-card .compact-member:after{content:none}
-body #desktopBoard .aligned-readonly .aligned-boss-card .board-character-rate{font-size:9px;line-height:1.05;margin:0;white-space:normal;overflow-wrap:anywhere}
-body #desktopBoard .aligned-readonly .aligned-boss-card .board-check-save-status{font-size:8px;line-height:1.1;margin:0;padding:0 1px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:959px){
- body #desktopBoard .aligned-readonly{--aligned-head:76px;--aligned-card:112px;--aligned-gap:4px;--aligned-rate:14px}
- body #desktopBoard .aligned-readonly.aligned-rates{--aligned-card:126px}
- body #desktopBoard .aligned-readonly .character-column-head{padding:3px 2px;grid-template-rows:26px 14px minmax(0,1fr);gap:1px}
- body #desktopBoard .aligned-readonly .character-title-row{grid-template-rows:14px 10px}
- body #desktopBoard .aligned-readonly .character-title-row .column-player-name{font-size:10px;line-height:14px}
- body #desktopBoard .aligned-readonly .character-title-row .representative-badge{font-size:7px;line-height:10px}
- body #desktopBoard .aligned-readonly .character-remaining{font-size:9px;line-height:14px}
- body #desktopBoard .aligned-readonly .character-remaining strong{font-size:10px}
- body #desktopBoard .aligned-readonly .column-sub{font-size:9px}
- body #desktopBoard .aligned-readonly .boss-section-weekly{height:20px;min-height:20px;max-height:20px}
- body #desktopBoard .aligned-readonly .aligned-boss-card{grid-template-rows:20px 20px 12px 16px 20px 12px}
- body #desktopBoard .aligned-readonly.aligned-rates .aligned-boss-card{grid-template-rows:20px 20px 12px 16px 20px var(--aligned-rate) 12px}
- body #desktopBoard .aligned-readonly .aligned-boss-card .compact-difficulty{font-size:clamp(7px,2.1vw,9px)}
- body #desktopBoard .aligned-readonly .aligned-boss-card .compact-boss-name{font-size:10px}
- body #desktopBoard .aligned-readonly .aligned-boss-card .compact-party-count,body #desktopBoard .aligned-readonly .aligned-boss-card .compact-income{font-size:9px}
- body #desktopBoard .aligned-readonly .aligned-boss-card .compact-member{font-size:8px;line-height:9px}
- body #desktopBoard .aligned-readonly .aligned-boss-card .board-check-save-status{font-size:7px}
-}
-</style>
+
 <style>
 #nexonDialog .nexon-scheduler-box{display:grid;gap:7px;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft)}
 #nexonDialog .nexon-scheduler-box>strong{font-size:14px;color:var(--text)}
@@ -323,31 +276,8 @@ body #desktopBoard .aligned-readonly .aligned-boss-card .board-check-save-status
 #nexonSchedulerPreview .scheduler-options label{cursor:pointer}
 #nexonSchedulerPreview .scheduler-options input[type=checkbox]{appearance:auto;accent-color:var(--accent)}
 </style>
-<style>
-@media(min-width:960px){
-  body #desktopBoard .character-columns.aligned-readonly{grid-template-columns:repeat(6,minmax(0,174px));--aligned-card:86px}
-  body #desktopBoard .aligned-readonly.aligned-rates{--aligned-card:104px}
-  body #desktopBoard .aligned-readonly .aligned-boss-card{grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:25px 20px 23px;grid-template-areas:"difficulty name" "count income" "members members";gap:2px 4px;padding:4px}
-  body #desktopBoard .aligned-readonly.aligned-rates .aligned-boss-card{grid-template-rows:25px 20px 23px 16px;grid-template-areas:"difficulty name" "count income" "members members" "rate rate"}
-  .aligned-difficulty{grid-area:difficulty}.aligned-name{grid-area:name}.aligned-count{grid-area:count}.aligned-income{grid-area:income}.aligned-members,.aligned-status{grid-area:members}.aligned-rate{grid-area:rate}
-  body #desktopBoard .aligned-readonly .aligned-boss-card:has(.aligned-status:not(:empty)) .aligned-members{justify-self:start;max-width:62%}
-  body #desktopBoard .aligned-readonly .aligned-boss-card .aligned-status:not(:empty){justify-self:end;max-width:38%}
-  body #desktopBoard .aligned-readonly .aligned-boss-card .compact-boss-name{font-size:clamp(14px,1.1vw,17px)}
-  body #desktopBoard .aligned-readonly .aligned-boss-card .compact-income{font-size:14px}
-  body #desktopBoard .aligned-readonly .aligned-boss-card .compact-difficulty,body #desktopBoard .aligned-readonly .aligned-boss-card .compact-party-count{font-size:12px}
-  body #desktopBoard .aligned-readonly .aligned-boss-card .compact-member{font-size:11px;line-height:12px}
-}
-</style>
-<style>
-@media(min-width:761px){
-  body #desktopBoard .aligned-readonly .character-column-head{height:auto;min-height:84px;max-height:none;padding:5px 4px;grid-template-rows:auto auto auto;gap:3px}
-  body #desktopBoard .aligned-readonly .character-title-row{display:flex;align-items:center;justify-content:center;gap:3px}
-  body #desktopBoard .aligned-readonly .character-title-row .column-player-name{flex:0 1 auto;field-sizing:content;width:auto;min-width:2em;height:24px;font-size:clamp(16px,1.3vw,20px);line-height:24px}
-  body #desktopBoard .aligned-readonly .character-title-row .representative-badge{flex:none;font-size:11px;line-height:16px}
-  body #desktopBoard .aligned-readonly .character-column-head .character-remaining,body #desktopBoard .aligned-readonly .character-column-head .column-sub{font-size:clamp(13px,1vw,15px);line-height:19px}
-  body #desktopBoard .aligned-readonly .character-column-head .character-remaining strong{font-size:16px}
-}
-</style>
+
+
 </head>
 <body>
 <div class="app-shell">
@@ -451,7 +381,7 @@ body #desktopBoard .aligned-readonly .aligned-boss-card .board-check-save-status
 
 <div class="toast" id="toast"></div>
 <noscript><div style="padding:24px;font-family:sans-serif">JavaScript를 켜야 보스 현황판을 사용할 수 있어요.</div></noscript>
-<script defer src="./app.js?v=weekly-limit-hide-empty-v1"></script>
+<script defer src="./app.js?v=compact-all-characters"></script>
 <dialog id="manageDialog" aria-labelledby="manageTitle">
   <div class="manage-dialog-head">
     <div><h3 id="manageTitle">보스판 관리</h3><p id="manageOwnerLabel">보기 전용</p></div>
