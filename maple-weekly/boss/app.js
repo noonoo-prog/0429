@@ -526,7 +526,8 @@ function stageChecklistBossRun(weekStart,runDate,characterName,bossName,pi,compl
   var c=st.cells[bossName]&&st.cells[bossName][pi];
   if(!planned(c))return;
 
-  var targets=isMultiPartyCell(c)?sharedPartyBossTargets(bossName,pi):[];
+  var targets;
+  try{targets=sharedPartyBossTargets(bossName,pi)}catch(e){toast(e.message);return}
   if(targets.length<=1){
     targets=[{
       ownerId:o.id,
@@ -574,7 +575,8 @@ function stageChecklistMonthlyBossRun(runDate,characterName,bossName,pi,complete
   var c=st.cells[bossName]&&st.cells[bossName][pi];
   if(!planned(c))return;
   var monthStart=monthStartForDate(runDate);
-  var targets=isMultiPartyCell(c)?sharedPartyBossTargets(bossName,pi):[];
+  var targets;
+  try{targets=sharedPartyBossTargets(bossName,pi)}catch(e){toast(e.message);return}
   if(targets.length<=1){
     targets=[{
       ownerId:o.id,
@@ -2209,62 +2211,37 @@ function boardBossChecked(bossName,pi){
   return !!bossRunItem(o.id,currentBossWeekStart(),characterName,bossName).completed;
 }
 function sharedPartyBossTargets(bossName,pi){
-  var currentOwner=owner(),st=state();
-  if(!currentOwner||!st)return[];
-  var cell=st.cells[bossName]&&st.cells[bossName][pi];
-  var selfName=String(st.players[pi]||"").trim();
-  if(!cell||!selfName||!isMultiPartyCell(cell))return[];
-
-  var participantNames=[selfName].concat(
-    (cell.names||[]).slice(0,Math.max(0,Number(cell.count||0)-1))
-  );
-  // A mirrored cell can carry the source link even when its names list is stale.
-  var sourceName=cell._sync&&cell._sync.sourcePlayer||selfName;
-  var sourceOwner=sourceName===selfName?currentOwner:characterOwner(sourceName);
-  if(sourceOwner){
-    var sourcePi=sourceOwner.board.players.indexOf(sourceName);
-    var sourceCell=sourceOwner.board.cells[bossName]?.[sourcePi];
-    if(isMultiPartyCell(sourceCell)&&sourceCell.difficulty===cell.difficulty){
-      participantNames=[selfName,sourceName].concat((sourceCell.names||[]).slice(0,sourceCell.count-1));
-      APP.owners.forEach(function(o){
-        (o.board?.cells?.[bossName]||[]).forEach(function(peer,i){
-          if(peer?._sync?.sourcePlayer===sourceName&&peer.difficulty===sourceCell.difficulty)
-            participantNames.push(o.board.players[i]);
-        });
-      });
+  const st=state(),self=st?.players[pi],selected=st?.cells[bossName]?.[pi];
+  if(!self||!planned(selected)||Number(selected.count)===1)return [];
+  const members=new Map(),links=new Map();
+  for(const o of APP.owners){
+    (o.board?.players||[]).forEach((name,index)=>{
+      const cell=o.board.cells[bossName]?.[index];
+      if(!planned(cell)||cell.difficulty!==selected.difficulty||Number(cell.count)===1)return;
+      members.set(name,{ownerId:o.id,ownerName:o.name,characterName:name,pi:index,cell});
+      links.set(name,new Set());
+    });
+  }
+  for(const [name,{cell}] of members){
+    if(!isMultiPartyCell(cell))continue;
+    const names=(cell.names||[]).slice(0,cell.count-1);
+    if(cell._sync?.sourcePlayer)names.push(cell._sync.sourcePlayer);
+    for(const other of names){
+      if(!members.has(other)||other===name)continue;
+      links.get(name).add(other);
+      links.get(other).add(name);
     }
   }
-  var targets=[],seen={};
-
-  participantNames.forEach(function(rawName){
-    var characterName=String(rawName||"").trim();
-    if(!characterName||characterName==="미정")return;
-
-    var targetOwner=characterName===selfName?currentOwner:characterOwner(characterName);
-    if(!targetOwner||!targetOwner.board)return;
-
-    var targetPi=(targetOwner.board.players||[]).findIndex(function(name){
-      return String(name||"").trim()===characterName;
-    });
-    if(targetPi<0)return;
-
-    var targetCell=targetOwner.board.cells[bossName]&&targetOwner.board.cells[bossName][targetPi];
-    if(!planned(targetCell)||targetCell.difficulty!==cell.difficulty)return;
-
-    var key=targetOwner.id+"|"+characterName;
-    if(seen[key])return;
-    seen[key]=1;
-    targets.push({
-      ownerId:targetOwner.id,
-      ownerName:targetOwner.name,
-      characterName:characterName,
-      pi:targetPi,
-      cell:targetCell,
-      payout:Math.round(bossWeeklyIncome(bossName,targetCell))
-    });
-  });
-
-  return targets;
+  const group=new Set([self]);
+  for(const name of group)for(const peer of links.get(name)||[])group.add(peer);
+  if(group.size<2)return [];
+  const targets=Array.from(group,name=>members.get(name));
+  const sizes=new Set(targets.map(t=>Number(t.cell.count)).filter(Boolean));
+  const [count]=sizes;
+  if(sizes.size!==1||group.size>count){
+    throw Error("파티 인원과 명단이 일치하지 않아요. "+bossName+" 파티 설정을 확인해 주세요.");
+  }
+  return targets.map(t=>({...t,payout:Math.round(bossWeeklyIncome(bossName,{...t.cell,count}))}));
 }
 function saveSharedPartyMonthlyBossCheck(bossName,pi,completed){
   var runDate=koreaDateKey(),monthStart=monthStartForDate(runDate);
@@ -2382,13 +2359,7 @@ function toggleBoardBossCheck(bi,pi){
   if(!characterName)return;
   var weekStart=currentBossWeekStart(),runDate=koreaDateKey();
   var completed=boardBossChecked(boss,pi);
-  if(isMultiPartyCell(cell)){
-    saveSharedPartyBossCheck(boss,pi,!completed);
-  }else if(MONTHLY.has(boss)){
-    saveMonthlyBossRunCheck(runDate,characterName,boss,pi,!completed);
-  }else{
-    saveBossRunCheck(weekStart,runDate,characterName,boss,pi,!completed);
-  }
+  try{saveSharedPartyBossCheck(boss,pi,!completed)}catch(e){toast(e.message)}
 }
 function remainingBossesHtml(pi){
   var st=state();
