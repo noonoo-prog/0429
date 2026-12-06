@@ -2182,10 +2182,14 @@ function openBoardPartyDetails(bi,pi){
 }
 function compactPartyMembers(c,bi,pi,editable){
   if(!planned(c)||!c.count||c.count<=1)return "";
+  var st=state(),o=owner(),selfName=st&&st.players[pi]||"";
+  var self={name:selfName,owner:o?o.name:"",theme:o?ownerTheme(o.name):"default",label:shortPartyCharacterName(selfName),kind:"is-self"};
   var members=[];
   for(var i=0;i<c.count-1;i++)members.push(boardPartyMemberInfo((c.names||[])[i]));
   var h='<div class="compact-party-members board-party-members">';
+  function memberSpan(m){return '<span class="compact-member owner-themed '+m.kind+'" data-theme="'+esc(m.theme)+'" title="'+esc((m.owner?m.owner+" · ":"")+(m.name||"미정")+(m.kind==="is-self"?" (본인)":""))+'">'+esc(m.label)+'</span>';}
   if(editable){
+    h+=memberSpan(self);
     members.forEach(function(m,i){
       h+='<button type="button" class="compact-member party-picker-trigger owner-themed '+m.kind+'" data-theme="'+esc(m.theme)+'" data-b="'+bi+'" data-p="'+pi+'" data-m="'+i+'" title="'+esc((m.owner?m.owner+" · ":"")+(m.name||"파티원 선택"))+'" aria-label="'+esc("파티원 "+(i+1)+" 수정: "+(m.name||"미정"))+'">'+esc(m.label)+'</button>';
     });
@@ -2193,9 +2197,8 @@ function compactPartyMembers(c,bi,pi,editable){
   }else{
     var shown=members.length>3?members.slice(0,2):members;
     h+='<button type="button" class="board-party-summary" data-party-detail-b="'+bi+'" data-party-detail-p="'+pi+'" aria-label="전체 파티 명단 보기">';
-    shown.forEach(function(m){
-      h+='<span class="compact-member owner-themed '+m.kind+'" data-theme="'+esc(m.theme)+'" title="'+esc((m.owner?m.owner+" · ":"")+(m.name||"미정"))+'">'+esc(m.label)+'</span>';
-    });
+    h+=memberSpan(self);
+    shown.forEach(function(m){h+=memberSpan(m);});
     if(shown.length<members.length)h+='<span class="compact-member board-party-more">외 '+(members.length-shown.length)+'명</span>';
     h+='</button>';
   }
