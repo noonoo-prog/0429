@@ -2445,16 +2445,6 @@ function compactBossCard(b,bi,c,pi,unlocked){
       ?'<span class="compact-income-slot"><span class="compact-income">'+formatEok(bossWeeklyIncome(b,c))+'</span></span>'
       :'<span class="compact-income-slot"><span class="compact-income missing">미등록</span></span>';
   }
-  if(!unlocked){
-    return '<article class="compact-boss-card aligned-boss-card '+(planned(c)?"is-set ":"is-empty ")+(mon?"is-monthly ":"")+(checkable?"is-checkable ":"")+(checked?"is-cleared":"")+'" '+(checkable?'data-board-check-bi="'+bi+'" data-board-check-pi="'+pi+'" aria-pressed="'+String(checked)+'" title="클릭해서 이번 주 보스 체크"':"")+'>'+
-      '<div class="aligned-difficulty">'+compactDifficultySelect(c,false,bi,pi)+'</div>'+
-      '<div class="aligned-name"><strong class="compact-boss-name">'+esc(b)+'</strong></div>'+
-      '<div class="aligned-count">'+compactCountSelect(c,false,bi,pi).replace("· ","")+'</div>'+
-      '<div class="aligned-income">'+income+'</div>'+
-      '<div class="aligned-members">'+compactPartyMembers(c,bi,pi,false)+'</div>'+
-      (boardRatesVisible?'<div class="aligned-rate">'+boardRateHtml(b,c,pi)+'</div>':'')+
-      '<div class="aligned-status">'+saveBadge+'</div></article>';
-  }
   return '<article class="compact-boss-card '+(planned(c)?"is-set ":"is-empty ")+(auto?"is-sync ":"")+(mon?"is-monthly ":"")+(checkable?"is-checkable ":"")+(checked?"is-cleared":"")+'" '+(checkable?'data-board-check-bi="'+bi+'" data-board-check-pi="'+pi+'" aria-pressed="'+(checked?"true":"false")+'" title="클릭해서 이번 주 보스 체크"':"")+'>'+
     '<div class="compact-main">'+
       compactDifficultySelect(c,editable,bi,pi)+
@@ -2562,7 +2552,7 @@ function renderDesktop(){
     return;
   }
   var cols=visible.length,rowCols=desktopRowColumns(cols);
-  h+='<div class="character-columns '+(unlocked?"":"aligned-readonly ")+(boardRatesVisible?"aligned-rates ":"")+(filterMode!=="all"?"is-party-filtered":"")+'" style="--cols:'+cols+';--row-cols:'+rowCols+'">';
+  h+='<div class="character-columns '+(filterMode!=="all"?"is-party-filtered":"")+'" style="--cols:'+cols+';--row-cols:'+rowCols+'">';
   visible.forEach(function(item){
     var p=item.p,pi=item.pi,w=weekly(pi),m=monthly(pi);
     var charIncome=characterWeeklyIncome(pi),missingPrices=characterMissingPriceCount(pi);
