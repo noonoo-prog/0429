@@ -588,10 +588,14 @@ function stageChecklistMonthlyBossRun(runDate,characterName,bossName,pi,complete
     ?"monthlyparty|"+monthStart+"|"+bossName+"|"+targets.map(function(t){return t.ownerId+":"+t.characterName}).sort().join(",")
     :"";
 
+  var alreadySaved=targets.every(function(t){
+    var base=monthlyBossRunItem(t.ownerId,monthStart,t.characterName,bossName);
+    return !!base.completed===!!completed && (!completed || String(base.runDate||"")===String(runDate));
+  });
   targets.forEach(function(t){
     var base=monthlyBossRunItem(t.ownerId,monthStart,t.characterName,bossName);
     var key=checklistDraftKey("monthly",t.ownerId,monthStart,t.characterName,bossName);
-    if(!!base.completed===!!completed && (!completed || String(base.runDate||"")===String(runDate))){
+    if(alreadySaved){
       delete CHECKLIST_DRAFTS[key];
     }else{
       CHECKLIST_DRAFTS[key]={
@@ -700,6 +704,10 @@ function saveChecklistDrafts(){
         locked+=result.group.keys.length;
         lockMessage=(result.data.lockedByCharacterName||"먼저 체크한 파티원")+"가 "+
           (result.data.lockedRunDate?formatShortDate(parseDateUTC(result.data.lockedRunDate)):"먼저")+"에 체크한 기록이 고정돼 있어요.";
+      }
+      if(g.partyGroup&&!result.data.locked&&!checkPartyResponse({items:result.data.items||[]},g.items,g.items[0].completed)){
+        failed+=g.keys.length;
+        return;
       }
       if(g.type==="monthly"){
         (result.data.items||[]).forEach(function(item){
@@ -2210,6 +2218,22 @@ function sharedPartyBossTargets(bossName,pi){
   var participantNames=[selfName].concat(
     (cell.names||[]).slice(0,Math.max(0,Number(cell.count||0)-1))
   );
+  // A mirrored cell can carry the source link even when its names list is stale.
+  var sourceName=cell._sync&&cell._sync.sourcePlayer||selfName;
+  var sourceOwner=sourceName===selfName?currentOwner:characterOwner(sourceName);
+  if(sourceOwner){
+    var sourcePi=sourceOwner.board.players.indexOf(sourceName);
+    var sourceCell=sourceOwner.board.cells[bossName]?.[sourcePi];
+    if(isMultiPartyCell(sourceCell)&&sourceCell.difficulty===cell.difficulty){
+      participantNames=[selfName,sourceName].concat((sourceCell.names||[]).slice(0,sourceCell.count-1));
+      APP.owners.forEach(function(o){
+        (o.board?.cells?.[bossName]||[]).forEach(function(peer,i){
+          if(peer?._sync?.sourcePlayer===sourceName&&peer.difficulty===sourceCell.difficulty)
+            participantNames.push(o.board.players[i]);
+        });
+      });
+    }
+  }
   var targets=[],seen={};
 
   participantNames.forEach(function(rawName){
@@ -2225,7 +2249,7 @@ function sharedPartyBossTargets(bossName,pi){
     if(targetPi<0)return;
 
     var targetCell=targetOwner.board.cells[bossName]&&targetOwner.board.cells[bossName][targetPi];
-    if(!planned(targetCell))return;
+    if(!planned(targetCell)||targetCell.difficulty!==cell.difficulty)return;
 
     var key=targetOwner.id+"|"+characterName;
     if(seen[key])return;
@@ -3250,7 +3274,7 @@ async function syncNexon(inputKey,rememberKey=true){
         const cell=o.board.cells[boss]?.[pi];
         if(!planned(cell)||cell.difficulty!==(nexonDifficulties[row.difficulty]||row.difficulty))continue;
         if(MONTHLY.has(boss)!==(row.cycle==="bossMonthly"))continue;
-        if(boardBossChecked(boss,pi))continue;
+        if(partyRunComplete(boss,pi))continue;
         if(batches[row.cycle].some(x=>x.characterName===name&&x.bossName===boss))continue;
         batches[row.cycle].push({characterName:name,bossName:boss,difficulty:cell.difficulty,completed:true,mesoEarned:Math.round(bossWeeklyIncome(boss,cell))});
       }
@@ -3262,10 +3286,8 @@ async function syncNexon(inputKey,rememberKey=true){
       if(!items.length)continue;
       ensureActive();
       progress("신규 "+report.pending+"개 서버 저장 중…");
-      const monthly=cycle==="bossMonthly";
       const payload=items.map(({difficulty,...item})=>item);
-      const result=await callApi(monthly?"save_monthly_boss_run_bulk":"save_boss_run_bulk",{ownerId:id,...auth,weekStart:week,monthStart:month,runDate:today,items:payload});
-      if(!result.ok)throw new Error("기록 저장에 실패했어요.");
+      await saveImportedBossRuns(cycle,payload,{ownerId:id,weekStart:week,monthStart:month,runDate:today},auth);
       report.saved.push(...items.map(({characterName,bossName,difficulty})=>({characterName,bossName,difficulty})));
       report.pending-=items.length;
     }
@@ -3346,11 +3368,36 @@ function schedulerIdle(){
 function schedulerSelectedChanges(p){
   return p.changes.concat(p.optional.filter((_,i)=>p.selected.has(i)));
 }
+function partyRunComplete(boss,pi){
+  if(!boardBossChecked(boss,pi))return false;
+  const monthly=MONTHLY.has(boss);
+  const period=monthly?currentKstMonthStart():currentBossWeekStart();
+  const getItem=monthly?monthlyBossRunItem:bossRunItem;
+  return sharedPartyBossTargets(boss,pi).every(t=>getItem(t.ownerId,period,t.characterName,boss).completed);
+}
+async function saveImportedBossRuns(cycle,items,context,auth){
+  const monthly=cycle==="bossMonthly",solo=[];
+  for(const item of items){
+    if(owner()?.id!==context.ownerId||koreaDateKey()!==context.runDate)throw Error("보스판 또는 날짜가 바뀌었어요.");
+    const pi=state().players.indexOf(item.characterName);
+    const targets=sharedPartyBossTargets(item.bossName,pi);
+    if(targets.length<2){solo.push(item);continue;}
+    const result=await callApi(monthly?"save_monthly_party_run_atomic":"save_party_run_atomic",{
+      ...context,...auth,sourceOwnerId:context.ownerId,sourceCharacterName:item.characterName,
+      items:targets.map(t=>({ownerId:t.ownerId,characterName:t.characterName,bossName:item.bossName,completed:true,mesoEarned:t.payout}))
+    });
+    if(!checkPartyResponse(result,targets,true))throw Error(item.bossName+" 파티원 전체 저장을 확인하지 못했어요.");
+  }
+  if(solo.length){
+    const result=await callApi(monthly?"save_monthly_boss_run_bulk":"save_boss_run_bulk",{...context,...auth,items:solo});
+    if(!result?.ok)throw Error("클리어 저장을 확인하지 못했어요.");
+  }
+}
 function schedulerSelectedCompletions(p){
   const changes=schedulerSelectedChanges(p);
   return p.completed.filter(x=>{
     const cell=changes.find(c=>c.pi===x.pi&&c.boss===x.boss)?.cell||p.base.cells[x.boss]?.[x.pi];
-    return planned(cell)&&cell.difficulty===x.difficulty&&!boardBossChecked(x.boss,x.pi);
+    return planned(cell)&&cell.difficulty===x.difficulty&&!partyRunComplete(x.boss,x.pi);
   });
 }
 function schedulerPreviewUpdate(p){
@@ -3446,15 +3493,14 @@ async function applySchedulerPreview(){
     if(owner()?.id!==p.id||koreaDateKey()!==p.today)throw new Error("보스판 또는 날짜가 바뀌었어요.");
     for(const x of completed){
       const pi=current?.players.indexOf(x.name),cell=current?.cells[x.boss]?.[pi];
-      if(pi<0||!planned(cell)||cell.difficulty!==x.difficulty||boardBossChecked(x.boss,pi))continue;
+      if(pi<0||!planned(cell)||cell.difficulty!==x.difficulty||partyRunComplete(x.boss,pi))continue;
       batches[MONTHLY.has(x.boss)?"bossMonthly":"bossWeekly"].push({characterName:x.name,bossName:x.boss,completed:true,mesoEarned:Math.round(bossWeeklyIncome(x.boss,cell))});
     }
     for(const [cycle,items] of Object.entries(batches)){
       if(!items.length)continue;
       if(owner()?.id!==p.id||koreaDateKey()!==p.today)throw new Error("보스판 또는 날짜가 바뀌었어요.");
       nexonProgress="신규 클리어 저장 중…";nexonRefreshUI();
-      const result=await callApi(cycle==="bossMonthly"?"save_monthly_boss_run_bulk":"save_boss_run_bulk",{ownerId:p.id,...auth,weekStart:currentBossWeekStart(),monthStart:currentKstMonthStart(),runDate:p.today,items});
-      if(!result?.ok)throw new Error("클리어 저장을 확인하지 못했어요.");
+      await saveImportedBossRuns(cycle,items,{ownerId:p.id,weekStart:currentBossWeekStart(),monthStart:currentKstMonthStart(),runDate:p.today},auth);
       added+=items.length;
     }
     clearSchedulerPreview();toast("스케줄러 반영 완료 · 설정 "+changes.length+"개 · 신규 클리어 "+added+"개");
