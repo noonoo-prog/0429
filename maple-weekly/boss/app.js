@@ -1768,7 +1768,7 @@ function updatePageView(){
 
   var pageTitle=document.getElementById("pageTitle"),pageSub=document.getElementById("pageSub");
   if(pageTitle)pageTitle.textContent=checklist?"보스 체크리스트":(route?"파티보스 모집":(party?"파티보스 계획":"보스 현황판"));
-  if(pageSub)pageSub.textContent=checklist?"달력은 일~토 · 보스 초기화는 목요일~수요일":(route?"같은 파티원으로 여러 보스 모집 · 계획 배율 자동 불러오기":(party?"총 배율을 비슷하게 맞춰 자동 파티 편성":"주간 최대 12개 · 검은 마법사는 월간"));
+  if(pageSub)pageSub.textContent=checklist?"달력은 일~토 · 보스 초기화는 목요일~수요일":(route?"같은 파티원으로 여러 보스 모집 · 계획 배율 자동 불러오기":(party?"총 배율을 비슷하게 맞춰 자동 파티 편성":"검은 마법사는 월간 보스"));
 
   Array.prototype.forEach.call(document.querySelectorAll("[data-page-view]"),function(btn){
     btn.classList.toggle("active",btn.dataset.pageView===PAGE_VIEW);
@@ -1943,6 +1943,8 @@ function saveBoardNow(){
   var o=owner(),st=state();
   if(!o||!st||saving)return Promise.resolve();
   if(!dirty){toast("저장할 변경사항이 없어요.");updateSaveUI();return Promise.resolve();}
+  var over=st.players.findIndex(function(_,pi){return weekly(pi)>LIMIT});
+  if(over>=0){toast(st.players[over]+" · 주간 보스는 12개 이하로 설정해 주세요.");return Promise.resolve();}
   var pin=getPin(o.id);
   if(!pin&&!ADMIN_UNLOCKED)return Promise.resolve();
   var saveVersion=EDIT_VERSION;
@@ -2518,14 +2520,14 @@ function renderDesktop(){
       var c=st.cells[b][pi]||emptyCell();
       if(REMAINING_ONLY&&(MONTHLY.has(b)||!planned(c)||boardBossChecked(b,pi)))return false;
       if(filterMode!=="all")return matchesPartyFilter(c,filterMode);
-      if(full && !MONTHLY.has(b) && !planned(c))return false;
+      if(!unlocked && full && !MONTHLY.has(b) && !planned(c))return false;
       return true;
     });
     if(REMAINING_ONLY||filterMode==="all"||bosses.length)visible.push({p:p,pi:pi,bosses:bosses});
   });
 
   var ownerIncome=ownerWeeklyIncome(),ownerMissing=ownerMissingPriceCount();
-  var modeText=filterMode==="solo"?"1인 보스 "+filteredPartyCount("solo")+"건":filterMode==="multi"?"2인 이상 파티 "+filteredPartyCount("multi")+"건":"주간 최대 "+LIMIT+"개 · 검은 마법사 월간";
+  var modeText=filterMode==="solo"?"1인 보스 "+filteredPartyCount("solo")+"건":filterMode==="multi"?"2인 이상 파티 "+filteredPartyCount("multi")+"건":"검은 마법사 월간";
   var h='<div class="desktop-board-meta"><div><strong>'+esc(o.name)+' 캐릭터 보드</strong><span>'+st.players.length+'명</span><b class="owner-weekly-total">총 주간 '+formatEok(ownerIncome)+(ownerMissing?' · 미등록 '+ownerMissing+'건':'')+'</b></div><div>'+modeText+'</div></div>';
   if(filterMode!=="all"&&!visible.length){
     root.innerHTML=h+'<div class="party-filter-empty"><strong>'+(filterMode==="solo"?"등록된 1인 보스가 없어요.":"2인 이상 파티가 없어요.")+'</strong><span>전체 보기를 선택하면 모든 보스를 볼 수 있어요.</span></div>';
@@ -2542,7 +2544,6 @@ function renderDesktop(){
           '<span class="drag-dots '+(unlocked&&filterMode==="all"?"order-enabled":"")+'" '+(unlocked&&filterMode==="all"?'draggable="true" data-drag-character="'+pi+'" title="드래그해서 캐릭터 순서 변경"':'aria-hidden="true"')+'>⠿</span>'+
           '<input class="column-player-name player-input" data-player="'+pi+'" value="'+esc(p)+'" title="'+esc(p)+'" '+(unlocked?"":"disabled")+'>'+
           (pi===0?'<span class="representative-badge">대표</span>':'')+
-          '<strong class="column-count '+(w>=LIMIT?"full":"")+'">'+w+'/'+LIMIT+'</strong>'+
           '<button class="remove-player column-remove" data-remove="'+pi+'" '+(unlocked?"":"disabled")+' aria-label="캐릭터 삭제">×</button>'+
         '</div>'+
         remainingBossesHtml(pi)+
@@ -2553,7 +2554,7 @@ function renderDesktop(){
     var monthlyBosses=item.bosses.filter(function(b){return MONTHLY.has(b)});
 
     if(weeklyBosses.length){
-      h+='<div class="boss-section-label boss-section-weekly"><strong>주간 보스</strong><span>'+w+'/'+LIMIT+'</span></div>';
+      h+='<div class="boss-section-label boss-section-weekly"><strong>주간 보스</strong></div>';
       weeklyBosses.forEach(function(b){
         var bi=BOSSES.indexOf(b),c=st.cells[b][pi]||emptyCell();
         h+=compactBossCard(b,bi,c,pi,unlocked);
@@ -2664,9 +2665,8 @@ function renderMobile(){
 
   var pi=activeChar(),w=weekly(pi),m=monthly(pi);
   var strip='<div class="character-strip">'+st.players.map(function(p,i){
-    var wi=weekly(i);
     return '<button class="char-tab owner-themed '+(i===pi?"active":"")+'" data-theme="'+theme+'" data-char="'+i+'">'+
-      esc(p)+'<span class="mini-count">'+wi+'/'+LIMIT+'</span></button>';
+      esc(p)+'</button>';
   }).join("")+(unlocked?'<button class="char-tab add-char-tab" data-add-character="1">＋ 캐릭터</button>':'')+'</div>';
 
   var charIncome=characterWeeklyIncome(pi),missingPrices=characterMissingPriceCount(pi);
@@ -2697,7 +2697,6 @@ function renderMobile(){
     if(REMAINING_ONLY&&(!planned(c)||boardBossChecked(b,pi)))return false;
     if(filterMode!=="all")return matchesPartyFilter(c,filterMode);
     if(!unlocked&&!planned(c))return false;
-    if(w>=LIMIT&&!planned(c))return false;
     return true;
   });
   var monthlyList=BOSSES.filter(function(b){
@@ -2707,7 +2706,7 @@ function renderMobile(){
   });
 
   if(weeklyList.length){
-    list+='<div class="boss-section-label boss-section-weekly"><strong>주간 보스</strong><span>'+w+'/'+LIMIT+'</span></div>';
+    list+='<div class="boss-section-label boss-section-weekly"><strong>주간 보스</strong></div>';
     weeklyList.forEach(function(b){
       var bi=BOSSES.indexOf(b),c=st.cells[b][pi]||emptyCell();
       list+=unlocked?compactBossCard(b,bi,c,pi,unlocked):individualBossTile(b,bi,c,pi);
@@ -2725,7 +2724,7 @@ function renderMobile(){
   }else if(filterMode!=="all"&&!weeklyList.length&&!monthlyList.length){
     list+='<div class="party-filter-empty compact"><strong>'+(filterMode==="solo"?"등록된 1인 보스가 없어요.":"2인 이상 파티가 없어요.")+'</strong><span>다른 캐릭터를 선택하거나 전체 보기를 눌러 주세요.</span></div>';
   }
-  if(!unlocked&&filterMode==="all"&&!REMAINING_ONLY&&!weeklyList.length&&!monthlyList.length)list+='<div class="remaining-empty">등록한 보스가 없어요. 위의 보스 등록을 눌러 시작하세요.</div>';
+  if(!unlocked&&filterMode==="all"&&!REMAINING_ONLY&&!weeklyList.length&&!monthlyList.length)list+='<div class="remaining-empty">등록한 보스가 없어요. 상단의 수정 버튼을 눌러 시작하세요.</div>';
   list+='</div>';
 
   box.innerHTML=strip+summary+list;
@@ -2777,10 +2776,8 @@ function bindCommon(root){
   Array.prototype.forEach.call(root.querySelectorAll(".player-input:not(:disabled)"),function(e){e.oninput=function(){st.players[+e.dataset.player]=e.value;queueSave()}});
   Array.prototype.forEach.call(root.querySelectorAll(".difficulty:not(:disabled)"),function(e){e.onchange=function(){
     var b=BOSSES[+e.dataset.b],pi=+e.dataset.p,c=st.cells[b][pi],n=e.value;
-    if(!MONTHLY.has(b)&&n&&n!=="x"&&!planned(c)&&weekly(pi,b)>=LIMIT){
-      SELECT_ACTIVE=false;PENDING_RENDER=false;
-      toast("주간 보스는 최대 "+LIMIT+"개까지만 선택할 수 있어요.");render();return;
-    }
+    var exceeds=!MONTHLY.has(b)&&n&&n!=="x"&&!planned(c)&&weekly(pi,b)>=LIMIT;
+    if(exceeds)toast("주간 보스는 12개 이하로 설정해 주세요.");
     c.difficulty=n;if(!n||n==="x"){c.count=0;c.names=[]}else if(SOLO.has(b)){c.count=1;c.names=[]}
     SELECT_ACTIVE=false;PENDING_RENDER=false;
     queueSave(180);render();
