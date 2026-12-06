@@ -2186,16 +2186,21 @@ function compactPartyMembers(c,bi,pi,editable){
   var self={name:selfName,owner:o?o.name:"",theme:o?ownerTheme(o.name):"default",label:shortPartyCharacterName(selfName),kind:"is-self"};
   var members=[];
   for(var i=0;i<c.count-1;i++)members.push(boardPartyMemberInfo((c.names||[])[i]));
-  var h='<div class="compact-party-members board-party-members">';
-  function memberSpan(m){return '<span class="compact-member owner-themed '+m.kind+'" data-theme="'+esc(m.theme)+'" title="'+esc((m.owner?m.owner+" · ":"")+(m.name||"미정")+(m.kind==="is-self"?" (본인)":""))+'">'+esc(m.label)+'</span>';}
+  var showRates=boardRatesVisible&&!!boardRates;
+  var h='<div class="compact-party-members board-party-members'+(showRates?" board-party-with-rates":"")+'">';
+  function memberContent(m){
+    var own=m.kind==="is-self"?o:characterOwner(m.name),rate=showRates?boardMemberRate(BOSSES[bi],c,own,m.name):null;
+    return esc(m.label)+(rate===null?"":'<span class="board-member-rate">'+Math.round(rate)+'%</span>');
+  }
+  function memberSpan(m){return '<span class="compact-member owner-themed '+m.kind+'" data-theme="'+esc(m.theme)+'" title="'+esc((m.owner?m.owner+" · ":"")+(m.name||"미정")+(m.kind==="is-self"?" (본인)":""))+'">'+memberContent(m)+'</span>';}
   if(editable){
     h+=memberSpan(self);
     members.forEach(function(m,i){
-      h+='<button type="button" class="compact-member party-picker-trigger owner-themed '+m.kind+'" data-theme="'+esc(m.theme)+'" data-b="'+bi+'" data-p="'+pi+'" data-m="'+i+'" title="'+esc((m.owner?m.owner+" · ":"")+(m.name||"파티원 선택"))+'" aria-label="'+esc("파티원 "+(i+1)+" 수정: "+(m.name||"미정"))+'">'+esc(m.label)+'</button>';
+      h+='<button type="button" class="compact-member party-picker-trigger owner-themed '+m.kind+'" data-theme="'+esc(m.theme)+'" data-b="'+bi+'" data-p="'+pi+'" data-m="'+i+'" title="'+esc((m.owner?m.owner+" · ":"")+(m.name||"파티원 선택"))+'" aria-label="'+esc("파티원 "+(i+1)+" 수정: "+(m.name||"미정"))+'">'+memberContent(m)+'</button>';
     });
     h+='<button type="button" class="board-party-details-link" data-party-detail-b="'+bi+'" data-party-detail-p="'+pi+'" aria-label="전체 파티 명단 보기">명단</button>';
   }else{
-    var shown=members.length>3?members.slice(0,2):members;
+    var shown=!showRates&&members.length>3?members.slice(0,2):members;
     h+='<button type="button" class="board-party-summary" data-party-detail-b="'+bi+'" data-party-detail-p="'+pi+'" aria-label="전체 파티 명단 보기">';
     h+=memberSpan(self);
     shown.forEach(function(m){h+=memberSpan(m);});
@@ -2373,31 +2378,28 @@ function remainingBossesHtml(pi){
   return '<div class="character-remaining" title="이번 주에 설정한 주간 보스 중 아직 잡지 않은 수 · 월간 보스 제외">남은 보스 <strong>'+count+'</strong></div>';
 }
 var boardRatesVisible=false,boardRates=null,boardRatesLoading=false;
+function boardMemberRate(b,c,memberOwner,name){
+  if(!boardRates||!memberOwner||!name||name==="미정")return null;
+  var rates=(boardRates[b]||{})[c.difficulty]||{};
+  var raw=rates[memberOwner.id+"|"+String(name).trim()];
+  return raw!=null&&String(raw).trim()!==""&&Number.isFinite(Number(raw))?Number(raw):null;
+}
 function boardRateHtml(b,c,pi){
   if(!boardRatesVisible||!boardRates||!planned(c))return "";
-  var rates=(boardRates[b]||{})[c.difficulty]||{};
-  var self=String(state().players[pi]).trim();
-  function rateFor(memberOwner,name){
-    var raw=rates[memberOwner.id+"|"+name];
-    return raw!=null&&String(raw).trim()!==""&&Number.isFinite(Number(raw))?Number(raw):null;
-  }
-  var ownRate=rateFor(owner(),self);
-  var labels=ownRate===null?[]:['<span class="owner-themed" data-theme="'+esc(ownerTheme(owner().name))+'" style="color:var(--owner-accent)" title="개인 배율">'+Math.round(ownRate)+'%</span>'];
+  var o=owner(),st=state();if(!o||!st)return "";
+  var self=String(st.players[pi]||"").trim();
+  var ownRate=boardMemberRate(b,c,o,self);
   var count=effectivePartyCount(b,c);
-  if(count>1){
-    var names=new Set([self]);
-    var total=ownRate||0,registered=ownRate===null?0:1;
-    (c.names||[]).slice(0,count-1).forEach(function(raw){
-      var name=String(raw||"").trim();
-      if(!name||name==="미정"||names.has(name))return;
-      names.add(name);
-      var memberOwner=characterOwner(name);
-      var rate=memberOwner?rateFor(memberOwner,name):null;
-      if(rate!==null){total+=rate;registered++}
-    });
-    if(registered===count)labels.push('<span title="파티 총배율" style="color:var(--muted)">'+Math.round(total)+'%</span>');
-  }
-  return labels.length?'<small class="board-character-rate">'+labels.join(" &nbsp;")+'</small>':"";
+  if(count<=1)return ownRate===null?"":'<small class="board-character-rate"><span class="owner-themed" data-theme="'+esc(ownerTheme(o.name))+'" style="color:var(--owner-accent)" title="개인 배율">'+Math.round(ownRate)+'%</span></small>';
+  var names=new Set([self]),total=ownRate||0,registered=ownRate===null?0:1;
+  (c.names||[]).slice(0,count-1).forEach(function(raw){
+    var name=String(raw||"").trim();
+    if(!name||name==="미정"||names.has(name))return;
+    names.add(name);
+    var rate=boardMemberRate(b,c,characterOwner(name),name);
+    if(rate!==null){total+=rate;registered++;}
+  });
+  return registered===count?'<small class="board-character-rate board-party-total-rate" title="파티 총배율">합 '+Math.round(total)+'%</small>':"";
 }
 async function toggleBoardRates(){
   var button=document.getElementById("boardRateToggle");
