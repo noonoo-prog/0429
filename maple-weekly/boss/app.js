@@ -2548,7 +2548,7 @@ function renderDesktop(){
       var c=st.cells[b][pi]||emptyCell();
       if(REMAINING_ONLY&&(MONTHLY.has(b)||!planned(c)||boardBossChecked(b,pi)))return false;
       if(filterMode!=="all")return matchesPartyFilter(c,filterMode);
-      if(!unlocked && full && !MONTHLY.has(b) && !planned(c))return false;
+      if(full && !MONTHLY.has(b) && !planned(c))return false;
       return true;
     });
     if(REMAINING_ONLY||filterMode==="all"||bosses.length)visible.push({p:p,pi:pi,bosses:bosses});
@@ -2670,7 +2670,7 @@ function renderMobile(){
     var c=st.cells[b][pi]||emptyCell();
     if(REMAINING_ONLY&&(!planned(c)||boardBossChecked(b,pi)))return false;
     if(filterMode!=="all")return matchesPartyFilter(c,filterMode);
-    if(!unlocked&&!planned(c))return false;
+    if((!unlocked||w>=LIMIT)&&!planned(c))return false;
     return true;
   });
   var monthlyList=BOSSES.filter(function(b){
