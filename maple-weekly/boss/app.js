@@ -2604,13 +2604,15 @@ function individualProfile(id,name){
   var profiles=nexonCharacterProfiles(id);
   return profiles.find(function(p){return p.name===name})||null;
 }
+const individualBossIconIds={"스우":"13","데미안":"15","가엔슬":"29","루시드":"19","윌":"23","더스크":"26","진힐라":"24","듄켈":"27","세렌":"28","칼로스":"30","대적자":"35","카링":"31","흉성":"37","벨로나":"41","림보":"33","발드릭스":"34","유피테르":"38","검은 마법사":"25"};
 function individualBossTile(b,bi,c,pi){
   var checked=planned(c)&&boardBossChecked(b,pi);
   var d=compactDifficultySelect(c,false,bi,pi);
   var count=compactCountSelect(c,false,bi,pi);
-  var title='<div class="individual-boss-title"><strong>'+esc(b)+'</strong>'+(checked?'<span class="individual-done" aria-label="클리어 완료">X</span>':'')+'</div>';
+  var title='<div class="individual-boss-title"><strong>'+esc(b)+'</strong></div>';
+  var icon='<img class="boss-face" alt="" width="50" height="50" src="https://cdn.jsdelivr.net/gh/MapleYoil/MapleDay@8d3ea242669b3e08f26577b62fd14800202bd33a/src/MapleDay/Assets/Scheduler/Bosses/icon_'+individualBossIconIds[b]+'.png">';
   return '<article class="compact-boss-card individual-boss-tile '+(planned(c)?"is-set ":"is-empty ")+(checked?"is-cleared ":"")+(MONTHLY.has(b)?"is-monthly ":"")+(planned(c)?"is-checkable":"")+'" '+(planned(c)?'data-board-check-bi="'+bi+'" data-board-check-pi="'+pi+'" aria-pressed="'+String(checked)+'"':"")+'>'+
-    '<div class="individual-difficulty">'+d+'</div>'+title+
+    '<div class="individual-difficulty">'+d+'</div>'+title+icon+
     '<div class="individual-party-count">'+count.replace("· ","")+'</div>'+compactPartyMembers(c,bi,pi,false)+boardRateHtml(b,c,pi)+boardSaveBadge(b,pi)+'</article>';
 }
 function individualMeso(n){
