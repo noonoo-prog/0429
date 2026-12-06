@@ -38,6 +38,9 @@ let currentTab="rates",characters=[],selected="",rates={};
 let initialLoaded=false,fetching=false,saving=false,lastLoaded=0,loadError="";
 let edits=new Map();
 let editingRates=false;
+let rateView="all",importOpen=false;
+const lastCharacterByOwner=new Map();
+const RATE_SELECTION_KEY="boss-party-rate-character-v2";
 let pasteText="",pasteMessage="",pasteIsError=false,pasteParsedCount=0;
 function parseBossCutCopy(text){
   let source=String(text||"").replace(/[％﹪]/g,"%");
@@ -53,7 +56,7 @@ function parseBossCutCopy(text){
 }
 function importBossCutText(text){
   if(!editingRates||saving){notify("먼저 배율 수정을 눌러 주세요.");return}
-  pasteText=String(text||"").slice(0,30000);
+  importOpen=true;pasteText=String(text||"").slice(0,30000);
   if(!selected){pasteMessage="캐릭터를 먼저 선택해 주세요.";pasteIsError=true;renderRates();return}
   const match=pasteText.match(/Lv\.\s*\d+\s+([^\/\n\r]+)\s*\//);
   if(match){
@@ -65,7 +68,9 @@ function importBossCutText(text){
           pasteMessage="먼저 현재 캐릭터의 배율을 저장하거나 편집을 취소해 주세요.";
           pasteIsError=true;renderRates();return;
         }
-        edits.clear();selected=matches[0].key;
+        if(!window.confirm("붙여넣은 내용은 "+pastedName+"의 배율이에요. 해당 캐릭터로 바꿀까요?")){pasteMessage="캐릭터가 달라 입력하지 않았어요.";pasteIsError=true;renderRates();return;}
+        edits.clear();selected=matches[0].key;rateView="all";
+        lastCharacterByOwner.set(matches[0].owner,selected);try{localStorage.setItem(RATE_SELECTION_KEY,selected)}catch(e){}
       }
     }else if(matches.length===0){
       pasteMessage="붙여넣은 캐릭터("+pastedName+")가 보스 현황판에 등록되어 있지 않아요.";
@@ -129,6 +134,7 @@ function applyThemeUI(){
 }
 function activateTab(tab,writeHash=true){
   if(!TABS[tab])tab="rates";
+  if(tab!==currentTab&&saving){notify("저장 중에는 이동할 수 없어요.");if(location.hash!=="#"+currentTab)history.replaceState(null,"","#"+currentTab);return;}
   if(tab!==currentTab&&edits.size){
     if(!window.confirm("저장하지 않은 배율 "+edits.size+"개가 있어요. 이동하면 수정 내용이 사라집니다. 계속할까요?")){
       if(location.hash!=="#"+currentTab)history.replaceState(null,"","#"+currentTab);
@@ -207,14 +213,15 @@ async function loadAll(){
     ]);
     characters=chooseCharacters(bootstrap.owners,(plan.state||{}).guests,((recruit.state||{}).people)||[]);
     rates=rateData.rates||{};
-    const previous=selected;
+    let previous=selected;
+    if(!previous)try{previous=localStorage.getItem(RATE_SELECTION_KEY)||""}catch(e){}
     selected=characters.some(c=>c.key===previous)?previous:(characters[0]&&characters[0].key)||"";
     initialLoaded=true;lastLoaded=Date.now();loadError="";
   }catch(e){loadError=e.message||"정보를 불러오지 못했어요."}
   finally{fetching=false;renderRates()}
 }
 async function refreshRates(){
-  if(fetching||saving||edits.size)return;
+  if(fetching||saving||editingRates||edits.size)return;
   fetching=true;
   try{
     const [p,rateData]=await Promise.all([
@@ -232,7 +239,7 @@ function readRate(character,boss,difficulty){
   return byDiff&&Object.prototype.hasOwnProperty.call(byDiff,character)?String(byDiff[character]):"";
 }
 function resetRatePaste(){
-  pasteText="";pasteMessage="";pasteIsError=false;pasteParsedCount=0;
+  pasteText="";pasteMessage="";pasteIsError=false;pasteParsedCount=0;importOpen=false;
 }
 function toggleRateEditor(){
   if(saving)return;
@@ -248,83 +255,87 @@ function switchRateCharacter(nextKey){
   if(nextKey===selected)return true;
   if(saving){notify("저장 중에는 캐릭터를 변경할 수 없어요.");return false}
   if(edits.size&&!window.confirm("미저장 배율 "+edits.size+"개가 있어요. 다른 캐릭터로 이동하면 수정 내용이 사라집니다. 계속할까요?"))return false;
-  edits.clear();selected=nextKey;editingRates=false;resetRatePaste();renderRates();
+  if(!characters.some(c=>c.key===nextKey))return false;
+  edits.clear();selected=nextKey;editingRates=false;rateView="all";resetRatePaste();
+  const chosen=characters.find(c=>c.key===selected);if(chosen)lastCharacterByOwner.set(chosen.owner,chosen.key);
+  try{localStorage.setItem(RATE_SELECTION_KEY,selected)}catch(e){}
+  renderRates();
   return true;
+}
+function effectiveRate(b,d){
+  const k=makeKey(selected,b,d);
+  return edits.has(k)?edits.get(k):readRate(selected,b,d);
 }
 function renderRates(){
   const root=panel();if(!root)return;
   if(!initialLoaded){
-    root.innerHTML='<div class="rate-loading">'+htmlEscape(fetching?"배율과 캐릭터 정보를 불러오는 중…":loadError||"배율 관리를 준비하고 있어요.")+'</div>';
+    root.innerHTML='<div class="rate-loading">'+htmlEscape(fetching?"캐릭터와 배율을 불러오는 중…":loadError||"배율 관리 준비 중…")+(fetching?'':'<div><button type="button" class="rate-reload" id="rateRetry">다시 불러오기</button></div>')+'</div>';
     return;
   }
-  const chosen=characters.find(x=>x.key===selected);
-  const chosenOwnerTheme=ownerThemeFor(chosen&&chosen.owner);
-  const dirty=edits.size;
-  const status=saving?"저장 중…":editingRates?(dirty?"미저장 "+dirty+"개":"편집 중"):"조회 중";
-  let code='<div class="rate-panel-header"><div><h2>배율 관리</h2><p>'+(editingRates?"캐릭터별 배율을 변경한 뒤 직접 저장하세요.":"캐릭터별 보스 배율을 한눈에 확인하세요.")+'</p></div>';
-  code+='<div class="rate-editor-actions"><span class="rate-editor-status'+(dirty?' is-pending':'')+'" id="rateSaveStatus">'+status+'</span>';
-  code+='<button type="button" class="rate-edit-toggle'+(editingRates?' is-active':'')+'" id="rateEditToggle" aria-pressed="'+String(editingRates)+'"'+(saving||!chosen?' disabled':'')+'>'+(editingRates?'편집 취소':'배율 수정')+'</button>';
-  code+='<button type="button" class="rate-save" id="rateSave"'+(!editingRates||!dirty||saving?' disabled':'')+'>'+(saving?'저장 중…':'저장')+'</button></div></div>';
-  code+='<div class="rate-char-picker owner-themed" data-theme="'+chosenOwnerTheme+'"><label for="rateCharacter">캐릭터</label><select id="rateCharacter" aria-label="캐릭터 선택"'+(saving?' disabled':'')+'>';
-  let lastOwner="";
-  characters.forEach(char=>{
-    if(lastOwner!==char.owner){
-      if(lastOwner)code+='</optgroup>';
-      lastOwner=char.owner;
-      code+='<optgroup label="'+htmlEscape(char.owner||"미등록")+'">';
-    }
-    code+='<option value="'+htmlEscape(char.key)+'"'+(selected===char.key?' selected':'')+'>'+htmlEscape(char.name)+"</option>";
+  const chosen=characters.find(x=>x.key===selected),dirty=edits.size;
+  const owners=[...new Set(characters.map(c=>c.owner))];
+  const theme=ownerThemeFor(chosen&&chosen.owner);
+  const disable=saving?' disabled':'';
+  let code='<div class="rate-remaster">';
+  code+='<section class="rate-pick-section"><div class="rate-step-title"><strong>1. 주인 선택</strong></div><div class="rate-owner-grid">';
+  owners.forEach(name=>{
+    const active=chosen&&chosen.owner===name;
+    code+='<button type="button" class="rate-choice owner-themed" data-theme="'+ownerThemeFor(name)+'" data-rate-owner="'+htmlEscape(name)+'" aria-pressed="'+String(!!active)+'"'+disable+'>'+htmlEscape(name||"미등록")+'</button>';
   });
-  if(lastOwner)code+='</optgroup>';
-  code+='</select><span class="rate-char-meta">'+htmlEscape(chosen?chosen.owner:"선택 없음")+'</span></div>';
-  if(editingRates){
-    code+='<div class="rate-edit-help">배율을 직접 수정하거나 아래에 환산주스탯 내용을 붙여넣으세요. <b>저장 버튼을 눌러야</b> 공용 DB에 반영돼요.</div>';
-    if(chosen){
-      code+='<section class="rate-import"><div class="rate-import-head"><strong>환산주스탯 → 전체 보기 → 복사·붙여넣기</strong><span>익스 발드릭스부터 노말 세렌까지 순서대로 복사</span></div>';
-      code+='<textarea id="ratePaste" rows="3" maxlength="30000" placeholder="환산주스탯 → 전체 보기 → 익스 발드릭스~노말 세렌까지 복사한 내용을 여기에 붙여넣으세요." aria-label="환산주스탯 보스컷 텍스트 붙여넣기">'+htmlEscape(pasteText)+'</textarea>';
-      code+='<div class="rate-import-bottom"><span class="rate-import-note'+(pasteIsError?' error':'')+'">'+htmlEscape(pasteMessage||"붙여넣기 후 40개 배율을 확인하고 상단 ‘저장’을 누르세요.")+'</span>';
-      code+='<button type="button" class="rate-reload" id="rateAnalyze"'+(saving?' disabled':'')+'>순서대로 채우기</button></div>';
-      code+='</section>';
-    }
-  }
+  code+='</div></section>';
   if(!chosen){
-    code+='<div class="rate-empty">등록된 캐릭터가 없어요. 보스 현황판에서 캐릭터를 추가해 주세요.</div>';
-  }else{
-    // Render monthly Black Mage separately, without changing the stored rate keys.
-    const monthlyBoss=BOSSES.find(b=>b.name==="검은 마법사");
-    const renderBossCard=b=>{
-      let count=0;
-      b.diff.forEach(d=>{if(readRate(selected,b.name,d)!=="")count++});
-      code+='<section class="rate-group"><h3>'+htmlEscape(b.name)+'<small>'+count+'/'+b.diff.length+'</small></h3>';
-      b.diff.forEach(difficulty=>{
-        const ref=makeKey(selected,b.name,difficulty);
-        const draft=edits.has(ref)?edits.get(ref):null;
-        const stored=readRate(selected,b.name,difficulty);
-        const value=draft!==null?draft:stored;
-        code+='<div class="rate-line"><span class="rate-label" data-difficulty="'+htmlEscape(difficulty)+'">'+htmlEscape(difficulty)+'</span>';
-        if(editingRates){
-          code+='<div class="rate-edit-value"><input class="rate-input'+(edits.has(ref)?' is-dirty':'')+'" type="number" step="0.01" min="0" max="100000" inputmode="decimal" data-rate-boss="'+htmlEscape(b.name)+'" data-rate-difficulty="'+htmlEscape(difficulty)+'" aria-label="'+htmlEscape(b.name+" "+difficulty+" 배율")+'" placeholder="미입력" value="'+htmlEscape(value)+'"'+(saving?' disabled':'')+'><span class="rate-unit">%</span></div>';
-        }else{
-          code+='<span class="rate-read-value'+(value===""?' is-empty':'')+'">'+(value===""?'—':htmlEscape(value)+'<small>%</small>')+'</span>';
-        }
-        code+='</div>';
-      });
-      code+='</section>';
-    };
-    code+='<div class="rate-section-title"><strong>주간 보스</strong><span>보스별 배율</span></div>';
-    code+='<div class="rate-grid'+(editingRates?' is-editing':' is-readonly')+'">';
-    BOSSES.filter(b=>b.name!=="검은 마법사").forEach(renderBossCard);
-    code+='</div>';
-    if(monthlyBoss){
-      code+='<section class="rate-monthly-section" aria-label="월간 보스">';
-      code+='<div class="rate-section-title"><strong>월간 보스</strong><span>검은 마법사 · 매월 1회</span></div>';
-      code+='<div class="rate-grid rate-monthly-grid'+(editingRates?' is-editing':' is-readonly')+'">';
-      renderBossCard(monthlyBoss);
-      code+='</div></section>';
-    }
+    root.innerHTML=code+'<div class="rate-empty">등록된 캐릭터가 없어요. 보스 현황판에서 캐릭터를 추가해 주세요.</div></div>';return;
   }
-  if(loadError)code+='<p class="rate-error">'+htmlEscape(loadError)+'</p>';
-  root.innerHTML=code;
+  code+='<section class="rate-pick-section owner-themed" data-theme="'+theme+'"><div class="rate-step-title"><strong>2. 캐릭터 선택</strong><span>'+htmlEscape(chosen.owner)+'</span></div><div class="rate-character-grid">';
+  characters.filter(c=>c.owner===chosen.owner).forEach(c=>{
+    const active=c.key===selected;
+    const count=BOSSES.reduce((n,b)=>n+b.diff.filter(d=>readRate(c.key,b.name,d)!=="").length,0);
+    code+='<button type="button" class="rate-choice rate-character-choice" data-rate-character="'+htmlEscape(c.key)+'" aria-pressed="'+String(active)+'"'+disable+'><strong>'+htmlEscape(c.name)+'</strong><small>'+count+'/40</small></button>';
+  });
+  const filled=BOSSES.reduce((n,b)=>n+b.diff.filter(d=>effectiveRate(b.name,d)!=="").length,0);
+  code+='</div></section>';
+  code+='<section class="rate-selected owner-themed" data-theme="'+theme+'"><div class="rate-selected-info"><small>선택한 캐릭터</small><h2>'+htmlEscape(chosen.name)+'</h2><span>'+filled+' / 40개 배율 입력됨</span></div>';
+  if(!editingRates)code+='<button type="button" class="rate-save rate-start-edit" id="rateEditToggle"'+disable+'>배율 입력·수정</button>';
+  else code+='<span class="rate-edit-mode">입력 중</span>';
+  code+='</section>';
+  if(editingRates){
+    code+='<details class="rate-import rate-import-simple" id="rateImportDetails"'+(importOpen?' open':'')+'><summary>환산주스탯 배율 한 번에 입력 <span>40개 자동 입력</span></summary><p>환산주스탯에서 전체 보기를 복사한 뒤 아래에 붙여넣으세요. 익스트림 발드릭스부터 노말 세렌까지의 40개 배율을 채웁니다.</p>';
+    code+='<textarea id="ratePaste" rows="3" maxlength="30000" placeholder="복사한 내용을 여기에 붙여넣기" aria-label="환산주스탯 보스컷 텍스트 붙여넣기"'+disable+'>'+htmlEscape(pasteText)+'</textarea>';
+    code+='<div class="rate-import-bottom"><span class="rate-import-note'+(pasteIsError?' error':'')+'">'+htmlEscape(pasteMessage||"붙여넣으면 자동 입력돼요. 값을 확인하고 저장하세요.")+'</span><button type="button" class="rate-reload" id="rateAnalyze"'+disable+'>자동 채우기</button></div></details>';
+  }
+  code+='<div class="rate-step-title rate-results-title"><strong>3. 보스 배율</strong><span>'+(editingRates?'숫자만 입력하세요':'저장된 배율')+'</span></div>';
+  code+='<div class="rate-view-switch" aria-label="보스 배율 필터">'+["all","filled","empty"].map(v=>'<button type="button" data-rate-view="'+v+'" aria-pressed="'+String(rateView===v)+'"'+disable+'>'+({all:"전체",filled:"입력 완료",empty:"미입력"})[v]+'</button>').join("")+'</div>';
+  const renderBossCard=b=>{
+    const diffs=b.diff.filter(d=>rateView==="all"||(rateView==="filled"?effectiveRate(b.name,d)!=="":effectiveRate(b.name,d)===""));
+    if(!diffs.length)return;
+    const count=b.diff.filter(d=>effectiveRate(b.name,d)!=="").length;
+    code+='<section class="rate-group"><h3>'+htmlEscape(b.name)+'<small>'+count+'/'+b.diff.length+'</small></h3>';
+    diffs.forEach(difficulty=>{
+      const ref=makeKey(selected,b.name,difficulty),value=effectiveRate(b.name,difficulty);
+      code+='<div class="rate-line"><span class="rate-label" data-difficulty="'+htmlEscape(difficulty)+'">'+htmlEscape(difficulty)+'</span>';
+      if(editingRates){
+        code+='<div class="rate-edit-value"><input class="rate-input'+(edits.has(ref)?' is-dirty':'')+'" type="number" step="0.01" min="0" max="100000" inputmode="decimal" data-rate-boss="'+htmlEscape(b.name)+'" data-rate-difficulty="'+htmlEscape(difficulty)+'" aria-label="'+htmlEscape(b.name+" "+difficulty+" 배율")+'" placeholder="미입력" value="'+htmlEscape(value)+'"'+disable+'><span class="rate-unit">%</span></div>';
+      }else{
+        code+='<span class="rate-read-value'+(value===""?' is-empty':'')+'">'+(value===""?'미입력':htmlEscape(value)+'<small>%</small>')+'</span>';
+      }
+      code+='</div>';
+    });
+    code+='</section>';
+  };
+  code+='<div class="rate-section-title"><strong>주간 보스</strong></div><div class="rate-grid'+(editingRates?' is-editing':' is-readonly')+'">';
+  BOSSES.filter(b=>b.name!=="검은 마법사").forEach(renderBossCard);
+  code+='</div>';
+  const monthlyBoss=BOSSES.find(b=>b.name==="검은 마법사");
+  if(monthlyBoss&&monthlyBoss.diff.some(d=>rateView==="all"||(rateView==="filled"?effectiveRate(monthlyBoss.name,d)!=="":effectiveRate(monthlyBoss.name,d)===""))){
+    code+='<section class="rate-monthly-section"><div class="rate-section-title"><strong>월간 보스</strong><span>검은 마법사 · 매월 1회</span></div><div class="rate-grid rate-monthly-grid'+(editingRates?' is-editing':' is-readonly')+'">';
+    renderBossCard(monthlyBoss);code+='</div></section>';
+  }
+  if((rateView==="empty"&&filled===40)||(rateView==="filled"&&filled===0))code+='<p class="rate-empty">표시할 배율이 없어요.</p>';
+  if(loadError)code+='<p class="rate-error" role="alert">'+htmlEscape(loadError)+'</p>';
+  if(editingRates){
+    code+='<div class="rate-bottom-save"><div><strong>'+htmlEscape(chosen.name)+'</strong><span id="rateSaveStatus" class="rate-editor-status'+(dirty?' is-pending':'')+'">'+(saving?"저장 중…":dirty?"변경 "+dirty+"개 · 미저장":"변경사항 없음")+'</span></div><button type="button" class="rate-edit-toggle" id="rateEditToggle"'+disable+'>취소</button><button type="button" class="rate-save" id="rateSave"'+(!dirty||saving?' disabled':'')+'>'+(saving?'저장 중…':'저장')+'</button></div>';
+  }
+  root.innerHTML=code+'</div>';
 }
 function fieldChanged(input){
   if(!selected||saving||!editingRates)return;
@@ -335,7 +346,7 @@ function fieldChanged(input){
   if(value===""||value===stored){edits.delete(key);input.classList.remove("is-dirty")}
   else{edits.set(key,value);input.classList.add("is-dirty")}
   const info=document.getElementById("rateSaveStatus");
-  if(info){info.textContent=edits.size?"미저장 "+edits.size+"개":"편집 중";info.classList.toggle("is-pending",edits.size>0)}
+  if(info){info.textContent=edits.size?"변경 "+edits.size+"개 · 미저장":"변경사항 없음";info.classList.toggle("is-pending",edits.size>0)}
   const save=document.getElementById("rateSave");
   if(save)save.disabled=!edits.size;
   const reload=document.getElementById("rateRefresh");
@@ -377,11 +388,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.getElementById("partyThemeToggle").addEventListener("click",toggleTheme);
   document.querySelectorAll("[data-party-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.partyTab)));
   const root=panel();
-  root.addEventListener("change",e=>{
-    if(e.target.id==="rateCharacter"){
-      if(!switchRateCharacter(e.target.value))e.target.value=selected;
-    }
-  });
+  root.addEventListener("toggle",e=>{if(e.target.id==="rateImportDetails")importOpen=e.target.open},true);
   root.addEventListener("input",e=>{
     if(e.target.id==="ratePaste"){
       pasteText=e.target.value;
@@ -397,9 +404,18 @@ document.addEventListener("DOMContentLoaded",()=>{
     }
   });
   root.addEventListener("click",e=>{
-    if(e.target.id==="rateSave")saveChanges();
-    else if(e.target.id==="rateEditToggle")toggleRateEditor();
-    else if(e.target.id==="rateAnalyze"&&editingRates)importBossCutText(pasteText);
+    const b=e.target.closest("button");if(!b||b.disabled)return;
+    if(b.id==="rateSave")saveChanges();
+    else if(b.id==="rateEditToggle")toggleRateEditor();
+    else if(b.id==="rateRetry")loadAll();
+    else if(b.id==="rateAnalyze"&&editingRates)importBossCutText(pasteText);
+    else if(b.hasAttribute("data-rate-owner")){
+      const name=b.dataset.rateOwner;
+      const preferred=lastCharacterByOwner.get(name);
+      const next=characters.find(c=>c.owner===name&&c.key===preferred)||characters.find(c=>c.owner===name);
+      if(next&&characters.find(c=>c.key===selected)?.owner!==name)switchRateCharacter(next.key);
+    }else if(b.hasAttribute("data-rate-character"))switchRateCharacter(b.dataset.rateCharacter);
+    else if(b.hasAttribute("data-rate-view")&&!saving){rateView=b.dataset.rateView;renderRates();}
   });
   const tabFromHash=location.hash.replace("#","");
   const preferred=TABS[tabFromHash]?tabFromHash:localStorage.getItem(STORE_TAB);
