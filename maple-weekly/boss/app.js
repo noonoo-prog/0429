@@ -161,7 +161,6 @@ function updateSaveUI(){
   ["renameOwner","changePinOwner","removeOwner"].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=!unlocked||dirty||saving});
   ["adminUnlock","addOwner"].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=!o||dirty||saving});
   var add=document.getElementById("addPlayer");if(add)add.disabled=!unlocked||saving;
-  var reload=document.getElementById("reloadBtn");if(reload)reload.disabled=saving;
   var manage=document.getElementById("manageOpen");if(manage)manage.disabled=!o;
   if(text){
     if(saving)text.textContent="저장 중…";
@@ -2947,8 +2946,6 @@ document.getElementById("saveBoardBtn").onclick=function(){
   if(saving)return;
   saveBoardNow();
 };
-document.getElementById("reloadBtn").onclick=function(){if(dirty&&!confirm("저장하지 않은 변경사항이 있습니다. 저장하지 않고 DB 내용을 다시 불러올까요?"))return;dirty=false;updateSaveUI();loadRemote(true)};
-document.getElementById("shareBtn").onclick=function(){var url=location.origin+location.pathname;if(navigator.share){navigator.share({title:"보스 현황판",url:url}).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(url).then(function(){toast("홈페이지 주소를 복사했어요.")})}else{prompt("주소를 복사해 주세요.",url)}};
 
 Array.prototype.forEach.call(document.querySelectorAll("[data-party-filter]"),function(btn){
   btn.onclick=function(){setPartyFilterMode(btn.dataset.partyFilter)};
