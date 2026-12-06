@@ -162,7 +162,7 @@ body.mobile-single-view #mobileBoard:not([hidden]){display:block!important;max-w
 .individual-character-card{--profile-accent:var(--owner-accent);padding:12px;border:1px solid color-mix(in srgb,var(--profile-accent) 43%,var(--line));border-radius:15px;background:color-mix(in srgb,var(--profile-accent) 5%,var(--surface));margin-bottom:9px;color:var(--text)}
 .individual-character-top{display:flex;align-items:center;gap:10px}
 .individual-avatar{width:92px;height:102px;flex:0 0 92px;display:grid;place-items:center;position:relative;background:color-mix(in srgb,var(--owner-accent) 8%,transparent);border-radius:12px;overflow:hidden}
-.individual-avatar-img{display:block;position:absolute;left:50%;top:50%;width:280%;height:auto;max-width:none;max-height:none;image-rendering:pixelated;transform:translate(-50%,-50%);transform-origin:center;pointer-events:none}
+.individual-avatar-img{display:block;position:absolute;left:50%;top:50%;width:280%;height:auto;max-width:none;max-height:none;image-rendering:auto;transform:translate(-50%,-50%);transform-origin:center;pointer-events:none}
 .individual-avatar-img[hidden]{display:none!important}
 .individual-avatar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .individual-done{min-width:28px;min-height:28px;display:grid;place-items:center;line-height:1;font-family:inherit}
@@ -322,6 +322,21 @@ body #desktopBoard .aligned-readonly .aligned-boss-card .board-check-save-status
 #nexonSchedulerPreview .scheduler-options{max-height:280px;overflow:auto;font-size:12px;line-height:1.5}
 #nexonSchedulerPreview .scheduler-options label{cursor:pointer}
 #nexonSchedulerPreview .scheduler-options input[type=checkbox]{appearance:auto;accent-color:var(--accent)}
+</style>
+<style>
+@media(min-width:960px){
+  body #desktopBoard .character-columns.aligned-readonly{grid-template-columns:repeat(6,minmax(0,174px));--aligned-card:86px}
+  body #desktopBoard .aligned-readonly.aligned-rates{--aligned-card:104px}
+  body #desktopBoard .aligned-readonly .aligned-boss-card{grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:25px 20px 23px;grid-template-areas:"difficulty name" "count income" "members members";gap:2px 4px;padding:4px}
+  body #desktopBoard .aligned-readonly.aligned-rates .aligned-boss-card{grid-template-rows:25px 20px 23px 16px;grid-template-areas:"difficulty name" "count income" "members members" "rate rate"}
+  .aligned-difficulty{grid-area:difficulty}.aligned-name{grid-area:name}.aligned-count{grid-area:count}.aligned-income{grid-area:income}.aligned-members,.aligned-status{grid-area:members}.aligned-rate{grid-area:rate}
+  body #desktopBoard .aligned-readonly .aligned-boss-card:has(.aligned-status:not(:empty)) .aligned-members{justify-self:start;max-width:62%}
+  body #desktopBoard .aligned-readonly .aligned-boss-card .aligned-status:not(:empty){justify-self:end;max-width:38%}
+  body #desktopBoard .aligned-readonly .aligned-boss-card .compact-boss-name{font-size:clamp(14px,1.1vw,17px)}
+  body #desktopBoard .aligned-readonly .aligned-boss-card .compact-income{font-size:14px}
+  body #desktopBoard .aligned-readonly .aligned-boss-card .compact-difficulty,body #desktopBoard .aligned-readonly .aligned-boss-card .compact-party-count{font-size:12px}
+  body #desktopBoard .aligned-readonly .aligned-boss-card .compact-member{font-size:11px;line-height:12px}
+}
 </style>
 </head>
 <body>
