@@ -615,3 +615,80 @@ html[data-theme="dark"] .party-app .rate-char-picker.owner-themed{
 @media(max-width:1100px){.party-app #partyBossPanel .party-boss-result-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:850px){.party-app #partyBossPanel .party-boss-result-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:560px){.party-app #partyBossPanel .party-boss-result-grid{grid-template-columns:minmax(0,1fr)!important}}
+
+/* Rate manager remaster */
+.party-app .rate-remaster{display:grid;gap:12px;min-width:0}
+.party-app .rate-pick-section{min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)}
+.party-app .rate-step-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 9px;min-width:0}
+.party-app .rate-step-title strong{font-size:14px;font-weight:900;color:var(--text)}
+.party-app .rate-step-title>span{font-size:11px;color:var(--muted);text-align:right}
+.party-app .rate-owner-grid,.party-app .rate-character-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(116px,100%),1fr));gap:6px}
+.party-app .rate-choice{appearance:none;box-sizing:border-box;min-width:0;min-height:42px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface-soft);color:var(--text);font:inherit;font-size:13px;font-weight:800;padding:7px 5px;overflow-wrap:anywhere;cursor:pointer;line-height:1.2}
+.party-app .rate-choice[aria-pressed=true]{border-color:var(--owner-accent,var(--accent));box-shadow:inset 0 0 0 1px var(--owner-accent,var(--accent));background:color-mix(in srgb,var(--owner-accent,var(--accent)) 17%,var(--surface));color:var(--text)}
+.party-app .rate-choice:focus-visible,.party-app .rate-view-switch button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.party-app .rate-choice:disabled{opacity:.55;cursor:default}
+.party-app .rate-character-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:49px}
+.party-app .rate-character-choice strong{font-size:13px;line-height:1.25}
+.party-app .rate-character-choice small{font-size:10px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.party-app .rate-selected{min-width:0;display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-left:4px solid var(--owner-accent,var(--accent));border-radius:11px;padding:12px;background:var(--surface)}
+.party-app .rate-selected-info{min-width:0;display:grid;gap:4px}
+.party-app .rate-selected-info small,.party-app .rate-selected-info span{font-size:11px;color:var(--muted)}
+.party-app .rate-selected-info h2{font-size:21px;line-height:1.2;margin:0;color:var(--text);overflow-wrap:anywhere}
+.party-app .rate-start-edit{flex:none;min-height:44px;padding:8px 14px;font-size:13px}
+.party-app .rate-edit-mode{color:var(--text);font-size:12px;font-weight:800}
+.party-app .rate-remaster .rate-import-simple{display:block;margin:0;padding:10px 12px}
+.party-app .rate-import-simple summary{cursor:pointer;color:var(--text);font-size:13px;font-weight:850;line-height:1.5;min-height:28px}
+.party-app .rate-import-simple summary span{display:block;padding-left:17px;font-size:10px;color:var(--muted);font-weight:600}
+.party-app .rate-import-simple p{font-size:12px;line-height:1.5;color:var(--muted);margin:8px 0}
+.party-app .rate-import-simple textarea{font-size:16px;min-height:80px}
+.party-app .rate-import-simple .rate-import-bottom{margin-top:8px}
+.party-app .rate-import-simple .rate-reload{min-height:42px;flex:none;font-size:12px}
+.party-app .rate-results-title{margin:3px 0 -4px}
+.party-app .rate-view-switch{display:flex;gap:3px;border:1px solid var(--line);background:var(--surface-soft);border-radius:9px;padding:3px;max-width:440px}
+.party-app .rate-view-switch button{flex:1;min-width:0;min-height:37px;appearance:none;border:1px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:750;border-radius:6px;cursor:pointer}
+.party-app .rate-view-switch button[aria-pressed=true]{background:var(--surface);color:var(--text);border-color:var(--line-strong)}
+.party-app .rate-remaster .rate-section-title{margin:0 0 -5px;min-height:18px}
+.party-app .rate-remaster .rate-grid{gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.party-app .rate-remaster .rate-grid.is-editing{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.party-app .rate-remaster .rate-group{padding:10px 12px;min-width:0}
+.party-app .rate-remaster .rate-group h3{font-size:15px;margin-bottom:5px}
+.party-app .rate-remaster .rate-line{min-height:36px;gap:8px}
+.party-app .rate-remaster .rate-grid.is-editing .rate-line{min-height:49px}
+.party-app .rate-remaster .rate-label{font-size:12px}
+.party-app .rate-remaster .rate-read-value{font-size:15px}
+.party-app .rate-remaster .rate-read-value.is-empty{font-size:11px;opacity:.8}
+.party-app .rate-remaster .rate-edit-value{width:min(145px,60%);gap:5px}
+.party-app .rate-remaster .rate-input{box-sizing:border-box;width:100%;min-height:44px;font-size:16px;padding:6px 8px}
+.party-app .rate-remaster .rate-unit{font-size:12px}
+.party-app .rate-remaster .rate-monthly-section{margin:0;padding-top:10px}
+.party-app .rate-remaster .rate-monthly-section .rate-section-title{margin:0 0 8px}
+.party-app .rate-remaster .rate-monthly-grid{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.party-app .rate-bottom-save{position:sticky;bottom:max(6px,env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;gap:6px;min-width:0;padding:9px;border:1px solid var(--line-strong);border-radius:11px;background:var(--surface);box-shadow:0 -3px 18px #0002}
+.party-app .rate-bottom-save>div{min-width:0;flex:1;display:grid;gap:3px}
+.party-app .rate-bottom-save>div>strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.party-app .rate-bottom-save .rate-editor-status{padding:0;font-size:11px;white-space:normal}
+.party-app .rate-bottom-save button{min-height:44px;font-size:13px}
+.party-app .rate-bottom-save .rate-save{min-width:86px}
+.party-app .rate-remaster .rate-error{margin:0;padding:10px;border:1px solid var(--line);border-radius:8px}
+.party-app .rate-loading .rate-reload{margin-top:12px}
+@media(max-width:660px){
+ .party-app .rate-remaster{gap:9px}
+ .party-app .rate-pick-section{padding:9px}
+ .party-app .rate-owner-grid,.party-app .rate-character-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .party-app .rate-choice{min-height:44px;font-size:12px}
+ .party-app .rate-character-choice{min-height:48px}
+ .party-app .rate-character-choice strong{font-size:12px}
+ .party-app .rate-selected{padding:10px;gap:7px}
+ .party-app .rate-start-edit{padding:8px 10px;font-size:12px}
+ .party-app .rate-remaster .rate-grid.is-readonly{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .party-app .rate-remaster .rate-grid.is-editing,.party-app .rate-remaster .rate-monthly-grid{grid-template-columns:minmax(0,1fr)}
+ .party-app .rate-remaster .rate-grid.is-readonly .rate-group{padding:8px}
+ .party-app .rate-remaster .rate-grid.is-readonly .rate-line{gap:4px}
+ .party-app .rate-remaster .rate-grid.is-readonly .rate-label{font-size:10px}
+ .party-app .rate-remaster .rate-read-value{font-size:13px}
+ .party-app .rate-bottom-save{padding:8px}
+}
+@media(max-width:350px){
+ .party-app .rate-owner-grid,.party-app .rate-character-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .party-app .rate-remaster .rate-grid.is-readonly{grid-template-columns:minmax(0,1fr)}
+}
