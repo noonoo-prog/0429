@@ -258,7 +258,12 @@ body .board-party-total-rate{color:var(--muted);white-space:nowrap}
 .individual-boss-tile .boss-face{display:block;align-self:center;width:min(50px,100%);height:auto;aspect-ratio:1;image-rendering:pixelated}
 .individual-boss-tile.is-cleared .boss-face{opacity:.56}
 .individual-boss-tile.is-cleared::after{content:"";position:absolute;inset:3px;pointer-events:none;background:linear-gradient(to bottom right,transparent calc(50% - 1.6px),#ed655b 50%,transparent calc(50% + 1.6px)),linear-gradient(to top right,transparent calc(50% - 1.6px),#ed655b 50%,transparent calc(50% + 1.6px));border-radius:inherit}
-</style></head>
+</style><style>
+.compact-boss-card.is-monthly:has(.board-party-members){height:auto!important;max-height:none!important}
+.is-monthly .board-party-members,.is-monthly .board-party-summary{display:flex!important;flex-wrap:wrap!important;height:auto!important;max-height:none!important;white-space:normal!important;min-width:0;max-width:100%;row-gap:3px}
+.is-monthly .board-party-members .compact-member{max-width:100%;white-space:normal!important;overflow-wrap:anywhere}
+</style>
+</head>
 <body>
 <div class="app-shell">
   <div class="workspace-actions" aria-label="페이지 이동 및 화면 설정"><a class="workspace-nav-link" href="../party/">파티</a><button class="theme-toggle workspace-theme" id="themeToggle" type="button" aria-label="다크모드 켜기" title="화면 테마 변경"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-text">다크</span></button></div>
@@ -361,7 +366,7 @@ body .board-party-total-rate{color:var(--muted);white-space:nowrap}
 
 <div class="toast" id="toast"></div>
 <noscript><div style="padding:24px;font-family:sans-serif">JavaScript를 켜야 보스 현황판을 사용할 수 있어요.</div></noscript>
-<script defer src="./app.js?v=latest-party-edit"></script>
+<script defer src="./app.js?v=monthly-full-roster"></script>
 <dialog id="manageDialog" aria-labelledby="manageTitle">
   <div class="manage-dialog-head">
     <div><h3 id="manageTitle">보스판 관리</h3><p id="manageOwnerLabel">보기 전용</p></div>
