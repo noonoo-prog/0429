@@ -65,7 +65,7 @@ var COMPARING=false;
 var COMPARE_RESULTS=[];
 var COMPARE_PROGRESS="";
 var MODES=[
-  {id:"reciprocal",name:"품앗이형",desc:"주인별로 준 도움과 받은 도움을 맞추고 차액을 정산"}
+  {id:"reciprocal",name:"품앗이형",desc:"본캐로 준 도움과 부캐로 받은 도움을 주인별로 맞춰 편성"}
 ];
 function modeName(mode){
   var found=MODES.find(function(m){return m.id===mode});
@@ -161,7 +161,6 @@ function carryBalances(parties){
   return balances;
 }
 function ownerMesoTotals(){
-  const balances=carryBalances(RESULT);
   var totals={};
   var base=crystalPrice();
   RESULT.forEach(function(p){
@@ -177,8 +176,6 @@ function ownerMesoTotals(){
   var avgs=ownerAverages(selectedChars());
   Object.keys(totals).forEach(function(key){
     var row=totals[key];
-    row.adjustment=(balances.get(key)||0)*base;
-    row.total+=row.adjustment;
     row.averageRate=avgs[key]||0;
     row.grade=averageGrade(row.averageRate);
     row.averageMeso=row.runs?row.total/row.runs:0;
@@ -1449,12 +1446,12 @@ function renderNow(){
     if(MESO_SORT==="meso")mesoRows.sort(function(a,b){return b.total-a.total||a.ownerName.localeCompare(b.ownerName,"ko")});
     if(mesoRows.length){
       html+='<section class="party-boss-meso-summary">';
-        html+='<header><div><span>OWNER MESO</span><strong>주인별 품앗이 정산 예상액</strong></div><div class="party-boss-meso-tools"><small>'+esc(SETTINGS.boss)+' · '+esc(SETTINGS.difficulty)+' · 파티 내 배율 비중으로 계산</small><label>정렬 <select data-pb-meso-sort="1"><option value="original" '+(MESO_SORT==="original"?"selected":"")+'>기존 순서</option><option value="meso" '+(MESO_SORT==="meso"?"selected":"")+'>총 메소 높은 순</option></select></label></div></header>';
+        html+='<header><div><span>OWNER MESO</span><strong>주인별 예상 결정석 수익</strong></div><div class="party-boss-meso-tools"><small>'+esc(SETTINGS.boss)+' · '+esc(SETTINGS.difficulty)+' · 결정석 가격 ÷ 파티 인원</small><label>정렬 <select data-pb-meso-sort="1"><option value="original" '+(MESO_SORT==="original"?"selected":"")+'>기존 순서</option><option value="meso" '+(MESO_SORT==="meso"?"selected":"")+'>총 메소 높은 순</option></select></label></div></header>';
       // Display each owner's revenue as an individual, equally sized card.
       // Desktop: four cards per row; remaining owners wrap to the next row.
       html+='<div class="party-boss-meso-grid" aria-label="주인별 예상 수익">';
       mesoRows.forEach(function(row){
-        html+='<article class="party-boss-meso-card owner-themed" data-theme="'+esc(row.theme)+'"><div><b>'+esc(row.ownerName)+'</b><small>'+row.runs+'캐릭터 · 평균 '+formatRate(row.averageRate)+'</small><small>'+esc(row.grade.label)+'</small></div><div class="party-boss-meso-amount"><strong>'+formatMeso(row.total)+'</strong><small>'+ (Math.abs(row.adjustment)<1?'차액 없음':(row.adjustment>0?'받을 ':'줄 ')+formatMeso(Math.abs(row.adjustment)))+'</small><small>캐릭터당 '+formatMeso(row.averageMeso)+'</small></div></article>';
+        html+='<article class="party-boss-meso-card owner-themed" data-theme="'+esc(row.theme)+'"><div><b>'+esc(row.ownerName)+'</b><small>'+row.runs+'캐릭터 · 평균 '+formatRate(row.averageRate)+'</small><small>'+esc(row.grade.label)+'</small></div><div class="party-boss-meso-amount"><strong>'+formatMeso(row.total)+'</strong><small>캐릭터당 '+formatMeso(row.averageMeso)+'</small></div></article>';
       });
       html+='</div></section>';
     }
