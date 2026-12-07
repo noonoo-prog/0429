@@ -239,7 +239,7 @@ function apiCall(action,payload){
       });
     }).catch(function(err){
       var transient=!err.status||err.status===500||err.status===502||err.status===503||err.status===504;
-      if(transient&&n<2){
+      if(action!=="save_board"&&transient&&n<2){
         return new Promise(function(resolve){setTimeout(resolve,n===0?350:900)}).then(function(){return attempt(n+1)});
       }
       throw err;
@@ -971,6 +971,40 @@ function applyComparedMode(mode){
   render();
   notify(modeName(mode)+" 편성을 적용했어요. 공용 반영은 저장 버튼을 눌러 주세요.");
 }
+async function applyPlanToBoards(){
+  if(SAVING||!RESULT.length)return;
+  const boss=SETTINGS.boss,difficulty=SETTINGS.difficulty;
+  const teams=RESULT.map(p=>({id:p.id,members:p.members.slice()}));
+  if(teams.some(p=>p.members.length>6||!p.members.some(c=>!c.external))){
+    notify("현황판에 반영하려면 각 파티에 등록 캐릭터가 있고 6명 이하여야 해요.");return;
+  }
+  if(!window.confirm(boss+" · "+difficulty+" "+teams.length+"개 파티의 현황판 구성을 변경할까요? 용병은 인원수에 포함되고 클리어 체크는 유지돼요."))return;
+  const adminCode=window.prompt("현황판에 반영하려면 관리자 번호를 입력해 주세요.");
+  if(!adminCode)return;
+  SAVING=true;render();
+  let done=0;
+  try{
+    let data=await apiCall("bootstrap");
+    for(const team of teams){
+      const registered=team.members.filter(c=>!c.external);
+      const lead=registered[0],owner=data.owners.find(o=>o.id===lead.ownerId);
+      const index=owner?.board.players.indexOf(lead.name)??-1;
+      if(index<0||!owner.board.cells[boss])throw Error(team.id+"파티의 보스 또는 캐릭터를 확인해 주세요.");
+      const board=JSON.parse(JSON.stringify(owner.board));
+      board.cells[boss][index]={difficulty,count:team.members.length,names:registered.slice(1).map(c=>c.name)};
+      data=await apiCall("save_board",{ownerId:owner.id,adminCode,baseBoard:owner.board,board});
+      for(const c of registered){
+        const b=data.owners.find(o=>o.id===c.ownerId)?.board;
+        const cell=b?.cells[boss]?.[b.players.indexOf(c.name)];
+        if(cell?.difficulty!==difficulty||cell.count!==team.members.length||
+          !registered.every(other=>other===c||cell.names.includes(other.name)))throw Error(team.id+"파티의 반영 결과를 확인해 주세요.");
+      }
+      done++;
+    }
+    notify(done+"개 파티를 보스 현황판에 반영했어요.");
+  }catch(e){notify(done+"개 파티 반영 확인 · "+e.message);}
+  finally{SAVING=false;render();}
+}
 function fetchBoard(restoreResult){
   if(loading)return Promise.resolve();
   loading=true;
@@ -1334,6 +1368,7 @@ function renderNow(){
     html+='</section>';
   }
   if(RESULT.length){
+    html+='<button type="button" class="party-boss-save" data-pb-board '+(SAVING?'disabled':'')+'>보스 현황판에 반영</button>';
     var totals=RESULT.map(function(p){return p.total});
     var max=Math.max.apply(null,totals),min=Math.min.apply(null,totals);
     html+='<section class="party-boss-result">';
@@ -1417,6 +1452,8 @@ function renderNow(){
   panel.innerHTML=html;
   organizePartyPanels(panel,selected.length);
 
+  var boardButton=panel.querySelector('[data-pb-board]');
+  if(boardButton)boardButton.onclick=applyPlanToBoards;
   var quick=panel.querySelector('.party-quick-boss');
   if(quick)quick.ontoggle=function(){QUICK_BOSS_OPEN=quick.open};
   var quickBoss=panel.querySelector('[data-pb-quick-boss]');
