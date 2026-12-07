@@ -23,11 +23,6 @@ const BOSS_DIFFICULTIES:any = {
 };
 const SOLO = new Set(["데미안","루시드","윌","더스크","진힐라","듄켈"]);
 const MONTHLY = new Set(["검은 마법사"]);
-const SYNC_OWNER_PRIORITY = ["츠죠","오똑","피콕","띵스","꿈품은","달하늘의별을"];
-function syncOwnerRank(name:string){
-  const i=SYNC_OWNER_PRIORITY.indexOf(String(name||""));
-  return i>=0?i:999;
-}
 const enc = new TextEncoder();
 
 const INITIAL = {
@@ -188,78 +183,6 @@ function cleanName(v:any){ return String(v||"").trim().slice(0,30); }
 function partyMemberKey(ownerId:any,characterName:any){
   return String(ownerId||"")+"|"+cleanName(characterName);
 }
-function partyKeyFor(items:any[]){
-  return items.map((item:any)=>partyMemberKey(item.ownerId,item.characterName)).sort().join("||");
-}
-async function partyOwnerNames(ownerIds:string[]){
-  const {data,error}=await db.from("boss_owners").select("id,name").in("id",ownerIds);
-  if(error) throw error;
-  return new Map((data||[]).map((row:any)=>[String(row.id),String(row.name||"")]));
-}
-async function getPartyLock(scope:string,periodStart:string,bossName:string,partyKey:string){
-  const {data,error}=await db.from("boss_party_run_locks")
-    .select("scope,period_start,boss_name,party_key,source_owner_id,source_character_name,run_date,created_at,updated_at")
-    .eq("scope",scope).eq("period_start",periodStart).eq("boss_name",bossName).eq("party_key",partyKey)
-    .maybeSingle();
-  if(error) throw error;
-  return data||null;
-}
-async function insertPartyLock(scope:string,periodStart:string,bossName:string,partyKey:string,sourceOwnerId:string,sourceCharacterName:string,runDate:string){
-  const row={
-    scope,
-    period_start:periodStart,
-    boss_name:bossName,
-    party_key:partyKey,
-    source_owner_id:sourceOwnerId,
-    source_character_name:sourceCharacterName,
-    run_date:runDate,
-    updated_at:new Date().toISOString()
-  };
-  const {data,error}=await db.from("boss_party_run_locks").insert(row)
-    .select("scope,period_start,boss_name,party_key,source_owner_id,source_character_name,run_date,created_at,updated_at")
-    .single();
-  if(!error)return data;
-  if(String(error.code)!=="23505")throw error;
-  return await getPartyLock(scope,periodStart,bossName,partyKey);
-}
-async function updatePartyLock(lock:any,sourceOwnerId:string,sourceCharacterName:string,runDate:string){
-  const {data,error}=await db.from("boss_party_run_locks")
-    .update({
-      source_owner_id:sourceOwnerId,
-      source_character_name:sourceCharacterName,
-      run_date:runDate,
-      updated_at:new Date().toISOString()
-    })
-    .eq("scope",lock.scope).eq("period_start",lock.period_start).eq("boss_name",lock.boss_name).eq("party_key",lock.party_key)
-    .select("scope,period_start,boss_name,party_key,source_owner_id,source_character_name,run_date,created_at,updated_at")
-    .single();
-  if(error)throw error;
-  return data;
-}
-async function deletePartyLock(lock:any){
-  const {error}=await db.from("boss_party_run_locks")
-    .delete()
-    .eq("scope",lock.scope).eq("period_start",lock.period_start).eq("boss_name",lock.boss_name).eq("party_key",lock.party_key);
-  if(error)throw error;
-}
-function chooseExistingPartyAuthority(rows:any[],ownerNames:Map<string,string>){
-  const completed=(rows||[]).filter((row:any)=>!!row.completed);
-  completed.sort((a:any,b:any)=>{
-    const ad=String(a.run_date||"9999-12-31"),bd=String(b.run_date||"9999-12-31");
-    if(ad!==bd)return ad.localeCompare(bd);
-    const ar=syncOwnerRank(ownerNames.get(String(a.owner_id))||"");
-    const br=syncOwnerRank(ownerNames.get(String(b.owner_id))||"");
-    if(ar!==br)return ar-br;
-    const au=String(a.updated_at||""),bu=String(b.updated_at||"");
-    if(au!==bu)return au.localeCompare(bu);
-    return String(a.character_name||"").localeCompare(String(b.character_name||""),"ko");
-  });
-  return completed[0]||null;
-}
-function partyLockOwnedBy(lock:any,ownerId:string,characterName:string){
-  return !!lock&&String(lock.source_owner_id)===String(ownerId)&&cleanName(lock.source_character_name)===cleanName(characterName);
-}
-
 function b64(bytes:Uint8Array){
   let s=""; for(const x of bytes)s+=String.fromCharCode(x); return btoa(s);
 }
@@ -331,9 +254,9 @@ async function ownerAuth(ownerId:string,pin:string,adminCode:string){
   return await verifyOwner(ownerId,pin);
 }
 function priorityMs(cell:any,row:any){
-  const raw=cell?._originAt || row?.boardUpdatedAt || row?.owner?.created_at || "9999-12-31T23:59:59.999Z";
+  const raw=cell?._originAt || row?.boardUpdatedAt || row?.owner?.created_at || "1970-01-01T00:00:00Z";
   const ms=Date.parse(raw);
-  return Number.isFinite(ms)?ms:Number.MAX_SAFE_INTEGER;
+  return Number.isFinite(ms)?ms:0;
 }
 function sameManualCell(a:any,b:any){
   if(!a||!b) return false;
@@ -349,24 +272,25 @@ function cellChanged(baseCell:any,incomingCell:any,boss:string){
   return JSON.stringify(cellCore(baseCell,boss))!==JSON.stringify(cellCore(incomingCell,boss));
 }
 function mergeBoardChanges(baseRaw:any,incomingRaw:any,currentRaw:any,ownerName:string){
-  const base=stripSync(normalizeBoard(baseRaw||{},ownerName));
-  const incoming=stripSync(normalizeBoard(incomingRaw||{},ownerName));
-  const current=stripSync(normalizeBoard(currentRaw||{},ownerName));
-
-  // Character add/delete/rename/reorder is a structural edit. It is intentionally
-  // treated as one atomic edit, while normal boss-cell changes are merged below.
-  if(JSON.stringify(base.players)!==JSON.stringify(incoming.players)) return incoming;
-
-  const merged=clone(current);
-  for(let pi=0;pi<base.players.length;pi++){
-    const player=cleanName(base.players[pi]);
-    let targetIndex=merged.players.findIndex((p:any)=>cleanName(p)===player);
-    if(targetIndex<0 && merged.players.length===base.players.length) targetIndex=pi;
-    if(targetIndex<0) continue;
-
+  const base=normalizeBoard(baseRaw,ownerName);
+  const incoming=normalizeBoard(incomingRaw,ownerName);
+  const current=normalizeBoard(currentRaw,ownerName);
+  const structural=JSON.stringify(base.players)!==JSON.stringify(incoming.players);
+  const merged=clone(structural?incoming:current);
+  const now=new Date().toISOString();
+  for(const [pi,name] of incoming.players.entries()){
+    const index=(board:any)=>board.players.findIndex((p:string)=>cleanName(p)===cleanName(name));
+    const before=index(base), latest=index(current), target=structural?pi:latest;
+    if(target<0) continue;
     for(const boss of BOSSES){
-      if(cellChanged(base.cells?.[boss]?.[pi],incoming.cells?.[boss]?.[pi],boss)){
-        merged.cells[boss][targetIndex]=normalizeCell(incoming.cells?.[boss]?.[pi],boss);
+      const cell=incoming.cells[boss][pi];
+      if(cellChanged(base.cells[boss][before],cell,boss)){
+        const manual=normalizeCell(cell,boss);
+        delete manual._sync;
+        manual._originAt=now;
+        merged.cells[boss][target]=manual;
+      }else if(latest>=0){
+        merged.cells[boss][target]=current.cells[boss][latest];
       }
     }
   }
@@ -381,8 +305,7 @@ async function saveBoardWithRetry(owner:any,baseRaw:any,incomingRaw:any){
       .single();
     if(readError) throw readError;
 
-    const merged=mergeBoardChanges(baseRaw,incomingRaw,currentRow?.data,owner.name);
-    const board=attachOrigins(merged,currentRow?.data,currentRow?.updated_at);
+    const board=mergeBoardChanges(baseRaw,incomingRaw,currentRow?.data,owner.name);
     const nextUpdatedAt=new Date(Date.now()+attempt).toISOString();
 
     let q=db.from("boss_boards")
@@ -399,132 +322,67 @@ async function saveBoardWithRetry(owner:any,baseRaw:any,incomingRaw:any){
   }
   throw new Error("동시 저장 충돌을 해결하지 못했습니다.");
 }
-function attachOrigins(incoming:any,current:any,currentUpdatedAt?:string){
-  const out=clone(incoming);
-  const old=normalizeBoard(current||{}, "");
-  const fallback=currentUpdatedAt || new Date().toISOString();
-  for(const boss of BOSSES){
-    for(let i=0;i<out.players.length;i++){
-      const c=out.cells[boss][i];
-      if(!planned(c)) continue;
-      const prev=old.cells?.[boss]?.[i];
-      if(prev && planned(prev) && !prev._sync){
-        c._originAt=prev._originAt || fallback;
-      }else{
-        c._originAt=new Date().toISOString();
-      }
-    }
-  }
-  return out;
-}
 function buildSynced(rows:any[]){
-  const bases=new Map<string,any>();
-  const rowById=new Map<string,any>();
-  for(const r of rows){
-    rowById.set(r.owner.id,r);
-    bases.set(r.owner.id,stripSync(normalizeBoard(r.board,r.owner.name)));
-  }
   const results=new Map<string,any>();
-  for(const r of rows) results.set(r.owner.id,clone(bases.get(r.owner.id)));
-
-  const sources:any[]=[];
-  for(const r of rows){
-    const sourceBoard=bases.get(r.owner.id);
-    for(let pi=0;pi<sourceBoard.players.length;pi++){
-      const sourcePlayer=cleanName(sourceBoard.players[pi])||r.owner.name;
+  const characters=new Map<string,any[]>();
+  const edits:any[]=[];
+  for(const row of rows){
+    const board=stripSync(normalizeBoard(row.board,row.owner.name));
+    results.set(row.owner.id,board);
+    for(const [pi,name] of board.players.entries()){
+      const player={owner:row.owner,pi,name:cleanName(name),board};
+      const matches=characters.get(player.name)||[];
+      matches.push(player);
+      characters.set(player.name,matches);
       for(const boss of BOSSES){
-        const c=sourceBoard.cells[boss][pi];
-        if(!planned(c) || c.count<2 || !Array.isArray(c.names) || !c.names.length) continue;
-        sources.push({
-          row:r,
-          ownerId:r.owner.id,
-          ownerName:r.owner.name,
-          pi,
-          boss,
-          sourcePlayer,
-          cell:c,
-          ownerRank:syncOwnerRank(r.owner.name),
-          priority:priorityMs(c,r)
-        });
+        const cell=board.cells[boss][pi];
+        if(!planned(cell)&&!cell._originAt&&cell.difficulty!=="x") continue;
+        const time=priorityMs(cell,row);
+        cell._originAt=new Date(time).toISOString();
+        edits.push({player,boss,cell,time});
       }
     }
   }
-
-  sources.sort((a,b)=>{
-    if(a.ownerRank!==b.ownerRank) return a.ownerRank-b.ownerRank;
-    if(a.priority!==b.priority) return a.priority-b.priority;
-    const ownerCmp=String(a.ownerName).localeCompare(String(b.ownerName),"ko");
-    if(ownerCmp) return ownerCmp;
-    return String(a.sourcePlayer).localeCompare(String(b.sourcePlayer),"ko");
-  });
-
-  for(const source of sources){
-    const sourceResult=results.get(source.ownerId);
-    const sourceCurrent=sourceResult.cells[source.boss][source.pi];
-
-    // Fixed owner priority is authoritative. Once an earlier source has claimed
-    // this character/boss, this source cannot compete.
-    if(sourceCurrent?._sync) continue;
-
-    for(const target of rows){
-
-      const targetBoard=results.get(target.owner.id);
-      const matchedIndices=targetBoard.players
-        .map((p:string,i:number)=>source.cell.names.some((n:string)=>cleanName(n)===cleanName(p))?i:-1)
-        .filter((i:number)=>i>=0);
-
-      for(const tpi of matchedIndices){
-        if(target.owner.id===source.ownerId && tpi===source.pi) continue;
-        const targetPlayer=cleanName(targetBoard.players[tpi]);
-        const existing=targetBoard.cells[source.boss][tpi];
-
-        if(planned(existing)){
-          let existingRank=syncOwnerRank(target.owner.name);
-          let existingPriority=priorityMs(existing,target);
-          if(existing._sync){
-            existingRank=syncOwnerRank(existing._sync.sourceOwnerName||target.owner.name);
-            const ms=Date.parse(existing._sync.sourceOriginAt||"");
-            if(Number.isFinite(ms)) existingPriority=ms;
-          }
-
-          // Lower owner rank wins. Input timestamp only breaks ties within
-          // the same owner priority.
-          if(existingRank<source.ownerRank) continue;
-          if(existingRank===source.ownerRank && existingPriority<=source.priority) continue;
-        }
-
-        const reciprocalNames=[
-          source.sourcePlayer,
-          ...source.cell.names.filter((n:string)=>cleanName(n)!==targetPlayer && cleanName(n)!==source.sourcePlayer)
-        ];
-        const needed=Math.max(0,source.cell.count-1);
-        const names=Array.from(new Set(reciprocalNames.map(cleanName).filter(Boolean))).slice(0,needed);
-
-        targetBoard.cells[source.boss][tpi]={
-          difficulty:source.cell.difficulty,
-          count:source.cell.count,
-          names,
-          _sync:{
-            sourceOwnerId:source.ownerId,
-            sourceOwnerName:source.ownerName,
-            sourcePlayer:source.sourcePlayer,
-            targetPlayer,
-            boss:source.boss,
-            sourceOriginAt:new Date(source.priority).toISOString()
-          }
-        };
-      }
+  edits.sort((a,b)=>b.time-a.time||String(a.player.owner.id).localeCompare(String(b.player.owner.id))||a.player.pi-b.player.pi);
+  const claimed=new Set<string>();
+  for(const {player,boss,cell} of edits){
+    const key=(p:any)=>JSON.stringify([p.owner.id,p.pi,boss]);
+    if(claimed.has(key(player))) continue;
+    let members=Array.from(new Set<string>(cell.names.map(cleanName)))
+      .flatMap(name=>characters.get(name)||[]).filter(p=>p!==player);
+    if(members.some(p=>claimed.has(key(p)))){
+      const unavailable=new Set(members.filter(p=>claimed.has(key(p))).map(p=>p.name));
+      cell.names=cell.names.filter((name:string)=>!unavailable.has(cleanName(name)));
+      members=members.filter(p=>!unavailable.has(p.name));
+    }
+    claimed.add(key(player));
+    for(const member of members){
+      claimed.add(key(member));
+      const names=Array.from(new Set([player.name,...cell.names.map(cleanName)]))
+        .filter(name=>name!==member.name).slice(0,cell.count-1);
+      member.board.cells[boss][member.pi]={
+        difficulty:cell.difficulty,count:cell.count,names,
+        _sync:{sourceOwnerId:player.owner.id,sourceOwnerName:player.owner.name,
+          sourcePlayer:player.name,targetPlayer:member.name,boss,sourceOriginAt:cell._originAt}
+      };
     }
   }
   return results;
 }
-async function persistSynced(rows:any[]){
+async function persistSynced(rows:any[],attempt=0){
   const synced=buildSynced(rows);
   for(const r of rows){
     const next=synced.get(r.owner.id);
     if(JSON.stringify(normalizeBoard(r.board,r.owner.name))!==JSON.stringify(next)){
-      const {error}=await db.from("boss_boards").update({data:next,updated_at:new Date().toISOString()}).eq("owner_id",r.owner.id);
+      const updatedAt=new Date().toISOString();
+      const {data,error}=await db.from("boss_boards").update({data:next,updated_at:updatedAt})
+        .eq("owner_id",r.owner.id).eq("updated_at",r.boardUpdatedAt).select("owner_id").maybeSingle();
       if(error) throw error;
+      if(!data){
+        if(attempt>=4) throw new Error("파티 연동 중 다른 변경이 발생했습니다. 새로고침해 주세요.");
+        return await persistSynced(await getRows(),attempt+1);
+      }
+      r.boardUpdatedAt=updatedAt;
       r.board=next;
     }else{
       r.board=next;
@@ -911,100 +769,7 @@ Deno.serve(async(req)=>{
         }
       }
 
-      const partyKey=partyKeyFor(normalized);
-      const ownerNames=await partyOwnerNames(ownerIds);
-      const memberSet=new Set(normalized.map((item:any)=>partyMemberKey(item.ownerId,item.characterName)));
-      const {data:rawExisting,error:existingError}=await db
-        .from("boss_character_run_checks")
-        .select("owner_id,week_start,character_name,boss_name,completed,meso_earned,run_date,updated_at")
-        .eq("week_start",weekStart).eq("boss_name",bossName).in("owner_id",ownerIds);
-      if(existingError)throw existingError;
-      let existing=(rawExisting||[]).filter((row:any)=>memberSet.has(partyMemberKey(row.owner_id,row.character_name)));
-      let lock=await getPartyLock("weekly",weekStart,bossName,partyKey);
-
-      if(!lock&&completed){
-        // Do not create a lock or mark other members complete during an uncheck.
-        const authority=chooseExistingPartyAuthority(existing,ownerNames);
-        if(authority){
-          lock=await insertPartyLock("weekly",weekStart,bossName,partyKey,String(authority.owner_id),String(authority.character_name),String(authority.run_date||weekStart));
-          const existingMap=new Map(existing.map((row:any)=>[partyMemberKey(row.owner_id,row.character_name),row]));
-          const alignRows=normalized.map((item:any)=>{
-            const old:any=existingMap.get(partyMemberKey(item.ownerId,item.characterName));
-            const meso=old&&Number(old.meso_earned)>0?Math.max(0,Number(old.meso_earned)||0):Math.max(0,Math.round(Number(item.mesoEarned)||0));
-            return {
-              owner_id:item.ownerId,week_start:weekStart,character_name:item.characterName,boss_name:bossName,
-              completed:true,meso_earned:meso,run_date:String(lock.run_date),updated_at:new Date().toISOString()
-            };
-          });
-          const {data:aligned,error:alignError}=await db.from("boss_character_run_checks")
-            .upsert(alignRows,{onConflict:"owner_id,week_start,character_name,boss_name"})
-            .select("owner_id,week_start,character_name,boss_name,completed,meso_earned,run_date,updated_at");
-          if(alignError)throw alignError;
-          existing=aligned||[];
-        }
-      }
-
-      if(lock&&!partyLockOwnedBy(lock,sourceOwnerId,sourceCharacterName)){
-        const incomingRank=syncOwnerRank(ownerNames.get(sourceOwnerId)||"");
-        const lockRank=syncOwnerRank(ownerNames.get(String(lock.source_owner_id))||"");
-        if(completed&&String(lock.run_date)===runDate&&incomingRank<lockRank){
-          lock=await updatePartyLock(lock,sourceOwnerId,sourceCharacterName,runDate);
-        }else if(completed){
-          // A member can join a previously checked party without moving the
-          // original authority/date or overwriting any already completed member.
-          // This fixes a newly checked member reverting to unchecked on refresh.
-          const existingMap=new Map(existing.map((row:any)=>[partyMemberKey(row.owner_id,row.character_name),row]));
-          const missing=normalized.filter((item:any)=>!existingMap.get(partyMemberKey(item.ownerId,item.characterName))?.completed);
-          if(missing.length){
-            const rows=missing.map((item:any)=>({
-              owner_id:item.ownerId,week_start:weekStart,character_name:item.characterName,boss_name:bossName,
-              completed:true,meso_earned:Math.max(0,Math.round(Number(item.mesoEarned)||0)),
-              run_date:String(lock.run_date),updated_at:new Date().toISOString()
-            }));
-            const {error:joinError}=await db.from("boss_character_run_checks")
-              .upsert(rows,{onConflict:"owner_id,week_start,character_name,boss_name"});
-            if(joinError)throw joinError;
-          }
-          const {data:joined,error:joinReadError}=await db.from("boss_character_run_checks")
-            .select("owner_id,week_start,character_name,boss_name,completed,meso_earned,run_date,updated_at")
-            .eq("week_start",weekStart).eq("boss_name",bossName).in("owner_id",ownerIds);
-          if(joinReadError)throw joinReadError;
-          return json({
-            ok:true,atomic:true,joinedExistingParty:true,
-            lockedByCharacterName:String(lock.source_character_name||""),
-            lockedRunDate:String(lock.run_date||""),
-            items:(joined||[]).filter((row:any)=>memberSet.has(partyMemberKey(row.owner_id,row.character_name)))
-          });
-        }else{
-          return json({
-            ok:true,atomic:true,locked:true,
-            lockedByOwnerId:String(lock.source_owner_id),
-            lockedByCharacterName:String(lock.source_character_name||""),
-            lockedRunDate:String(lock.run_date||""),
-            items:existing
-          });
-        }
-      }
-
-      if(!lock&&completed){
-        lock=await insertPartyLock("weekly",weekStart,bossName,partyKey,sourceOwnerId,sourceCharacterName,runDate);
-        if(lock&&!partyLockOwnedBy(lock,sourceOwnerId,sourceCharacterName)){
-          const incomingRank=syncOwnerRank(ownerNames.get(sourceOwnerId)||"");
-          const lockRank=syncOwnerRank(ownerNames.get(String(lock.source_owner_id))||"");
-          if(String(lock.run_date)===runDate&&incomingRank<lockRank){
-            lock=await updatePartyLock(lock,sourceOwnerId,sourceCharacterName,runDate);
-          }else{
-            return json({
-              ok:true,atomic:true,locked:true,
-              lockedByOwnerId:String(lock.source_owner_id),
-              lockedByCharacterName:String(lock.source_character_name||""),
-              lockedRunDate:String(lock.run_date||""),
-              items:existing
-            });
-          }
-        }
-      }
-
+      normalized.sort((a:any,b:any)=>partyMemberKey(a.ownerId,a.characterName).localeCompare(partyMemberKey(b.ownerId,b.characterName)));
       const updatedAt=new Date().toISOString();
       const rows=normalized.map((item:any)=>{
         const mesoEarned=completed&&Number.isFinite(item.mesoEarned)?Math.max(0,Math.round(item.mesoEarned)):0;
@@ -1015,7 +780,7 @@ Deno.serve(async(req)=>{
           boss_name:item.bossName,
           completed,
           meso_earned:mesoEarned,
-          run_date:completed?runDate:(existing.find((r:any)=>partyMemberKey(r.owner_id,r.character_name)===partyMemberKey(item.ownerId,item.characterName))?.run_date||runDate),
+          run_date:runDate,
           updated_at:updatedAt
         };
       });
@@ -1027,10 +792,6 @@ Deno.serve(async(req)=>{
       if(error) throw error;
       if((data||[]).length!==rows.length) throw new Error("공용 파티 저장 결과 수가 일치하지 않습니다.");
 
-      if(lock&&partyLockOwnedBy(lock,sourceOwnerId,sourceCharacterName)){
-        if(completed) await updatePartyLock(lock,sourceOwnerId,sourceCharacterName,runDate);
-        else await deletePartyLock(lock);
-      }
       return json({ok:true,atomic:true,locked:false,items:data||[]});
     }
 
@@ -1183,74 +944,7 @@ Deno.serve(async(req)=>{
         }
       }
 
-      const partyKey=partyKeyFor(normalized);
-      const ownerNames=await partyOwnerNames(ownerIds);
-      const memberSet=new Set(normalized.map((item:any)=>partyMemberKey(item.ownerId,item.characterName)));
-      const {data:rawExisting,error:existingError}=await db
-        .from("boss_character_monthly_checks")
-        .select("owner_id,month_start,character_name,boss_name,completed,meso_earned,run_date,updated_at")
-        .eq("month_start",monthStart).eq("boss_name",bossName).in("owner_id",ownerIds);
-      if(existingError)throw existingError;
-      let existing=(rawExisting||[]).filter((row:any)=>memberSet.has(partyMemberKey(row.owner_id,row.character_name)));
-      let lock=await getPartyLock("monthly",monthStart,bossName,partyKey);
-
-      if(!lock&&completed){
-        // Do not create a lock or mark other members complete during an uncheck.
-        const authority=chooseExistingPartyAuthority(existing,ownerNames);
-        if(authority){
-          lock=await insertPartyLock("monthly",monthStart,bossName,partyKey,String(authority.owner_id),String(authority.character_name),String(authority.run_date||monthStart));
-          const existingMap=new Map(existing.map((row:any)=>[partyMemberKey(row.owner_id,row.character_name),row]));
-          const alignRows=normalized.map((item:any)=>{
-            const old:any=existingMap.get(partyMemberKey(item.ownerId,item.characterName));
-            const meso=old&&Number(old.meso_earned)>0?Math.max(0,Number(old.meso_earned)||0):Math.max(0,Math.round(Number(item.mesoEarned)||0));
-            return {
-              owner_id:item.ownerId,month_start:monthStart,character_name:item.characterName,boss_name:bossName,
-              completed:true,meso_earned:meso,run_date:String(lock.run_date),updated_at:new Date().toISOString()
-            };
-          });
-          const {data:aligned,error:alignError}=await db.from("boss_character_monthly_checks")
-            .upsert(alignRows,{onConflict:"owner_id,month_start,character_name,boss_name"})
-            .select("owner_id,month_start,character_name,boss_name,completed,meso_earned,run_date,updated_at");
-          if(alignError)throw alignError;
-          existing=aligned||[];
-        }
-      }
-
-      if(lock&&!partyLockOwnedBy(lock,sourceOwnerId,sourceCharacterName)){
-        const incomingRank=syncOwnerRank(ownerNames.get(sourceOwnerId)||"");
-        const lockRank=syncOwnerRank(ownerNames.get(String(lock.source_owner_id))||"");
-        if(completed&&String(lock.run_date)===runDate&&incomingRank<lockRank){
-          lock=await updatePartyLock(lock,sourceOwnerId,sourceCharacterName,runDate);
-        }else{
-          return json({
-            ok:true,atomic:true,locked:true,
-            lockedByOwnerId:String(lock.source_owner_id),
-            lockedByCharacterName:String(lock.source_character_name||""),
-            lockedRunDate:String(lock.run_date||""),
-            items:existing
-          });
-        }
-      }
-
-      if(!lock&&completed){
-        lock=await insertPartyLock("monthly",monthStart,bossName,partyKey,sourceOwnerId,sourceCharacterName,runDate);
-        if(lock&&!partyLockOwnedBy(lock,sourceOwnerId,sourceCharacterName)){
-          const incomingRank=syncOwnerRank(ownerNames.get(sourceOwnerId)||"");
-          const lockRank=syncOwnerRank(ownerNames.get(String(lock.source_owner_id))||"");
-          if(String(lock.run_date)===runDate&&incomingRank<lockRank){
-            lock=await updatePartyLock(lock,sourceOwnerId,sourceCharacterName,runDate);
-          }else{
-            return json({
-              ok:true,atomic:true,locked:true,
-              lockedByOwnerId:String(lock.source_owner_id),
-              lockedByCharacterName:String(lock.source_character_name||""),
-              lockedRunDate:String(lock.run_date||""),
-              items:existing
-            });
-          }
-        }
-      }
-
+      normalized.sort((a:any,b:any)=>partyMemberKey(a.ownerId,a.characterName).localeCompare(partyMemberKey(b.ownerId,b.characterName)));
       const updatedAt=new Date().toISOString();
       const rows=normalized.map((item:any)=>{
         const mesoEarned=completed&&Number.isFinite(item.mesoEarned)?Math.max(0,Math.round(item.mesoEarned)):0;
@@ -1273,10 +967,6 @@ Deno.serve(async(req)=>{
       if(error) throw error;
       if((data||[]).length!==rows.length) throw new Error("공용 월간 파티 저장 결과 수가 일치하지 않습니다.");
 
-      if(lock&&partyLockOwnedBy(lock,sourceOwnerId,sourceCharacterName)){
-        if(completed) await updatePartyLock(lock,sourceOwnerId,sourceCharacterName,runDate);
-        else await deletePartyLock(lock);
-      }
       return json({ok:true,atomic:true,locked:false,items:data||[]});
     }
 
@@ -1529,8 +1219,8 @@ Deno.serve(async(req)=>{
     if(action==="save_board"){
       const owner=await ownerAuth(String(body.ownerId||""),String(body.pin||""),String(body.adminCode||""));
       if(!owner) return json({ok:false,error:"수정 권한을 확인할 수 없습니다."},401);
-      const incoming=stripSync(normalizeBoard(body.board,owner.name));
-      const base=stripSync(normalizeBoard(body.baseBoard||body.board,owner.name));
+      const incoming=normalizeBoard(body.board,owner.name);
+      const base=normalizeBoard(body.baseBoard||body.board,owner.name);
       await saveBoardWithRetry(owner,base,incoming);
       const rows=await rebuild();
       return json({ok:true,merged:true,...publicPayload(rows)});
