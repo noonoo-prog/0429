@@ -2189,7 +2189,7 @@ function compactPartyMembers(c,bi,pi,editable){
   var h='<div class="compact-party-members board-party-members'+(showRates?" board-party-with-rates":"")+'">';
   function memberContent(m){
     var own=m.kind==="is-self"?o:characterOwner(m.name),rate=showRates?boardMemberRate(BOSSES[bi],c,own,m.name):null;
-    return esc(m.label)+(rate===null?"":'<span class="board-member-rate">'+Math.round(rate)+'%</span>');
+    return esc(BOSSES[bi]==="검은 마법사"?(m.name||"미정"):m.label)+(rate===null?"":'<span class="board-member-rate">'+Math.round(rate)+'%</span>');
   }
   function memberSpan(m){return '<span class="compact-member owner-themed '+m.kind+'" data-theme="'+esc(m.theme)+'" title="'+esc((m.owner?m.owner+" · ":"")+(m.name||"미정")+(m.kind==="is-self"?" (본인)":""))+'">'+memberContent(m)+'</span>';}
   if(editable){
@@ -2199,7 +2199,7 @@ function compactPartyMembers(c,bi,pi,editable){
     });
     h+='<button type="button" class="board-party-details-link" data-party-detail-b="'+bi+'" data-party-detail-p="'+pi+'" aria-label="전체 파티 명단 보기">명단</button>';
   }else{
-    var shown=!showRates&&members.length>3?members.slice(0,2):members;
+    var shown=BOSSES[bi]!=="검은 마법사"&&!showRates&&members.length>3?members.slice(0,2):members;
     h+='<button type="button" class="board-party-summary" data-party-detail-b="'+bi+'" data-party-detail-p="'+pi+'" aria-label="전체 파티 명단 보기">';
     h+=memberSpan(self);
     shown.forEach(function(m){h+=memberSpan(m);});
