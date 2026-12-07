@@ -1832,7 +1832,6 @@ function callApi(action,payload){
   payload=payload||{};
   var body=JSON.stringify(Object.assign({action:action},payload));
   var readOnly=action==="bootstrap"||action==="checklist_bootstrap"||action==="poll_status"||action==="route_slots"||action==="character_profiles_get";
-  var idempotentPartyWrite=action==="save_party_run_atomic"||action==="save_monthly_party_run_atomic";
   function attempt(n){
     return fetch(API_URL,{
       method:"POST",
@@ -1848,7 +1847,7 @@ function callApi(action,payload){
       });
     }).catch(function(err){
       var transient=!err.status||err.status===500||err.status===502||err.status===503||err.status===504;
-      if((readOnly||idempotentPartyWrite)&&transient&&n<2){
+      if(readOnly&&transient&&n<2){
         return new Promise(function(resolve){setTimeout(resolve,n===0?350:900)}).then(function(){return attempt(n+1)});
       }
       throw err;
@@ -2429,7 +2428,7 @@ async function toggleBoardRates(){
   }finally{boardRatesLoading=false;update()}
 }
 function compactBossCard(b,bi,c,pi,unlocked){
-  var auto=!!c._sync,editable=unlocked&&!auto,mon=MONTHLY.has(b);
+  var auto=!!c._sync,editable=unlocked,mon=MONTHLY.has(b);
   var checkable=!unlocked&&planned(c),checked=planned(c)&&boardBossChecked(b,pi);
   var saveBadge=checkable?boardSaveBadge(b,pi):"";
   var sync="";
