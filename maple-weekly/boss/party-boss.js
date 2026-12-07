@@ -726,6 +726,27 @@ function addUnassignedToParty(key,partyId){
   notify(member.name+" → "+partyId+"파티 배정 완료 · 공용 반영은 저장을 눌러 주세요.");
   return true;
 }
+function missingReturnRides(parties,target){
+  const owners=new Map();
+  for(const party of parties){
+    const clears=party.total+0.000001>=target;
+    const fairShare=party.total/party.members.length;
+    for(const c of party.members){
+      const id=ownerKey(c);
+      let row=owners.get(id);
+      if(!row){row={highest:0,driver:0,lowest:Infinity,rider:Infinity};owners.set(id,row);}
+      row.highest=Math.max(row.highest,c.multiplier);
+      row.lowest=Math.min(row.lowest,c.multiplier);
+      if(clears&&c.multiplier>fairShare+0.000001)row.driver=Math.max(row.driver,c.multiplier);
+      if(clears&&c.multiplier<fairShare-0.000001)row.rider=Math.min(row.rider,c.multiplier);
+    }
+  }
+  let missing=0;
+  for(const row of owners.values()){
+    if(row.driver===row.highest&&row.lowest<row.driver&&row.rider>=row.driver)missing++;
+  }
+  return missing;
+}
 function candidateScore(parties,target,ownerAvgs,mode){
   mode=normalizeMode(mode);
   var below=0,shortfall=0,above=0,min=Infinity,max=-Infinity;
@@ -751,7 +772,8 @@ function candidateScore(parties,target,ownerAvgs,mode){
   const imbalance=Array.from(carryBalances(parties).values()).reduce((sum,x)=>sum+Math.abs(x),0);
   var mandatory=duplicateOwners*1e12+below*1e9+shortfall*1e6;
   var spread=Math.pow(max-min,2);
-  return mandatory+imbalance*10000+spread*8+strongSizePenalty*5+above*.18+stableShort*.08;
+  const other=imbalance*10000+spread*8+strongSizePenalty*5+above*.18+stableShort*.08;
+  return mandatory+missingReturnRides(parties,target)*1e6+999000*other/(999000+other);
 }
 function initialParties(chars,k,cap,target,ownerAvgs,seed){
   var groups={};
