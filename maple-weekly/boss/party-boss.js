@@ -1013,7 +1013,7 @@ async function applyPlanToBoards(){
   if(teams.some(p=>p.members.length>6||!p.members.some(c=>!c.external))){
     notify("현황판에 반영하려면 각 파티에 등록 캐릭터가 있고 6명 이하여야 해요.");return;
   }
-  if(!window.confirm(boss+" · "+difficulty+" "+teams.length+"개 파티의 현황판 구성을 변경할까요? 용병은 인원수에 포함되고 클리어 체크는 유지돼요."))return;
+  if(!window.confirm(boss+" · "+difficulty+" "+teams.length+"개 파티의 현황판 구성을 변경할까요? 용병 이름과 인원수도 함께 반영돼요."))return;
   const adminCode=window.prompt("현황판에 반영하려면 관리자 번호를 입력해 주세요.");
   if(!adminCode)return;
   SAVING=true;render();
@@ -1026,13 +1026,13 @@ async function applyPlanToBoards(){
       const index=owner?.board.players.indexOf(lead.name)??-1;
       if(index<0||!owner.board.cells[boss])throw Error(team.id+"파티의 보스 또는 캐릭터를 확인해 주세요.");
       const board=JSON.parse(JSON.stringify(owner.board));
-      board.cells[boss][index]={difficulty,count:team.members.length,names:registered.slice(1).map(c=>c.name)};
+      board.cells[boss][index]={difficulty,count:team.members.length,names:team.members.filter(c=>c!==lead).map(c=>c.name)};
       data=await apiCall("save_board",{ownerId:owner.id,adminCode,baseBoard:owner.board,board});
       for(const c of registered){
         const b=data.owners.find(o=>o.id===c.ownerId)?.board;
         const cell=b?.cells[boss]?.[b.players.indexOf(c.name)];
         if(cell?.difficulty!==difficulty||cell.count!==team.members.length||
-          !registered.every(other=>other===c||cell.names.includes(other.name)))throw Error(team.id+"파티의 반영 결과를 확인해 주세요.");
+          !team.members.every(other=>other===c||cell.names.includes(other.name)))throw Error(team.id+"파티의 반영 결과를 확인해 주세요.");
       }
       done++;
     }
@@ -1329,7 +1329,7 @@ function renderNow(){
   html+='<label><span>주인 / 소속</span><input data-pb-guest-owner="1" type="text" maxlength="30" placeholder="선택 입력" autocomplete="off"></label>';
   html+='<button type="submit">+ 용병 추가</button>';
   html+='</form>';
-  html+='<p class="party-boss-external-note">용병은 파티보스에서만 사용합니다. 같은 주인은 한 파티에 1명만 배정합니다. 변경 후 저장을 눌러 주세요.</p>';
+  html+='<p class="party-boss-external-note">용병 이름도 현황판 파티원 목록에 함께 반영됩니다. 같은 주인은 한 파티에 1명만 배정합니다. 변경 후 저장을 눌러 주세요.</p>';
   html+='</section>';
 
   html+='<section class="party-boss-owner-groups">';
