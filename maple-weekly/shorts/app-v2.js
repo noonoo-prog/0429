@@ -679,7 +679,9 @@ function txt(ctx,v,x,y,size,color,weight,align){
 function fitting(ctx,v,width,start,min){let n=start;while(n>min){ctx.font="900 "+n+'px "Apple SD Gothic Neo",Pretendard,sans-serif';if(ctx.measureText(v).width<=width)break;n-=2}return n}
 function crop(ctx,v,w){while(v.length>1&&ctx.measureText(v).width>w)v=v.slice(0,-2)+"…";return v}
 function drawOwnerHalf(ctx,owner,y,date,forExport){
-  const label=value=>forExport?String(value).replaceAll("캇궁","").trim():value;
+  // Public-facing preview and exported PNG must use identical labels. Never alter income records.
+  const label=value=>String(value??"").replaceAll("캇궁","").trim();
+  const characterLabel=c=>c&&[c.name,c.remoteCharacter].some(v=>String(v??"").trim()==="캇궁")?"":label(c?.name);
   const color=OWNER_META[owner].color,isCorn=owner===OWNERS[0];
   const x=46,w=988,h=795;
   const bossIncome=dayIncome(date,owner),extra=extraIncome(owner,date),spent=dayExpense(date,owner);
@@ -720,7 +722,7 @@ function drawOwnerHalf(ctx,owner,y,date,forExport){
       const name=String(it.note||it.name||"기록");
       ctx.font='800 21px "Apple SD Gothic Neo",Pretendard,sans-serif';
       txt(ctx,crop(ctx,label(name)||"기록",colWidth-38),cx+23,ry+25,21,"#373742","800");
-      const sub=it.c?[label(it.c.name),it.diff].filter(Boolean).join(" · "):(col===1?"판매 수익":"사용 메소");
+      const sub=it.c?[characterLabel(it.c),label(it.diff)].filter(Boolean).join(" · "):(col===1?"판매 수익":"사용 메소");
       ctx.font='650 15px "Apple SD Gothic Neo",Pretendard,sans-serif';
       txt(ctx,crop(ctx,sub,124),cx+23,ry+53,15,"#85818a","650");
       const value=compact(it.amount);
