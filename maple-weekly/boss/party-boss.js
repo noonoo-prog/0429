@@ -65,7 +65,7 @@ var COMPARING=false;
 var COMPARE_RESULTS=[];
 var COMPARE_PROGRESS="";
 var MODES=[
-  {id:"reciprocal",name:"품앗이형",desc:"서로 돕고 비슷한 배율끼리 편성"}
+  {id:"reciprocal",name:"품앗이형",desc:"주인별로 준 도움과 받은 도움을 맞추고 차액을 정산"}
 ];
 function modeName(mode){
   var found=MODES.find(function(m){return m.id===mode});
@@ -147,7 +147,21 @@ function formatMeso(n){
   }
   return Math.round(n).toLocaleString("ko-KR");
 }
+function carryBalances(parties){
+  const balances=new Map();
+  for(const party of parties){
+    const sum=party.members.reduce((n,c)=>n+Number(c.multiplier||0),0);
+    if(!sum)continue;
+    for(const c of party.members){
+      const id=ownerKey(c);
+      const delta=c.multiplier/sum-1/party.members.length;
+      balances.set(id,(balances.get(id)||0)+delta);
+    }
+  }
+  return balances;
+}
 function ownerMesoTotals(){
+  const balances=carryBalances(RESULT);
   var totals={};
   var base=crystalPrice();
   RESULT.forEach(function(p){
@@ -163,6 +177,8 @@ function ownerMesoTotals(){
   var avgs=ownerAverages(selectedChars());
   Object.keys(totals).forEach(function(key){
     var row=totals[key];
+    row.adjustment=(balances.get(key)||0)*base;
+    row.total+=row.adjustment;
     row.averageRate=avgs[key]||0;
     row.grade=averageGrade(row.averageRate);
     row.averageMeso=row.runs?row.total/row.runs:0;
@@ -735,10 +751,10 @@ function candidateScore(parties,target,ownerAvgs,mode){
       strongSizePenalty+=(c.multiplier+own*.12+gradeBonus)*Math.pow(sz-2,1.1);
     });
   });
-  // 품앗이 편성은 주인별 수익을 같게 맞추지 않고, 강한 캐릭터의 작은 파티 수익을 우선 지킵니다.
+  const imbalance=Array.from(carryBalances(parties).values()).reduce((sum,x)=>sum+Math.abs(x),0);
   var mandatory=duplicateOwners*1e12+below*1e9+shortfall*1e6;
   var spread=Math.pow(max-min,2);
-  return mandatory+spread*8+strongSizePenalty*5+above*.18+stableShort*.08;
+  return mandatory+imbalance*10000+spread*8+strongSizePenalty*5+above*.18+stableShort*.08;
 }
 function initialParties(chars,k,cap,target,ownerAvgs,seed){
   var groups={};
@@ -1394,7 +1410,7 @@ function renderNow(){
       html+='<article class="party-boss-party-card '+(p.total<target?"out-target":(p.total<=target*1.1?"in-target":"above-target"))+(MANUAL_PICK?" manual-target":"")+'" data-pb-drop-party="'+p.id+'">';
       var status=p.total<target?"목표까지 "+formatRate(target-p.total)+" 부족":"";
       var partyMesoEach=crystalPrice()/Math.max(1,p.members.length);
-      html+='<header><div><span>'+p.id+'</span><b>'+p.id+'파티</b><small class="party-member-count">'+p.members.length+'명</small>'+(status?'<em>'+status+'</em>':'')+'</div><div class="party-boss-party-totals"><strong>'+formatRate(p.total)+'</strong><small>인당 '+formatMeso(partyMesoEach)+'</small></div></header>';
+      html+='<header><div><span>'+p.id+'</span><b>'+p.id+'파티</b><small class="party-member-count">'+p.members.length+'명</small>'+(status?'<em>'+status+'</em>':'')+'</div><div class="party-boss-party-totals"><strong>'+formatRate(p.total)+'</strong><small>균등 몫 '+formatMeso(partyMesoEach)+'</small></div></header>';
       if(MANUAL_PICK&&findResultMember(MANUAL_PICK).partyIndex!==RESULT.indexOf(p)){
         html+='<div class="party-boss-drop-actions"><button type="button" data-pb-move-target="'+p.id+'">여기로 이동</button></div>';
       }
@@ -1433,12 +1449,12 @@ function renderNow(){
     if(MESO_SORT==="meso")mesoRows.sort(function(a,b){return b.total-a.total||a.ownerName.localeCompare(b.ownerName,"ko")});
     if(mesoRows.length){
       html+='<section class="party-boss-meso-summary">';
-        html+='<header><div><span>OWNER MESO</span><strong>주인별 예상 메소 총합</strong></div><div class="party-boss-meso-tools"><small>'+esc(SETTINGS.boss)+' · '+esc(SETTINGS.difficulty)+' 결정석 기준</small><label>정렬 <select data-pb-meso-sort="1"><option value="original" '+(MESO_SORT==="original"?"selected":"")+'>기존 순서</option><option value="meso" '+(MESO_SORT==="meso"?"selected":"")+'>총 메소 높은 순</option></select></label></div></header>';
+        html+='<header><div><span>OWNER MESO</span><strong>주인별 품앗이 정산 예상액</strong></div><div class="party-boss-meso-tools"><small>'+esc(SETTINGS.boss)+' · '+esc(SETTINGS.difficulty)+' · 파티 내 배율 비중으로 계산</small><label>정렬 <select data-pb-meso-sort="1"><option value="original" '+(MESO_SORT==="original"?"selected":"")+'>기존 순서</option><option value="meso" '+(MESO_SORT==="meso"?"selected":"")+'>총 메소 높은 순</option></select></label></div></header>';
       // Display each owner's revenue as an individual, equally sized card.
       // Desktop: four cards per row; remaining owners wrap to the next row.
       html+='<div class="party-boss-meso-grid" aria-label="주인별 예상 수익">';
       mesoRows.forEach(function(row){
-        html+='<article class="party-boss-meso-card owner-themed" data-theme="'+esc(row.theme)+'"><div><b>'+esc(row.ownerName)+'</b><small>'+row.runs+'캐릭터 · 평균 '+formatRate(row.averageRate)+'</small><small>'+esc(row.grade.label)+'</small></div><div class="party-boss-meso-amount"><strong>'+formatMeso(row.total)+'</strong><small>캐릭터당 '+formatMeso(row.averageMeso)+'</small></div></article>';
+        html+='<article class="party-boss-meso-card owner-themed" data-theme="'+esc(row.theme)+'"><div><b>'+esc(row.ownerName)+'</b><small>'+row.runs+'캐릭터 · 평균 '+formatRate(row.averageRate)+'</small><small>'+esc(row.grade.label)+'</small></div><div class="party-boss-meso-amount"><strong>'+formatMeso(row.total)+'</strong><small>'+ (Math.abs(row.adjustment)<1?'차액 없음':(row.adjustment>0?'받을 ':'줄 ')+formatMeso(Math.abs(row.adjustment)))+'</small><small>캐릭터당 '+formatMeso(row.averageMeso)+'</small></div></article>';
       });
       html+='</div></section>';
     }
