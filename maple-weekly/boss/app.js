@@ -3531,10 +3531,23 @@ document.getElementById("nexonForget").onclick=()=>{
   nexonStatus.textContent="이 기기에서 API 키를 해제했어요. 공용 외형과 기존 보스 기록은 유지됩니다.";
 };
 
+const nexonAutoAttempts=new Map();
+function refreshRememberedNexon(){
+  const o=owner();
+  if(!o||document.hidden||PAGE_VIEW!=="board"||!CHECKLIST_LOADED||dirty||saving||
+     CHECKLIST_SAVING||checklistHasDrafts()||nexonBusy||nexonAuthBusy||nexonDialog.open)return;
+  if(!nexonLocalGet(nexonStorage(o.id))||!(ADMIN_UNLOCKED||getPin(o.id)||nexonPins.get(o.id)))return;
+  const previous=Math.max(nexonAutoAttempts.get(o.id)||0,Number(nexonLastReport(o.id)?.attemptAt)||0);
+  if(Date.now()-previous<15*60*1000)return;
+  nexonAutoAttempts.set(o.id,Date.now());
+  syncNexon("");
+}
+document.addEventListener("visibilitychange",refreshRememberedNexon);
+setInterval(refreshRememberedNexon,30000);
 LAST_KST_MONTH=currentKstMonthStart();
 loadRemote(true).then(function(){
   updatePageView();
   if(PAGE_VIEW==="checklist")return loadChecklist(true);
   if(PAGE_VIEW==="board")return loadChecklist(false);
-}).then(startPolling);
+}).then(()=>{startPolling();refreshRememberedNexon()});
 })();
