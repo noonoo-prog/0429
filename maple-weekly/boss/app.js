@@ -3021,21 +3021,32 @@ const nexonSessions=new Map(),nexonPins=new Map(),nexonReports=new Map();
 let nexonBusy=false,nexonAuthBusy=false,nexonBusyOwner="",nexonProgress="";
 const nexonNames={"가디언엔젤슬라임":"가엔슬","친위대장듄켈":"듄켈","선택받은세렌":"세렌","감시자칼로스":"칼로스","최초의대적자":"대적자","흉성의피날레":"흉성","찬란한흉성":"흉성","진힐라":"진힐라","검은마법사":"검은 마법사"};
 const nexonDifficulties={easy:"이지",normal:"노말",hard:"하드",chaos:"카오스",extreme:"익스트림"};
-function nexonStorage(id){return (ADMIN_UNLOCKED?"boss-board-nexon-admin-v1-":"boss-board-nexon-v1-")+id}
+function hasStoredNexon(id){
+  return !!(nexonLocalGet(nexonStorage(id,false))||nexonLocalGet(nexonStorage(id,true)));
+}
+function nexonStorage(id,admin=ADMIN_UNLOCKED){return (admin?"boss-board-nexon-admin-v1-":"boss-board-nexon-v1-")+id}
 async function nexonCipher(pin,salt){
   const source=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveKey"]);
   return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},source,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
 }
-async function rememberNexon(id,pin,key){
+async function rememberNexon(id,pin,key,admin=ADMIN_UNLOCKED){
   const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
   const data=await crypto.subtle.encrypt({name:"AES-GCM",iv},await nexonCipher(pin,salt),new TextEncoder().encode(key));
-  localStorage.setItem(nexonStorage(id),JSON.stringify([Array.from(salt),Array.from(iv),Array.from(new Uint8Array(data))]));
+  localStorage.setItem(nexonStorage(id,admin),JSON.stringify([Array.from(salt),Array.from(iv),Array.from(new Uint8Array(data))]));
 }
-async function readNexon(id,pin){
+async function readNexon(id,pin,automatic=false){
+  const admin=ADMIN_UNLOCKED;
+  const current=nexonStorage(id,admin);
+  const slot=nexonLocalGet(current)?current:nexonStorage(id,!admin);
+  if(slot!==current){
+    if(automatic)throw Error("저장 당시 인증이 필요해요.");
+    pin=prompt(admin?"이 키를 저장할 때 쓴 주인 비밀번호를 입력해 주세요.":"이 키를 저장할 때 쓴 관리자 번호를 입력해 주세요.");
+    if(!pin)throw Error("저장된 키 잠금 해제 취소");
+  }
   try{
-    const [salt,iv,data]=JSON.parse(localStorage.getItem(nexonStorage(id))).map(a=>new Uint8Array(a));
+    const [salt,iv,data]=JSON.parse(localStorage.getItem(slot)).map(a=>new Uint8Array(a));
     return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv},await nexonCipher(pin,salt),data));
-  }catch{throw new Error("개인 API 키를 입력해 주세요.")}
+  }catch{throw new Error("저장할 때 사용한 번호로 다시 인증해 주세요.")}
 }
 async function nexonGet(path,key){
   const r=await fetch("https://open.api.nexon.com/maplestory/v1/"+path,{headers:{"x-nxopen-api-key":key},credentials:"omit",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(20000)});
@@ -3124,7 +3135,7 @@ async function nexonRefreshProfiles(id,matched,key,progress){
 }
 function nexonLocalGet(k){try{return localStorage.getItem(k)}catch{return null}}
 function nexonLocalRemove(k){try{localStorage.removeItem(k)}catch{}}
-function nexonHasKey(id){return !!(nexonSessions.has(id)||nexonLocalGet(nexonStorage(id)))}
+function nexonHasKey(id){return !!(nexonSessions.has(id)||hasStoredNexon(id))}
 function nexonReportKey(id){return "boss-board-nexon-result-v1-"+id}
 function nexonLastReport(id){
   if(nexonReports.has(id))return nexonReports.get(id);
@@ -3143,7 +3154,7 @@ function nexonRefreshUI(){
   const o=owner(),bar=document.getElementById("nexonBar");
   if(!o){if(bar)bar.hidden=true;return}
   const id=o.id,has=nexonHasKey(id),r=nexonLastReport(id),working=nexonBusy&&nexonBusyOwner===id;
-  const stored=!!nexonLocalGet(nexonStorage(id));
+  const stored=hasStoredNexon(id);
   const shared=[...(nexonSharedProfiles.get(id)||new Map()).values()],sharedTime=shared.map(p=>p.updatedAt).sort().pop();
   if(bar){bar.hidden=PAGE_VIEW!=="board"&&PAGE_VIEW!=="checklist";bar.dataset.state=working?"busy":r?.state==="error"?"error":has?"connected":"disconnected"}
   nexonText("nexonBarState",has?(stored?"넥슨 키 저장됨":"넥슨 임시 연결"):"넥슨 미연결");
@@ -3157,7 +3168,8 @@ function nexonRefreshUI(){
   const scheduler=document.getElementById("nexonScheduler");if(scheduler)scheduler.disabled=nexonBusy||nexonAuthBusy||!has;
   const schedulerApply=document.getElementById("nexonSchedulerApply");if(schedulerApply&&nexonBusy)schedulerApply.disabled=true;
   if(nexonDialog.open){
-    nexonStatus.textContent=message;
+    const savedOwners=APP.owners.filter(entry=>hasStoredNexon(entry.id)).map(entry=>entry.name);
+    nexonStatus.textContent=message+(savedOwners.length?" · 기기 저장 "+savedOwners.length+"명 ("+savedOwners.join(", ")+")":"");
     nexonText("nexonLastSuccess",r?.lastSuccess?"마지막 성공 · "+nexonTime(r.lastSuccess):"아직 성공한 갱신 없음");
     nexonText("nexonResultCharacters",r?r.scanned+" / "+r.total:"—");
     nexonText("nexonResultSaved",r?String(r.saved.length):"—");
@@ -3199,7 +3211,7 @@ function openNexonSettings(){
   document.getElementById("nexonTitle").textContent=o.name+" · 넥슨 보스 기록";
   nexonInput.value="";
   const settings=document.getElementById("nexonKeySettings");if(settings)settings.open=!has;
-  const remember=document.getElementById("nexonRemember");if(remember)remember.checked=!!nexonLocalGet(nexonStorage(o.id))||!has;
+  const remember=document.getElementById("nexonRemember");if(remember)remember.checked=true;
   if(!nexonDialog.open)nexonDialog.showModal();
   nexonRefreshUI();
 }
@@ -3227,7 +3239,7 @@ function nexonClearDateLookup(ocid,key,today){
 function storedNexonRun(id,name,boss){
   return MONTHLY.has(boss)?monthlyBossRunItem(id,currentKstMonthStart(),name,boss):bossRunItem(id,currentBossWeekStart(),name,boss);
 }
-async function syncNexon(inputKey,rememberKey=true){
+async function syncNexon(inputKey,rememberKey=true,automatic=false){
   const o=owner();if(!o||nexonBusy||nexonAuthBusy)return;
   if(!inputKey&&!nexonHasKey(o.id)){openNexonSettings();return}
   const pin=await nexonAuthorize(o);
@@ -3250,7 +3262,7 @@ async function syncNexon(inputKey,rememberKey=true){
     if(verified?.ok===false)throw new Error("비밀번호를 확인해 주세요.");
     ensureActive();
     stage="key";
-    const key=inputKey||nexonSessions.get(id)||await readNexon(id,pin);
+    const key=inputKey||nexonSessions.get(id)||await readNexon(id,pin,automatic);
     stage="query";
     const list=await nexonGet("character/list",key);
     const chars=(list.account_list||[]).flatMap(a=>a.character_list||[]);
@@ -3265,7 +3277,7 @@ async function syncNexon(inputKey,rememberKey=true){
     ensureActive();
     if(inputKey){
       if(rememberKey){
-        try{await rememberNexon(id,pin,key);nexonSessions.delete(id)}
+        try{await rememberNexon(id,pin,key,admin);nexonSessions.delete(id)}
         catch{nexonSessions.set(id,key);keyNotice=" · 키는 이번 접속에만 보관"}
       }else{
         nexonLocalRemove(nexonStorage(id));nexonLocalRemove(nexonReportKey(id));nexonSessions.set(id,key);
@@ -3563,7 +3575,8 @@ document.getElementById("nexonSync").onclick=()=>{
 document.getElementById("nexonForget").onclick=()=>{
   if(nexonBusy||nexonAuthBusy)return;
   clearSchedulerPreview();const o=owner();if(!o)return;
-  nexonLocalRemove(nexonStorage(o.id));nexonLocalRemove(nexonReportKey(o.id));nexonLocalRemove(nexonProfileKey(o.id));nexonProfileCache.delete(o.id);
+  if(!confirm(o.name+"의 기기 저장 키를 주인·관리자 모드에서 모두 해제할까요?"))return;
+  nexonLocalRemove(nexonStorage(o.id,true));nexonLocalRemove(nexonStorage(o.id,false));nexonLocalRemove(nexonReportKey(o.id));nexonLocalRemove(nexonProfileKey(o.id));nexonProfileCache.delete(o.id);
   nexonSessions.delete(o.id);nexonPins.delete(o.id);nexonReports.delete(o.id);
   const settings=document.getElementById("nexonKeySettings");if(settings)settings.open=true;
   nexonInput.value="";nexonRefreshUI();if(PAGE_VIEW==="board")renderMobile();
@@ -3579,7 +3592,7 @@ function refreshRememberedNexon(){
   const previous=Math.max(nexonAutoAttempts.get(o.id)||0,Number(nexonLastReport(o.id)?.attemptAt)||0);
   if(Date.now()-previous<15*60*1000)return;
   nexonAutoAttempts.set(o.id,Date.now());
-  syncNexon("");
+  syncNexon("",true,true);
 }
 document.addEventListener("visibilitychange",refreshRememberedNexon);
 setInterval(refreshRememberedNexon,30000);
