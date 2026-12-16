@@ -3165,7 +3165,7 @@ function nexonRefreshUI(){
   const shared=[...(nexonSharedProfiles.get(id)||new Map()).values()],sharedTime=shared.map(p=>p.updatedAt).sort().pop();
   if(bar){bar.hidden=PAGE_VIEW!=="board"&&PAGE_VIEW!=="checklist";bar.dataset.state=working?"busy":r?.state==="error"?"error":has?"connected":"disconnected"}
   nexonText("nexonBarState",has?(stored?"넥슨 키 저장됨":"넥슨 임시 연결"):"넥슨 미연결");
-  let message=working?nexonProgress:r?(r.state==="success"&&!r.historyFailed?"최근 "+nexonTime(r.lastSuccess)+" · "+r.saved.length+"개 신규 저장"+(r.profileSaved!=null?" · 외형 "+r.profileSaved+"명 공유"+(r.profileSaveFailed?" · 외형 저장 미확인":""):r.profileCount!=null?" · 외형 "+r.profileCount+"명":""):r.message+(r.lastSuccess?" · 최근 성공 "+nexonTime(r.lastSuccess):"")):has?"갱신 버튼을 눌러 조회":shared.length?"공유 외형 "+shared.length+"명 · "+nexonTime(sharedTime):"개인 API 키로 연결";
+  let message=working?nexonProgress:r?(r.state==="success"&&!r.historyFailed?"최근 "+nexonTime(r.lastSuccess)+" · "+r.saved.length+"개 신규 저장"+(r.wedCount!=null?" · 지난 수요일 "+r.wedCount+"건 추가":"")+(r.profileSaved!=null?" · 외형 "+r.profileSaved+"명 공유"+(r.profileSaveFailed?" · 외형 저장 미확인":""):r.profileCount!=null?" · 외형 "+r.profileCount+"명":""):r.message+(r.lastSuccess?" · 최근 성공 "+nexonTime(r.lastSuccess):"")):has?"갱신 버튼을 눌러 조회":shared.length?"공유 외형 "+shared.length+"명 · "+nexonTime(sharedTime):"개인 API 키로 연결";
   nexonText("nexonBarResult",message);
   const quick=document.getElementById("nexonQuick");
   if(quick){quick.textContent=working?"갱신 중…":has?"↻ 갱신":"연결";quick.disabled=nexonBusy||nexonAuthBusy}
@@ -3259,7 +3259,7 @@ function nexonClearDateLookup(ocid,key,today,history=schedulerHistory(ocid,key))
     for(let offset=1;day>start;offset++){
       if(offset>14)return "";
       const previous=new Date(Date.parse(day+"T00:00:00Z")-86400000).toISOString().slice(0,10);
-      const row=(await history(previous)).find(r=>r.cycle===cycle&&schedulerBossName(r.content_name)===boss&&(nexonDifficulties[r.difficulty]||r.difficulty)===difficulty);
+      const row=(await history(previous)).find(r=>r.cycle===cycle&&schedulerBossName(r.content_name)===boss&&(nexonDifficulties[String(r.difficulty).toLowerCase()]||r.difficulty)===difficulty);
       if(!row)return "";
       if(String(row.complete_flag)==="false")return day;
       if(String(row.complete_flag)!=="true")return "";
@@ -3271,25 +3271,28 @@ function nexonClearDateLookup(ocid,key,today,history=schedulerHistory(ocid,key))
 function storedNexonRun(id,name,boss){
   return MONTHLY.has(boss)?monthlyBossRunItem(id,currentKstMonthStart(),name,boss):bossRunItem(id,currentBossWeekStart(),name,boss);
 }
-async function collectYesterdayRuns(o,pi,name,history,today,batches,report){
+async function collectYesterdayRuns(o,pi,name,history,today,batches,report,weeklyOnly=false){
   const yesterday=dateKeyUTC(addDaysUTC(parseDateUTC(today),-1));
   const before=dateKeyUTC(addDaysUTC(parseDateUTC(today),-2));
   const week=weekStartForDate(yesterday),month=monthStartForDate(yesterday);
   let earlier;
-  for(const row of await history(yesterday)){
+  const rows=await history(yesterday);
+  if(!rows.length)throw Error(yesterday+" 스케줄러 데이터 대기 중");
+  for(const row of rows){
+    if(weeklyOnly&&row.cycle!=="bossWeekly")continue;
     if(String(row.complete_flag)!=="true"||!Object.hasOwn(batches,row.cycle))continue;
     const monthly=row.cycle==="bossMonthly",boss=schedulerBossName(row.content_name);
-    const difficulty=nexonDifficulties[row.difficulty]||row.difficulty;
+    const difficulty=nexonDifficulties[String(row.difficulty).toLowerCase()]||row.difficulty;
     const cell=o.board.cells[boss]?.[pi];
     if(!planned(cell)||cell.difficulty!==difficulty||MONTHLY.has(boss)!==monthly)continue;
     const reset=monthly?month!==monthStartForDate(today):week!==weekStartForDate(today);
     const group=reset?report.previous[row.cycle]:batches[row.cycle];
     if(group.some(x=>x.characterName===name&&x.bossName===boss))continue;
     const old=monthly?monthlyBossRunItem(o.id,month,name,boss):bossRunItem(o.id,week,name,boss);
-    if(old.completed&&old.runDate===yesterday)continue;
+    if(old.completed&&(reset||old.runDate===yesterday))continue;
     if(yesterday!==(monthly?month:week)){
       earlier??=await history(before);
-      const prior=earlier.find(x=>x.cycle===row.cycle&&schedulerBossName(x.content_name)===boss&&(nexonDifficulties[x.difficulty]||x.difficulty)===difficulty);
+      const prior=earlier.find(x=>x.cycle===row.cycle&&schedulerBossName(x.content_name)===boss&&(nexonDifficulties[String(x.difficulty).toLowerCase()]||x.difficulty)===difficulty);
       if(String(prior?.complete_flag)!=="false")continue;
     }
     group.push({characterName:name,bossName:boss,difficulty,runDate:yesterday,completed:true,
@@ -3353,19 +3356,40 @@ async function syncNexon(inputKey,rememberKey=true,automatic=false){
     ensureActive();stage="query";
     const batches={bossWeekly:[],bossMonthly:[]};
     report.previous={bossWeekly:[],bossMonthly:[]};
+    const wednesday=dateKeyUTC(addDaysUTC(parseDateUTC(week),-1));
+    const retryWednesday=today!==week&&(!automatic||prior?.checkedWednesday!==wednesday);
+    let wedOK=matched.length>0;
     for(const {pi,name,ocid} of matched){
       ensureActive();
       progress("캐릭터 "+(report.scanned+1)+"/"+matched.length+" 확인 중…");
-      const data=await nexonGet("scheduler/character-state?ocid="+encodeURIComponent(ocid),key);
-      ensureActive();
-      if(!Array.isArray(data.boss_contents))throw new Error("보스 정보를 확인할 수 없어요.");
       const history=schedulerHistory(ocid,key);
+      const collect=async (day,weeklyOnly)=>{
+        try{await collectYesterdayRuns(o,pi,name,history,day,batches,report,weeklyOnly)}
+        catch(e){
+          if(day===week)wedOK=false;
+          report.historyFailed=(report.historyFailed||0)+1;
+          report.historyReason??=name+" · "+e.message;
+        }
+      };
+      if(retryWednesday)await collect(week,true);
+      await collect(today,false);
+      report.scanned++;
+      let data;
+      try{
+        data=await nexonGet("scheduler/character-state?ocid="+encodeURIComponent(ocid),key);
+        if(!Array.isArray(data.boss_contents))throw Error();
+      }catch{
+        report.currentFailed=(report.currentFailed||0)+1;
+        continue;
+      }
+      ensureActive();
+
       const clearDate=nexonClearDateLookup(ocid,key,today,history);
       for(const row of data.boss_contents){
         if(String(row.complete_flag)!=="true"||!Object.hasOwn(batches,row.cycle))continue;
         const short=String(row.content_name).replace(/\s/g,""),boss=nexonNames[short]||short;
         const cell=o.board.cells[boss]?.[pi];
-        if(!planned(cell)||cell.difficulty!==(nexonDifficulties[row.difficulty]||row.difficulty))continue;
+        if(!planned(cell)||cell.difficulty!==(nexonDifficulties[String(row.difficulty).toLowerCase()]||row.difficulty))continue;
         if(MONTHLY.has(boss)!==(row.cycle==="bossMonthly"))continue;
         const runDate=await clearDate(boss,cell.difficulty,row.cycle).catch(()=>"");
         if(!runDate){report.unknownDates=(report.unknownDates||0)+1;continue;}
@@ -3374,12 +3398,24 @@ async function syncNexon(inputKey,rememberKey=true,automatic=false){
         if(batches[row.cycle].some(x=>x.characterName===name&&x.bossName===boss))continue;
         batches[row.cycle].push({runDate,characterName:name,bossName:boss,difficulty:cell.difficulty,completed:true,mesoEarned:Math.round(bossWeeklyIncome(boss,cell))});
       }
-      try{await collectYesterdayRuns(o,pi,name,history,today,batches,report)}
-      catch(e){report.historyFailed=(report.historyFailed||0)+1;report.historyReason??=name+" · "+e.message}
-      report.scanned++;
+
     }
     report.pending=Object.values(batches).reduce((n,items)=>n+items.length,0);
     stage="save";
+    const yesterday=dateKeyUTC(addDaysUTC(parseDateUTC(today),-1));
+    for(const [cycle,items] of Object.entries(report.previous)){
+      if(!items.length)continue;
+      ensureActive();
+      const date=cycle==="bossWeekly"?wednesday:yesterday;
+      const result=await callApi(cycle==="bossMonthly"?"save_monthly_boss_run_bulk":"save_boss_run_bulk",{
+        ownerId:id,...auth,weekStart:weekStartForDate(date),monthStart:monthStartForDate(date),runDate:date,items
+      });
+      if(!result?.ok||!items.every(x=>result.items?.some(v=>v.character_name===x.characterName&&v.boss_name===x.bossName&&v.completed&&v.run_date===date)))throw Error("전날 기록 저장 미확인");
+      report.saved.push(...items);
+    }
+    if(wedOK&&(retryWednesday||today===week||prior?.checkedWednesday===wednesday))report.checkedWednesday=wednesday;
+    const wedCount=report.previous.bossWeekly.length;
+    if(retryWednesday||today===week)report.wedCount=wedCount;
     for(const [cycle,items] of Object.entries(batches)){
       if(!items.length)continue;
       ensureActive();
@@ -3389,19 +3425,9 @@ async function syncNexon(inputKey,rememberKey=true,automatic=false){
       report.saved.push(...items.map(({characterName,bossName,difficulty})=>({characterName,bossName,difficulty})));
       report.pending-=items.length;
     }
-    const yesterday=dateKeyUTC(addDaysUTC(parseDateUTC(today),-1));
-    for(const [cycle,items] of Object.entries(report.previous)){
-      if(!items.length)continue;
-      ensureActive();
-      const result=await callApi(cycle==="bossMonthly"?"save_monthly_boss_run_bulk":"save_boss_run_bulk",{
-        ownerId:id,...auth,weekStart:weekStartForDate(yesterday),monthStart:monthStartForDate(yesterday),runDate:yesterday,items
-      });
-      if(!result?.ok)throw Error("전날 기록 저장 미확인");
-      report.saved.push(...items);
-    }
     delete report.previous;
-    report.state="success";report.lastSuccess=Date.now();
-    report.message="캐릭터 "+report.scanned+"명 조회 · 기록 "+report.saved.length+"개 저장 완료 · 외형 "+report.profileSaved+"명 공유 저장"+(report.profileFailed?" · 외형 조회 실패 "+report.profileFailed+"명":"")+(report.profileSaveFailed?" · 외형 저장 미확인 "+report.profileSaveFailed+"명"+(report.profileSaveError?" ("+report.profileSaveError+")":""):"")+(report.historyFailed?" · 전날 조회 실패 "+report.historyFailed+"명 ("+report.historyReason+")":"")+(report.unknownDates?" · 날짜 미확인 "+report.unknownDates+"건":"")+keyNotice;
+    report.state=report.historyFailed||report.currentFailed?"error":"success";if(report.state==="success")report.lastSuccess=Date.now();
+    report.message="캐릭터 "+report.scanned+"명 조회 · 기록 "+report.saved.length+"개 저장 완료 · 외형 "+report.profileSaved+"명 공유 저장"+(report.profileFailed?" · 외형 조회 실패 "+report.profileFailed+"명":"")+(report.profileSaveFailed?" · 외형 저장 미확인 "+report.profileSaveFailed+"명"+(report.profileSaveError?" ("+report.profileSaveError+")":""):"")+(wedCount?" · 지난 수요일 "+wedCount+"건 반영":"")+(report.currentFailed?" · 오늘 조회 실패 "+report.currentFailed+"명":"")+(report.historyFailed?" · 과거 기록 조회 실패 "+report.historyFailed+"명 ("+report.historyReason+")":"")+(report.unknownDates?" · 날짜 미확인 "+report.unknownDates+"건":"")+keyNotice;
   }catch(e){
     report.state="error";
     if(stage==="auth")nexonPins.delete(id);
