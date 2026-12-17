@@ -26,11 +26,7 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <details id="artPanel"><summary>게임 캐릭터 · 투명 PNG</summary>
 <p>이미지를 직접 넣으면 이 브라우저에서 해당 캐릭터에 우선 적용돼요. 원본에 투명 배경이 있는 PNG를 사용해 주세요.</p>
 <label for="file0">불독드레스업</label><input type="file" id="file0" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png0" disabled>투명 PNG 저장</button><button style="width:auto" id="reset0" hidden>기본으로</button></div><small id="info0"></small><label for="file1">츠탁</label><input type="file" id="file1" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png1" disabled>투명 PNG 저장</button><button style="width:auto" id="reset1" hidden>기본으로</button></div><small id="info1"></small></details>
-<details open><summary>선택일 보유량 입력</summary>
-<div class="usage"><small>캐릭터</small><small>솔 에르다</small><small>솔 에르다 조각</small>
-<strong style="color:#955405">오똑</strong><div><input aria-label="오똑 솔 에르다" id="mat0" inputmode="numeric" maxlength="6" placeholder="—"><small id="delta0"></small></div><div><input aria-label="오똑 솔 에르다 조각" id="mat1" inputmode="numeric" maxlength="6" placeholder="—"><small id="delta1"></small></div>
-<strong style="color:#bb3066">츠죠</strong><div><input aria-label="츠죠 솔 에르다" id="mat2" inputmode="numeric" maxlength="6" placeholder="—"><small id="delta2"></small></div><div><input aria-label="츠죠 솔 에르다 조각" id="mat3" inputmode="numeric" maxlength="6" placeholder="—"><small id="delta3"></small></div></div>
-<small>현재 보유량을 입력하면 날짜별로 저장하고 전날 대비 증감을 계산해요. 비교할 기록이 없으면 —로 표시해요.</small><small id="oldUsage" style="display:block"></small></details>
+<details open><summary>HEXA 코어 사용량 추정 · 선택일 / 누적</summary><p id="coreSummary" style="white-space:pre-line"></p><small>선택일 갱신 시 코어 레벨로 자동 계산해요. 누적은 현재 코어의 표준 비용, 선택일은 전날과의 차이예요. 첫날은 0부터 계산하며 비교가 어려우면 —로 표시해요. HEXA 스탯, 이벤트 지원, 초기화·환급은 반영하지 않아요.</small></details>
 <button id="save" disabled>PNG 저장 · 1080 × 1920</button>
 <p>기록은 이 브라우저에 저장돼요. 날짜를 바꾸면 저장된 기록만 열어요. 오늘 수치는 조회 시점 기준이에요.</p>
 <footer>Data based on NEXON Open API</footer></aside>
@@ -105,7 +101,8 @@ async function snapshot(d,keys,ids,current){
  const ability=await read("ability").catch(()=>null);
  const power=s.final_stat?.find(x=>x.stat_name==='전투력')?.stat_value;
  if(!b.character_level||power==null||!Number.isFinite(Number(power))||!Array.isArray(a.symbol)||!Array.isArray(e.item_equipment))throw Error('조회 데이터가 불완전해요.');
- people.push({level:b.character_level,exp:b.character_exp,rate:Number(b.character_exp_rate),pic:b.character_image,power:Number(power),symbols:a.symbol.map(i=>({name:i.symbol_name,lv:i.symbol_level,icon:i.symbol_icon})),sets:presets(e,ability),abilityFailed:!ability})
+ const cores=b.character_level<260?[]:await read('hexamatrix').then(x=>x.character_hexa_core_equipment??null).catch(()=>null);
+ people.push({cores,job:b.character_class,level:b.character_level,exp:b.character_exp,rate:Number(b.character_exp_rate),pic:b.character_image,power:Number(power),symbols:a.symbol.map(i=>({name:i.symbol_name,lv:i.symbol_level,icon:i.symbol_icon})),sets:presets(e,ability),abilityFailed:!ability})
  }catch(err){throw Error(n+' · '+err.message)}
  }
  await saveSnapshot(d,people,d===current)
@@ -311,24 +308,34 @@ function changes(a,b){
  for(const o of b.gear)if(!a.gear.some(i=>i.slot===o.slot))out.push([o,'장착 해제']);
  return out
 }
-function balance(d,i){return localStorage.getItem('challenge-balance-'+d+'-'+i)??''}
-function changeFromYesterday(value,before){
- if(value===''||before==='')return '';
- const n=Number(value)-Number(before);
- return (n>0?'+':'')+n.toLocaleString('ko-KR')
+// Standard core costs by destination level, https://mapletiptip.com/calculator/hexa
+const costs={"skill":{"erda":[5,1,1,1,2,2,2,3,3,10,3,3,4,4,4,4,4,4,5,15,5,5,5,5,5,6,6,6,7,20],"fragments":[100,30,35,40,45,50,55,60,65,200,80,90,100,110,120,130,140,150,160,350,170,180,190,200,210,220,230,240,250,500]},"third":{"erda":[7,1,1,1,1,2,2,2,2,8,2,2,3,3,3,3,3,3,3,12,4,4,4,4,4,4,5,5,5,14],"fragments":[140,21,26,30,34,38,43,47,51,142,62,69,77,83,91,98,105,112,120,252,128,136,145,152,161,168,177,184,193,357]},"mastery":{"erda":[3,1,1,1,1,1,1,2,2,5,2,2,2,2,2,2,2,2,3,8,3,3,3,3,3,3,3,3,4,10],"fragments":[50,15,18,20,23,25,28,30,33,100,40,45,50,55,60,65,70,75,80,175,85,90,95,100,105,110,115,120,125,250]},"enhance":{"erda":[4,1,1,1,2,2,2,3,3,8,3,3,3,3,3,3,3,3,4,12,4,4,4,4,4,5,5,5,6,15],"fragments":[75,23,27,30,34,38,42,45,49,150,60,68,75,83,90,98,105,113,120,263,128,135,143,150,158,165,173,180,188,375]},"common":{"erda":[7,2,2,2,3,3,3,5,5,14,5,5,6,6,6,6,6,6,7,17,7,7,7,7,7,9,9,9,10,20],"fragments":[125,38,44,50,57,63,69,75,82,300,110,124,138,152,165,179,193,207,220,525,234,248,262,275,289,303,317,330,344,750]},"job_common":{"erda":[4,1,1,1,2,2,2,3,3,9,3,3,3,3,4,4,4,4,4,14,4,5,5,5,5,5,5,5,6,18],"fragments":[90,25,30,35,40,45,50,55,60,180,73,81,90,98,107,115,124,132,141,315,151,160,170,179,189,198,208,217,227,450]}};
+function coreTotal(p){
+ if(!Array.isArray(p?.cores))return null;
+ const sum=[0,0];
+ for(const core of p.cores){
+ const t=String(core.hexa_core_type||'').replace(/\s/g,''),name=String(core.hexa_core_name||'').replace(/\s/g,''),lv=Number(core.hexa_core_level);
+ if(!Number.isInteger(lv)||lv<0||lv>30)return null;
+ if(!lv)continue;
+ const k=/마스터리/.test(t)?'mastery':/강화/.test(t)?'enhance':/야누스|헤카테/.test(name)?'common':/공용|공통/.test(t)?'job_common':/버스터스테이션|인페르날웨이브|팝핑하트/.test(name)||/일반|3rd/i.test(t)?'third':/스킬|오리진|어센트/.test(t)?'skill':null;
+ if(!k)return null;
+ for(let l=0;l<lv;l++){
+ if(!l&&/인페르날베놈|그랜드피날레|그라운드제로/.test(name))continue;
+ sum[0]+=costs[k].erda[l];sum[1]+=costs[k].fragments[l]
+ }
+ }
+ return sum
+}
+function coreUsage(a,b){
+ const total=coreTotal(a),priorTotal=day.value===start?[0,0]:coreTotal(b);
+ const valid=total&&priorTotal&&total.every((x,i)=>x>=priorTotal[i])&&(!a.job||!b?.job||a.job===b.job);
+ return [0,1].map(j=>[valid?(total[j]-priorTotal[j]).toLocaleString('ko-KR'):'—',total?total[j].toLocaleString('ko-KR'):'—'])
 }
 function usageText(){
- const d=day.value,previous=shift(d,-1);
- const old=[];
- for(let j=0;j<4;j++){
- const v=localStorage.getItem('challenge-mat-'+d+'-'+j);
- if(v)old.push((j<2?'오똑':'츠죠')+' '+(j%2?'조각':'솔 에르다')+' '+v+'개')
- }
- $('oldUsage').textContent=old.length?'기존 사용량 · '+old.join(' / '):'';
- for(let j=0;j<4;j++){
- const n=changeFromYesterday($('mat'+j).value,balance(previous,j));
- $('delta'+j).textContent=n===''?'—':n;
- }
+ $('coreSummary').textContent=['오똑','츠죠'].map((n,i)=>{
+ const p=active?.people[i],u=coreUsage(p,prior?.people[i]);
+ return n+' · '+(!p?'선택일 갱신 필요':!coreTotal(p)?'HEXA 조회 필요 · 선택일 갱신':'솔 에르다 '+u[0].join(' / ')+'　조각 '+u[1].join(' / '))
+ }).join('\n')
 }
 function card(i,y,a,b){
  const color=i?'#bb3066':'#955405',bright=i?'#fa72a2':'#f5b939',pale=i?'#ffedf4':'#fff4d8',line=i?'#f1d7e2':'#ebdfc6';
@@ -344,13 +351,14 @@ function card(i,y,a,b){
  const x=col[j],w=width[j];
  if(j)box(x-24,y+236,2,119,'#eceef3',1);
  if(j===1){
- ['솔 에르다','솔 에르다 조각'].forEach((name,row)=>{
- const value=$('mat'+(2*i+row)).value,h=y+266+row*60;
- const change=changeFromYesterday(value,balance(shift(day.value,-1),2*i+row));
- if(solIcons.naturalWidth)c.drawImage(solIcons,row?128:20,18,76,76,x,h-23,46,46);
- else txt(name,x,h,23,'#55596c',145,'left',650);
- txt(value===''?'—':Number(value).toLocaleString('ko-KR')+'개',x+238,h,31,'#252737',solIcons.naturalWidth?180:88,'right',780);
- txt(change||'—',x+w,h,26,change.startsWith('-')?'#bf3549':change===''||change==='0'?'#878992':color,106,'right',740);
+ txt('코어 기준 추정 · 사용 / 누적',x+w/2,y+244,23,'#666b7a',w,'center',600);
+ coreUsage(a,b).forEach(([used,total],row)=>{
+ const h=y+290+row*50;
+ if(solIcons.naturalWidth)c.drawImage(solIcons,row?128:20,18,76,76,x,h-22,44,44);
+ else txt(row?'조각':'솔',x,h,22,color,44);
+ txt(used,x+171,h,32,'#252737',121,'right',780);
+ txt('/',x+193,h,28,'#9698a5',18,'center');
+ txt(total,x+215,h,30,'#666b7a',132,'left',600);
  });
  return
  }
@@ -392,7 +400,7 @@ async function show(d,note=''){
  if(v!==version)return;
  active=a;prior=b;sprites=manual.map(im=>({im}));artStatus();retryPic.hidden=true;
  list.replaceChildren(new Option('저장 기록 · '+dates.length+'일',''),...dates.reverse().map(t=>new Option(t,t)));
- for(let i=0;i<4;i++)$('mat'+i).value=balance(d,i);
+
  usageText();
  draw();
  msg.textContent=note+(a?'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b?.live?' · 전날 임시 기록과 비교':''):'저장된 기록이 없어요.');
@@ -414,10 +422,6 @@ day.onfocus=()=>day.max=today();
 day.onchange=()=>show(day.value);
 $('prev').onclick=()=>show(shift(day.value,-1));$('next').onclick=()=>show(shift(day.value,1));
 list.onchange=()=>list.value&&show(list.value);
-for(let i=0;i<4;i++)$('mat'+i).oninput=e=>{
- const input=e.target;input.value=input.value.replace(/[^0-9]/g,'').slice(0,6);
- localStorage.setItem('challenge-balance-'+day.value+'-'+i,input.value);usageText();draw()
-};
 const remember=$('remember'),forget=$('forget'),localNote=$('local');
 const vault=new Promise((resolve,reject)=>{
  const r=indexedDB.open('0429-challengers-device',1);
@@ -473,7 +477,7 @@ refresh.onclick=async()=>{
  msg.textContent='두 캐릭터 조회 중…';await snapshot(d,keys,ids,current);
  if(remember.checked)try{await keep(keys)}catch{localNote.textContent='성장 기록은 저장했지만 API 키 저장에 실패했어요.'}
  const before=shift(d,-1),old=await data('get',before);
- if(d>start&&(!old||old.live||old.people.some(p=>!p.sets||p.abilityFailed))){
+ if(d>start&&(!old||old.live||old.people.some(p=>!p.sets||!Array.isArray(p.cores)||p.abilityFailed))){
  msg.textContent='전날 기록 확인 중…';
  try{await snapshot(before,keys,ids,current)}catch(err){note='전날 조회 실패 · '+err.message+' / '}
  }
