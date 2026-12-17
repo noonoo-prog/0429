@@ -26,11 +26,11 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <details id="artPanel"><summary>게임 캐릭터 · 투명 PNG</summary>
 <p>이미지를 직접 넣으면 이 브라우저에서 해당 캐릭터에 우선 적용돼요. 원본에 투명 배경이 있는 PNG를 사용해 주세요.</p>
 <label for="file0">불독드레스업</label><input type="file" id="file0" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png0" disabled>투명 PNG 저장</button><button style="width:auto" id="reset0" hidden>기본으로</button></div><small id="info0"></small><label for="file1">츠탁</label><input type="file" id="file1" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png1" disabled>투명 PNG 저장</button><button style="width:auto" id="reset1" hidden>기본으로</button></div><small id="info1"></small></details>
-<details open><summary>선택일 사용량 입력</summary>
+<details open><summary>선택일 보유량 입력</summary>
 <div class="usage"><small>캐릭터</small><small>솔 에르다</small><small>솔 에르다 조각</small>
-<strong style="color:#955405">오똑</strong><input aria-label="오똑 솔 에르다" id="mat0" inputmode="numeric" maxlength="6" placeholder="—"><input aria-label="오똑 솔 에르다 조각" id="mat1" inputmode="numeric" maxlength="6" placeholder="—">
-<strong style="color:#bb3066">츠죠</strong><input aria-label="츠죠 솔 에르다" id="mat2" inputmode="numeric" maxlength="6" placeholder="—"><input aria-label="츠죠 솔 에르다 조각" id="mat3" inputmode="numeric" maxlength="6" placeholder="—"></div>
-<small>직접 입력한 수량은 날짜별로 이 브라우저에 저장돼요.</small></details>
+<strong style="color:#955405">오똑</strong><div><input aria-label="오똑 솔 에르다" id="mat0" inputmode="numeric" maxlength="6" placeholder="—"><small id="delta0"></small></div><div><input aria-label="오똑 솔 에르다 조각" id="mat1" inputmode="numeric" maxlength="6" placeholder="—"><small id="delta1"></small></div>
+<strong style="color:#bb3066">츠죠</strong><div><input aria-label="츠죠 솔 에르다" id="mat2" inputmode="numeric" maxlength="6" placeholder="—"><small id="delta2"></small></div><div><input aria-label="츠죠 솔 에르다 조각" id="mat3" inputmode="numeric" maxlength="6" placeholder="—"><small id="delta3"></small></div></div>
+<small>현재 보유량을 입력하면 날짜별로 저장하고 전날 대비 증감을 계산해요. 비교할 기록이 없으면 —로 표시해요.</small><small id="oldUsage" style="display:block"></small></details>
 <button id="save" disabled>PNG 저장 · 1080 × 1920</button>
 <p>기록은 이 브라우저에 저장돼요. 날짜를 바꾸면 저장된 기록만 열어요. 오늘 수치는 조회 시점 기준이에요.</p>
 <footer>Data based on NEXON Open API</footer></aside>
@@ -311,6 +311,25 @@ function changes(a,b){
  for(const o of b.gear)if(!a.gear.some(i=>i.slot===o.slot))out.push([o,'장착 해제']);
  return out
 }
+function balance(d,i){return localStorage.getItem('challenge-balance-'+d+'-'+i)??''}
+function changeFromYesterday(value,before){
+ if(value===''||before==='')return '';
+ const n=Number(value)-Number(before);
+ return (n>0?'+':'')+n.toLocaleString('ko-KR')
+}
+function usageText(){
+ const d=day.value,previous=shift(d,-1);
+ const old=[];
+ for(let j=0;j<4;j++){
+ const v=localStorage.getItem('challenge-mat-'+d+'-'+j);
+ if(v)old.push((j<2?'오똑':'츠죠')+' '+(j%2?'조각':'솔 에르다')+' '+v+'개')
+ }
+ $('oldUsage').textContent=old.length?'기존 사용량 · '+old.join(' / '):'';
+ for(let j=0;j<4;j++){
+ const n=changeFromYesterday($('mat'+j).value,balance(previous,j));
+ $('delta'+j).textContent=n===''?'—':n;
+ }
+}
 function card(i,y,a,b){
  const color=i?'#bb3066':'#955405',bright=i?'#fa72a2':'#f5b939',pale=i?'#ffedf4':'#fff4d8',line=i?'#f1d7e2':'#ebdfc6';
  box(30,y,1020,847,'white',34,line);box(48,y+18,984,185,pale,24);
@@ -327,8 +346,10 @@ function card(i,y,a,b){
  if(j===1){
  ['솔 에르다','솔 에르다 조각'].forEach((name,row)=>{
  const value=$('mat'+(2*i+row)).value,h=y+266+row*60;
- txt(name,x,h,29,'#55596c',174,'left',650);
- txt(value===''?'—':Number(value).toLocaleString('ko-KR')+'개',x+w,h,35,color,170,'right',780);
+ const change=changeFromYesterday(value,balance(shift(day.value,-1),2*i+row));
+ txt(name,x,h,26,'#55596c',149,'left',650);
+ txt(value===''?'—':Number(value).toLocaleString('ko-KR')+'개',x+254,h,30,'#252737',104,'right',780);
+ txt(change||'—',x+w,h,26,change.startsWith('-')?'#bf3549':change===''||change==='0'?'#878992':color,90,'right',740);
  });
  return
  }
@@ -367,7 +388,8 @@ async function show(d,note=''){
  if(v!==version)return;
  active=a;prior=b;sprites=manual.map(im=>({im}));artStatus();retryPic.hidden=true;
  list.replaceChildren(new Option('저장 기록 · '+dates.length+'일',''),...dates.reverse().map(t=>new Option(t,t)));
- for(let i=0;i<4;i++)$('mat'+i).value=localStorage.getItem('challenge-mat-'+d+'-'+i)??'';
+ for(let i=0;i<4;i++)$('mat'+i).value=balance(d,i);
+ usageText();
  draw();
  msg.textContent=note+(a?'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b?.live?' · 전날 임시 기록과 비교':''):'저장된 기록이 없어요.');
  if(!a)return;
@@ -390,7 +412,7 @@ $('prev').onclick=()=>show(shift(day.value,-1));$('next').onclick=()=>show(shift
 list.onchange=()=>list.value&&show(list.value);
 for(let i=0;i<4;i++)$('mat'+i).oninput=e=>{
  const input=e.target;input.value=input.value.replace(/[^0-9]/g,'').slice(0,6);
- localStorage.setItem('challenge-mat-'+day.value+'-'+i,input.value);draw()
+ localStorage.setItem('challenge-balance-'+day.value+'-'+i,input.value);usageText();draw()
 };
 const remember=$('remember'),forget=$('forget'),localNote=$('local');
 const vault=new Promise((resolve,reject)=>{
