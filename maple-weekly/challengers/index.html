@@ -20,7 +20,7 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <input type="password" id="key1" autocomplete="off" placeholder="츠죠의 넥슨 Open API 키">
 <div class="device"><input type="checkbox" id="remember" checked><label for="remember">이 브라우저에 두 키 저장</label><button id="forget" hidden>저장 키 삭제</button></div>
 <small id="local" role="status">개인 컴퓨터에서만 사용해 주세요. 갱신 성공 후 저장돼요.</small>
-<button id="refresh" disabled>선택일 갱신</button><small>비교할 전날 기록이 없거나 임시 기록이면 함께 조회해요.</small>
+<button id="refresh" disabled>선택일 갱신</button><small>각자 날짜별 조회 기록 중 최고 전투력과 당시 장비를 비교해요. 전날 기록이 없거나 임시 기록이면 함께 조회해요.</small>
 <div role="status" id="msg"></div><button id="retryPic" hidden>캐릭터 이미지 다시 불러오기</button>
 <details open><summary>선택일 사용량 입력</summary>
 <div class="usage"><small>캐릭터</small><small>솔 에르다</small><small>솔 에르다 조각</small>
@@ -47,6 +47,20 @@ async function api(path,params,key){
  if(!r.ok)throw Error(r.status===429?'조회 한도를 넘었어요. 잠시 후 다시 시도해 주세요.':r.status===403||r.status===401?'API 키와 사용 권한을 확인해 주세요.':'넥슨 조회 실패 ('+r.status+') '+path);
  return r.json()
 }
+function peakFor(person,previous){
+ const peak=previous?.peak||previous;
+ const best=peak&&peak.power>person.power?peak:person;
+ return {...person,peak:{power:best.power,gear:best.gear}}
+}
+function atPeak(p){return p?.peak?{...p,...p.peak}:p}
+async function saveSnapshot(d,people,live){
+ const base=await db;
+ return new Promise((ok,no)=>{
+  const tx=base.transaction('days','readwrite'),days=tx.objectStore('days'),r=days.get(d);
+  r.onsuccess=()=>days.put({people:people.map((p,i)=>peakFor(p,r.result?.people?.[i])),live,time:Date.now()},d);
+  tx.oncomplete=()=>ok();tx.onabort=()=>no(Error('성장 기록을 저장하지 못했어요.'))
+ })
+}
 async function snapshot(d,keys,ids,current){
  let people=[];
  for(const [index,n] of names.entries()){
@@ -56,11 +70,11 @@ async function snapshot(d,keys,ids,current){
  const read=p=>api('character/'+p,{ocid,...(d===current?{}:{date:d})},key);
  const b=await read('basic'),s=await read('stat'),a=await read('symbol-equipment'),e=await read('item-equipment');
  const power=s.final_stat?.find(x=>x.stat_name==='전투력')?.stat_value;
- if(!b.character_level||power==null||!Array.isArray(a.symbol)||!Array.isArray(e.item_equipment))throw Error('조회 데이터가 불완전해요.');
+ if(!b.character_level||power==null||!Number.isFinite(Number(power))||!Array.isArray(a.symbol)||!Array.isArray(e.item_equipment))throw Error('조회 데이터가 불완전해요.');
  people.push({level:b.character_level,exp:b.character_exp,rate:Number(b.character_exp_rate),pic:b.character_image,power:Number(power),symbols:a.symbol.map(i=>({name:i.symbol_name,lv:i.symbol_level,icon:i.symbol_icon})),gear:e.item_equipment.map(i=>({slot:i.item_equipment_slot,name:i.item_name,icon:i.item_icon,stars:Number(i.starforce),pot:i.potential_option_grade,extra:i.additional_potential_option_grade}))})
  }catch(err){throw Error(n+' · '+err.message)}
  }
- await data('put',{people,live:d===current,time:Date.now()},d)
+ await saveSnapshot(d,people,d===current)
 }
 const canvas=$('sheet'),c=canvas.getContext('2d'),pics=new Map();
 function box(x,y,w,h,color,r=14,line){
@@ -105,13 +119,15 @@ function bounds(im){if(!im)return;
   const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;
   const ctx=tmp.getContext('2d');ctx.drawImage(im,0,0);
   const pixels=ctx.getImageData(0,0,w,h).data;
-  let left=w,top=h,right=-1,bottom=-1;
+  let left=w,top=h,right=-1,bottom=-1,solid=0,ink=0;
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-   if(pixels[(j*w+i)*4+3]<12)continue;
+   const p=(j*w+i)*4,a=pixels[p+3];if(a<12)continue;
+   if(a>=96)solid++;
+   if(a>64&&Math.min(pixels[p],pixels[p+1],pixels[p+2])<175)ink++;
    left=Math.min(left,i);right=Math.max(right,i);
    top=Math.min(top,j);bottom=Math.max(bottom,j);
   }
-  if(right<0)return;
+  if(right<0||solid<6||(!ink&&Math.abs((right-left)-(bottom-top))<=2))return;
   crop=bodyCenter(pixels,w,h);spriteBounds.set(im,crop);
  }
  return crop
@@ -119,10 +135,12 @@ function bounds(im){if(!im)return;
 let sprites=[];
 function drawCharacter(i,y){
  const im=sprites[i]?.im,crop=bounds(im);if(!crop)return;
- const scale=161/(41*crop.unit);
- c.save();c.beginPath();c.roundRect(742,y+18,290,161,24);c.clip();
+ const scale=6.45/crop.unit;
+ c.save();c.beginPath();c.rect(742,y-27,315,225);c.clip();
+ c.fillStyle=i?'rgba(155,39,88,.12)':'rgba(142,81,0,.13)';
+ c.beginPath();c.ellipse(895,y+165,84,10,0,0,Math.PI*2);c.fill();
  c.imageSmoothingEnabled=false;
- c.drawImage(im,Math.round(885-crop.cx*scale),Math.round(y+98-crop.cy*scale),
+ c.drawImage(im,Math.round(895-crop.cx*scale),Math.round(y+84-crop.cy*scale),
   Math.round(im.naturalWidth*scale),Math.round(im.naturalHeight*scale));
  c.restore();
 }
@@ -147,14 +165,23 @@ async function spriteFor(person,i,d,dates){
    pics.set(u,im);return im
   }catch{return}finally{if(src)URL.revokeObjectURL(src)}
  }
- const im=await load(url)||await load(url,true);
+ async function resolveSprite(u){
+  if(!allowed(u))return;
+  const first=await load(u);if(first)return first;
+  for(const action of ['A01','A00.2']){
+   const alt=new URL(u);alt.searchParams.set('action',action);
+   const alternate=await load(alt.href,true);
+   if(alternate)return alternate;
+  }
+ }
+ const im=await resolveSprite(url);
  if(im)return {im};
  const seen=new Set([url]);
  for(const date of dates.filter(t=>t<d).sort().reverse().slice(0,14)){
   const old=(await data('get',date))?.people?.[i]?.pic?.trim();
   if(!old||seen.has(old))continue;
   seen.add(old);
-  const previous=await load(old);
+  const previous=await resolveSprite(old);
   if(previous)return {im:previous,notice:names[i]+' '+issue+' · '+date+' 이미지 사용'};
   if(seen.size>=3)break;
  }
@@ -191,7 +218,7 @@ function card(i,y,a,b){
  c.drawImage(portraits[i],58,y+26,145,145);c.restore();
  txt(names[i],226,y+78,53,'#212332',514,'left',830);txt(roles[i],228,y+136,32,color);
  drawCharacter(i,y);
- const metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],null,['전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
+ const metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],null,['최고 전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
  const col=[72,320,720],width=[205,352,284];
  metrics.forEach((metric,j)=>{
  const x=col[j],w=width[j];
@@ -218,7 +245,7 @@ function card(i,y,a,b){
  list.forEach((s,j)=>{let w=980/list.length,x=50+w*(j+.5),old=b?.symbols.find(v=>v.name===s.name),inc=old?s.lv-old.lv:0;
  if(!pic(s.icon,x-28,y+500,Math.min(w-3,56)))txt(s.name.split(':').pop().trim(),x,y+529,22,color,w-4,'center');
  txt('Lv.'+s.lv,x,y+581,25,'#20212a',w-4,'center');if(inc||b&&!old)txt(old?delta(inc):'신규',x,y+611,23,color,w-3,'center')});
- title('장비 변화',641,diff.length>3?'총 '+diff.length+'건 · 3건 표시':b?diff.length+'건':'');
+ title('장비 변화 · 최고 전투력 기준',641,diff.length>3?'총 '+diff.length+'건 · 3건 표시':b?diff.length+'건':'');
  if(!diff.length)txt(!a?'—':b?'변경 없음':day.value===start?'첫날 기준 기록':'전날 기록 없음',540,y+766,30,'#868992',900,'center');
  diff.slice(0,3).forEach(([item,label,o],j)=>{let h=y+725+46*j;pic(item.icon,60,h-19,38);txt(item.slot,111,h,28,'#282832',192);if(o)pic(o.icon,310,h-18,36);txt(label,1013,h,29,color,660,'right')})
 }
@@ -228,7 +255,7 @@ function draw(){
  box(0,0,1080,1920,'#f6f7fa',0);box(30,36,57,7,'#f5bb30',0);box(87,36,57,7,'#fc609e',0);
  txt('챌린저스 '+(1+(Date.parse(d)-Date.parse(start))/86400000)+'일차',35,97,62,'#1d2030',610,'left',850);
  txt(d.replaceAll('-','.')+' · '+'일월화수목금토'[new Date(d).getUTCDay()]+'요일',1044,104,32,'#54565c',405,'right');
- for(let i=0;i<2;i++)card(i,155+i*878,active?.people[i],prior?.people[i]);
+ for(let i=0;i<2;i++)card(i,155+i*878,atPeak(active?.people[i]),atPeak(prior?.people[i]));
 }
 const msg=$('msg'),save=$('save'),refresh=$('refresh'),list=$('historyList');
 async function show(d,note=''){
@@ -242,7 +269,7 @@ async function show(d,note=''){
  draw();
  msg.textContent=note+(a?'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b?.live?' · 전날 임시 기록과 비교':''):'저장된 기록이 없어요.');
  if(!a)return;
- const urls=a.people.flatMap((p,i)=>[...p.symbols.map(s=>s.icon),...changes(p,b?.people[i]).slice(0,3).flatMap(([x,,o])=>[x.icon,o?.icon])]).filter(Boolean);
+ const urls=a.people.flatMap((p,i)=>[...p.symbols.map(s=>s.icon),...changes(atPeak(p),atPeak(b?.people[i])).slice(0,3).flatMap(([x,,o])=>[x.icon,o?.icon])]).filter(Boolean);
  const [loaded]=await Promise.all([Promise.all(a.people.map((p,i)=>spriteFor(p,i,d,dates))),Promise.all([...new Set(urls)].map(getPic))]);
  if(v!==version)return;
  sprites=loaded;
