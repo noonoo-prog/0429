@@ -6,7 +6,10 @@
 <p>2026.12.17 시작 · 한국 시간 기준<br>갱신 버튼을 누를 때만 두 캐릭터를 조회해요.</p>
 <label for="day">기록 날짜</label><div class="row"><button id="prev" aria-label="전날">‹</button><input type="date" id="day" min="2026-12-17"><button id="next" aria-label="다음 날">›</button></div>
 <select id="historyList" aria-label="저장된 날짜"></select>
-<label for="key">넥슨 Open API 키</label><input type="password" id="key" autocomplete="off" placeholder="이 페이지에서만 사용">
+<label for="key0"><span style="color:#966300">오똑</span> · 불독드레스업 API 키</label>
+<input type="password" id="key0" autocomplete="off" placeholder="오똑의 넥슨 Open API 키">
+<label for="key1"><span style="color:#bd2868">츠죠</span> · 츠탁 API 키</label>
+<input type="password" id="key1" autocomplete="off" placeholder="츠죠의 넥슨 Open API 키">
 <button id="refresh">선택일 갱신</button><small>비교할 전날 기록이 없거나 임시 기록이면 함께 조회해요. 키는 저장하지 않아요.</small>
 <div role="status" id="msg"></div>
 <details><summary>획득 경험치 직접 입력</summary><p>레벨이 바뀐 날은 레벨 변화를 표시해요. 직접 입력하면 해당 날짜에 저장돼요.</p><label for="exp0">오똑</label><input id="exp0" maxlength="14" placeholder="예) 3조 5,200억"><label for="exp1">츠죠</label><input id="exp1" maxlength="14" placeholder="예) 2조 8,100억"></details>
@@ -28,9 +31,10 @@ async function api(path,params,key){
  if(!r.ok)throw Error(r.status===429?'조회 한도를 넘었어요. 잠시 후 다시 시도해 주세요.':r.status===403||r.status===401?'API 키와 사용 권한을 확인해 주세요.':'넥슨 조회 실패 ('+r.status+') '+path);
  return r.json()
 }
-async function snapshot(d,key,ids,current){
+async function snapshot(d,keys,ids,current){
  let people=[];
- for(const n of names){
+ for(const [index,n] of names.entries()){
+ const key=keys[index];
  try{
  const ocid=ids[n]??=(await api('id',{character_name:n},key)).ocid;
  const read=p=>api('character/'+p,{ocid,...(d===current?{}:{date:d})},key);
@@ -129,16 +133,17 @@ $('prev').onclick=()=>show(shift(day.value,-1));$('next').onclick=()=>show(shift
 list.onchange=()=>list.value&&show(list.value);
 for(let i=0;i<2;i++)$('exp'+i).oninput=e=>{localStorage.setItem('challenge-exp-'+day.value+i,e.target.value);draw()};
 refresh.onclick=async()=>{
- const key=$('key').value.trim(),d=day.value,current=today(),ids={};
- if(!key){msg.textContent='넥슨 API 키를 입력해 주세요.';$('key').focus();return}
- const locks=[day,list,$('prev'),$('next'),refresh];locks.forEach(el=>el.disabled=true);++version;save.disabled=true;
+ const keys=names.map((_,i)=>$('key'+i).value.trim()),d=day.value,current=today(),ids={};
+ const missing=keys.findIndex(k=>!k);
+ if(missing>=0){msg.textContent=names[missing]+' API 키를 입력해 주세요.';$('key'+missing).focus();return}
+ const locks=[$('key0'),$('key1'),day,list,$('prev'),$('next'),refresh];locks.forEach(el=>el.disabled=true);++version;save.disabled=true;
  let note='';
  try{
- msg.textContent='두 캐릭터 조회 중…';await snapshot(d,key,ids,current);
+ msg.textContent='두 캐릭터 조회 중…';await snapshot(d,keys,ids,current);
  const before=shift(d,-1),old=await data('get',before);
  if(d>start&&(!old||old.live)){
  msg.textContent='전날 기록 확인 중…';
- try{await snapshot(before,key,ids,current)}catch(err){note='전날 조회 실패 · '+err.message+' / '}
+ try{await snapshot(before,keys,ids,current)}catch(err){note='전날 조회 실패 · '+err.message+' / '}
  }
  }catch(err){note='갱신 실패 · '+err.message+' / '}
  finally{locks.forEach(el=>el.disabled=false);await show(d,note)}
