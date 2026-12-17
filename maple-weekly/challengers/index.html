@@ -1,0 +1,148 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>챌린저스 · 0429</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#202434;font:15px/1.55 system-ui,sans-serif;word-break:keep-all}main{max-width:940px;margin:auto;padding:24px 15px;display:grid;grid-template-columns:330px 1fr;gap:24px}aside,canvas{background:white;border-radius:18px;box-shadow:0 4px 22px #26354c0c}aside{padding:20px;align-self:start;position:sticky;top:18px}canvas{width:100%;height:auto}a{color:#59637a;text-decoration:none}h1{font-size:25px;margin:15px 0 3px}p,small{font-size:13px;color:#626c81}input,button,select{min-width:0;width:100%;padding:11px;border:1px solid #dce1eb;background:white;color:inherit;border-radius:10px;font:inherit}button{cursor:pointer;font-weight:700}button:hover{border-color:#777}button:disabled{opacity:.45;cursor:default}.row{display:flex;gap:6px;margin:7px 0}.row button{width:44px;flex:none}label{display:block;font-weight:650;font-size:14px;margin:15px 0 5px}#refresh{background:#23293b;color:white;margin:10px 0}#save{background:#fff0c6;border:0}#msg{font-size:14px;margin:10px 0;color:#394968}details{margin:13px 0}summary{cursor:pointer;font-size:14px}footer{text-align:center;font-size:12px;color:#687087}@media(max-width:735px){main{display:block;padding:10px}aside{position:static;margin-bottom:12px;padding:15px}h1{display:inline;margin-left:18px;font-size:20px}p{margin:6px 0}}
+</style>
+<main><aside><a href="../">← 0429</a><h1>챌린저스</h1>
+<p>2026.12.17 시작 · 한국 시간 기준<br>갱신 버튼을 누를 때만 두 캐릭터를 조회해요.</p>
+<label for="day">기록 날짜</label><div class="row"><button id="prev" aria-label="전날">‹</button><input type="date" id="day" min="2026-12-17"><button id="next" aria-label="다음 날">›</button></div>
+<select id="historyList" aria-label="저장된 날짜"></select>
+<label for="key">넥슨 Open API 키</label><input type="password" id="key" autocomplete="off" placeholder="이 페이지에서만 사용">
+<button id="refresh">선택일 갱신</button><small>비교할 전날 기록이 없거나 임시 기록이면 함께 조회해요. 키는 저장하지 않아요.</small>
+<div role="status" id="msg"></div>
+<details><summary>획득 경험치 직접 입력</summary><p>레벨이 바뀐 날은 레벨 변화를 표시해요. 직접 입력하면 해당 날짜에 저장돼요.</p><label for="exp0">오똑</label><input id="exp0" maxlength="14" placeholder="예) 3조 5,200억"><label for="exp1">츠죠</label><input id="exp1" maxlength="14" placeholder="예) 2조 8,100억"></details>
+<button id="save" disabled>PNG 저장 · 1080 × 1920</button>
+<p>기록은 이 브라우저에 저장돼요. 날짜를 바꾸면 저장된 기록만 열어요. 오늘 수치는 조회 시점 기준이에요.</p>
+<footer>Data based on NEXON Open API</footer></aside>
+<canvas width="1080" height="1920" id="sheet" aria-label="오똑과 츠죠의 일별 성장표"></canvas></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), day=$('day'), start=day.min, names=['불독드레스업','츠탁'], roles=['동생 오똑 · 불독(진)','언니 츠죠 · 메카닉'];
+const today=()=>new Date(Date.now()+32400000).toISOString().slice(0,10);
+const shift=(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10);
+const db=new Promise((ok,no)=>{let r=indexedDB.open('0429-challengers-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('days');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function data(method,...args){
+ const base=await db;return new Promise((ok,no)=>{let tx=base.transaction('days',method==='put'?'readwrite':'readonly'),r=tx.objectStore('days')[method](...args);tx.oncomplete=()=>ok(r.result);tx.onabort=()=>no(Error('브라우저 저장 공간을 확인해 주세요.'))})
+}
+async function api(path,params,key){
+ const r=await fetch('https://open.api.nexon.com/maplestory/v1/'+path+'?'+new URLSearchParams(params),{headers:{'x-nxopen-api-key':key},cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(20000)});
+ if(!r.ok)throw Error(r.status===429?'조회 한도를 넘었어요. 잠시 후 다시 시도해 주세요.':r.status===403||r.status===401?'API 키와 사용 권한을 확인해 주세요.':'넥슨 조회 실패 ('+r.status+') '+path);
+ return r.json()
+}
+async function snapshot(d,key,ids,current){
+ let people=[];
+ for(const n of names){
+ try{
+ const ocid=ids[n]??=(await api('id',{character_name:n},key)).ocid;
+ const read=p=>api('character/'+p,{ocid,...(d===current?{}:{date:d})},key);
+ const b=await read('basic'),s=await read('stat'),a=await read('symbol-equipment'),e=await read('item-equipment');
+ const power=s.final_stat?.find(x=>x.stat_name==='전투력')?.stat_value;
+ if(!b.character_level||power==null||!Array.isArray(a.symbol)||!Array.isArray(e.item_equipment))throw Error('조회 데이터가 불완전해요.');
+ people.push({level:b.character_level,exp:b.character_exp,rate:Number(b.character_exp_rate),pic:b.character_image,power:Number(power),symbols:a.symbol.map(i=>({name:i.symbol_name,lv:i.symbol_level,icon:i.symbol_icon})),gear:e.item_equipment.map(i=>({slot:i.item_equipment_slot,name:i.item_name,icon:i.item_icon,stars:Number(i.starforce),pot:i.potential_option_grade,extra:i.additional_potential_option_grade}))})
+ }catch(err){throw Error(n+' · '+err.message)}
+ }
+ await data('put',{people,live:d===current,time:Date.now()},d)
+}
+const canvas=$('sheet'),c=canvas.getContext('2d'),pics=new Map();
+function box(x,y,w,h,color,r=14,line){
+ c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=color;c.fill();if(line){c.lineWidth=2;c.strokeStyle=line;c.stroke()}
+}
+function txt(v,x,y,size=32,color='#191b22',width=990,align='left',weight=700){
+ c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';c.font=weight+' '+size+'px "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif';c.fillText(String(v),x,y,width)
+}
+function pic(url,x,y,w){
+ let im=pics.get(url);if(!im)return false;
+ const scale=w/Math.max(im.width,im.height);c.imageSmoothingEnabled=false;
+ c.drawImage(im,x+(w-im.width*scale)/2,y+(w-im.height*scale)/2,im.width*scale,im.height*scale);return true
+}
+function getPic(url){
+ if(!url||pics.has(url)||!/^https:\/\/open\.api\.nexon\.com\//.test(url))return;
+ return new Promise(ok=>{const im=new Image();im.crossOrigin='anonymous';let t=setTimeout(()=>{im.onload=null;ok()},8000);im.onload=()=>{clearTimeout(t);pics.set(url,im);ok()};im.onerror=()=>{clearTimeout(t);ok()};im.src=url})
+}
+function count(n){
+ if(!n)return '0';let u=['','만','억','조','경'],k=Math.min(4,Math.floor(Math.log10(Math.abs(n))/4));
+ return (n<0?'-':'')+[k,k-1].filter(j=>j>=0).map(j=>[Math.floor(Math.abs(n)/10000**j)%10000,j]).filter(([v])=>v).map(([v,j])=>v.toLocaleString('ko-KR')+u[j]).join(' ')
+}
+const delta=n=>(n>0?'+':'')+count(n);
+function changes(a,b){
+ if(!a||!b)return [];
+ let out=[];
+ for(const i of a.gear){
+ const o=b.gear.find(j=>j.slot===i.slot);
+ if(!o||o.name!==i.name)out.push([i,(o?o.name+' → ':'신규 · ')+i.name,o]);
+ else{
+ const diff=[['stars','성',''],['pot','','잠재 '],['extra','','에디 ']].filter(([k])=>o[k]!==i[k]).map(([k,s,p])=>p+(o[k]??'없음')+s+' → '+(i[k]??'없음')+s);
+ if(diff.length)out.push([i,diff.join(' · ')])
+ }
+ }
+ for(const o of b.gear)if(!a.gear.some(i=>i.slot===o.slot))out.push([o,'장착 해제']);
+ return out
+}
+function card(i,y,a,b){
+ const color=i?'#bd2868':'#916000',bright=i?'#fa5795':'#f5bc29',pale=i?'#ffe2ed':'#fff3ca',line=i?'#f5bfd4':'#edd79f';
+ box(24,y,1032,848,'white',28,line);box(40,y+16,1000,128,pale,19);
+ if(!pic(a?.pic,48,y+16,128)){box(65,y+36,88,88,bright,23);txt(i?'츠':'오',109,y+81,48,i?'white':'#432e00',80,'center')}
+ txt(names[i],184,y+61,49);txt(roles[i],186,y+113,28,'#55555e');
+ const override=$('exp'+i).value.trim(),same=a&&b&&a.level===b.level;
+ let metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],[override||same?'획득 경험치':b?'레벨 변화':'현재 경험치',override||(same?delta(a.exp-b.exp):a&&b?b.level+' → '+a.level:a?count(a.exp):'—'),''],['전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
+ metrics.forEach(([k,v,d],j)=>{let x=42+j*337;box(x,y+162,322,163,i?'#fff7fa':'#fffaf0',14,'#eeebeb');txt(k,x+17,y+197,29,'#54545c');txt(v,x+17,y+254,46,j===2?color:'#17181f',286);txt(d,x+17,y+302,29,color,285)});
+ txt('EXP '+(a?a.rate.toFixed(2)+'%':'—'),48,y+379,32);box(287,y+366,742,26,'#eeeef1');if(a?.rate>0)box(287,y+366,742*Math.min(1,a.rate/100),26,bright);
+ const list=a?.symbols||[],diff=changes(a,b);
+ function title(t,h,n){box(43,y+h,994,58,'#f4f5f7',10);txt(t,62,y+h+30,31);txt(n,1012,y+h+30,26,color,600,'right')}
+ title('심볼 성장',425,a?'장착 '+list.length+'개':'');
+ if(!list.length)txt(a?'장착 심볼 없음':'저장된 기록이 없어요',540,y+549,30,'#868992',900,'center');
+ list.forEach((s,j)=>{let w=980/list.length,x=50+w*(j+.5),old=b?.symbols.find(v=>v.name===s.name),inc=old?s.lv-old.lv:0;
+ if(!pic(s.icon,x-28,y+500,Math.min(w-3,56)))txt(s.name.split(':').pop().trim(),x,y+529,22,color,w-4,'center');
+ txt('Lv.'+s.lv,x,y+581,25,'#20212a',w-4,'center');if(inc||b&&!old)txt(old?delta(inc):'신규',x,y+611,23,color,w-3,'center')});
+ title('장비 변화',641,diff.length>3?'총 '+diff.length+'건 · 3건 표시':b?diff.length+'건':'');
+ if(!diff.length)txt(!a?'—':b?'변경 없음':day.value===start?'첫날 기준 기록':'전날 기록 없음',540,y+766,30,'#868992',900,'center');
+ diff.slice(0,3).forEach(([item,label,o],j)=>{let h=y+725+46*j;pic(item.icon,60,h-19,38);txt(item.slot,111,h,28,'#282832',192);if(o)pic(o.icon,310,h-18,36);txt(label,1013,h,29,color,660,'right')})
+}
+let version=0,active,prior;
+function draw(){
+ const d=day.value;
+ box(0,0,1080,1920,'white',0);box(30,36,57,7,'#f5bb30',0);box(87,36,57,7,'#fc609e',0);
+ txt('챌린저스 '+(1+(Date.parse(d)-Date.parse(start))/86400000)+'일차',26,99,58,'#171820',610);
+ txt(d.replaceAll('-','.')+' · '+'일월화수목금토'[new Date(d).getUTCDay()]+'요일',1050,106,32,'#54565c',405,'right');
+ for(let i=0;i<2;i++)card(i,169+i*875,active?.people[i],prior?.people[i]);
+}
+const msg=$('msg'),save=$('save'),refresh=$('refresh'),list=$('historyList');
+async function show(d,note=''){
+ const v=++version;day.max=today();day.value=d>=start&&d<=day.max?d:day.max;d=day.value;
+ save.disabled=true;$('prev').disabled=d<=start;$('next').disabled=d>=day.max;
+ const [a,b,dates]=await Promise.all([data('get',d),data('get',shift(d,-1)),data('getAllKeys')]);
+ if(v!==version)return;
+ active=a;prior=b;
+ list.replaceChildren(new Option('저장 기록 · '+dates.length+'일',''),...dates.reverse().map(t=>new Option(t,t)));
+ for(let i=0;i<2;i++)$('exp'+i).value=localStorage.getItem('challenge-exp-'+d+i)||'';
+ draw();
+ msg.textContent=note+(a?'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b?.live?' · 전날 임시 기록과 비교':''):'저장된 기록이 없어요.');
+ if(!a)return;
+ const urls=a.people.flatMap((p,i)=>[p.pic,...p.symbols.map(s=>s.icon),...changes(p,b?.people[i]).slice(0,3).flatMap(([x,,o])=>[x.icon,o?.icon])]).filter(Boolean);
+ await Promise.all([...new Set(urls)].map(getPic));
+ if(v!==version)return;
+ draw();save.disabled=false;
+ if(urls.some(u=>!pics.has(u)))msg.textContent+=' · 일부 아이콘을 불러오지 못했어요.'
+}
+day.onfocus=()=>day.max=today();
+day.onchange=()=>show(day.value);
+$('prev').onclick=()=>show(shift(day.value,-1));$('next').onclick=()=>show(shift(day.value,1));
+list.onchange=()=>list.value&&show(list.value);
+for(let i=0;i<2;i++)$('exp'+i).oninput=e=>{localStorage.setItem('challenge-exp-'+day.value+i,e.target.value);draw()};
+refresh.onclick=async()=>{
+ const key=$('key').value.trim(),d=day.value,current=today(),ids={};
+ if(!key){msg.textContent='넥슨 API 키를 입력해 주세요.';$('key').focus();return}
+ const locks=[day,list,$('prev'),$('next'),refresh];locks.forEach(el=>el.disabled=true);++version;save.disabled=true;
+ let note='';
+ try{
+ msg.textContent='두 캐릭터 조회 중…';await snapshot(d,key,ids,current);
+ const before=shift(d,-1),old=await data('get',before);
+ if(d>start&&(!old||old.live)){
+ msg.textContent='전날 기록 확인 중…';
+ try{await snapshot(before,key,ids,current)}catch(err){note='전날 조회 실패 · '+err.message+' / '}
+ }
+ }catch(err){note='갱신 실패 · '+err.message+' / '}
+ finally{locks.forEach(el=>el.disabled=false);await show(d,note)}
+};
+save.onclick=()=>{let a=document.createElement('a');a.download='챌린저스_'+day.value+'.png';a.href=canvas.toDataURL();a.click()};
+show(today()).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
+</script></html>
