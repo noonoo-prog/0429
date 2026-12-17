@@ -75,6 +75,28 @@ function pic(url,x,y,w){
  c.drawImage(im,x+(w-im.width*scale)/2,y+(w-im.height*scale)/2,im.width*scale,im.height*scale);return true
 }
 const spriteBounds=new WeakMap();
+// Anchor the portrait on dense, opaque pixels near the character's body.
+function bodyCenter(pixels,w,h){
+ const unit=Math.max(1,Math.min(w,h)/96),stride=w+1;
+ const sum=new Float64Array(stride*(h+1));
+ for(let y=0;y<h;y++){
+  let row=0;
+  for(let x=0;x<w;x++){
+   const a=pixels[(y*w+x)*4+3]/255;
+   row+=a*a;
+   sum[(y+1)*stride+x+1]=sum[y*stride+x+1]+row;
+  }
+ }
+ const rx=Math.min(Math.floor(w/2),Math.round(14*unit)),ry=Math.min(Math.floor(h/2),Math.round(17*unit));
+ let best=-1,cx=w/2,cy=h/2;
+ for(let y=ry;y<=h-ry;y++)for(let x=rx;x<=w-rx;x++){
+  const top=(y-ry)*stride,bottom=(y+ry)*stride;
+  const area=sum[bottom+x+rx]-sum[top+x+rx]-sum[bottom+x-rx]+sum[top+x-rx];
+  const score=area/(1+0.85*((x-w/2)/(32*unit))**2+0.32*((y-h*.54)/(32*unit))**2);
+  if(score>best){best=score;cx=x;cy=y}
+ }
+ return {cx,cy:cy+unit,unit}
+}
 function bounds(im){if(!im)return;
  let crop=spriteBounds.get(im);
  if(!crop){
@@ -90,17 +112,19 @@ function bounds(im){if(!im)return;
    top=Math.min(top,j);bottom=Math.max(bottom,j);
   }
   if(right<0)return;
-  crop=[left,top,right-left+1,bottom-top+1];spriteBounds.set(im,crop);
+  crop=bodyCenter(pixels,w,h);spriteBounds.set(im,crop);
  }
  return crop
 }
 let sprites=[];
 function drawCharacter(i,y){
  const im=sprites[i]?.im,crop=bounds(im);if(!crop)return;
- const scale=Math.min(268/crop[2],157/crop[3]);
- const width=Math.round(crop[2]*scale),height=Math.round(crop[3]*scale);
- c.save();c.imageSmoothingEnabled=false;
- c.drawImage(im,...crop,Math.round(885-width/2),y+177-height,width,height);c.restore();
+ const scale=161/(41*crop.unit);
+ c.save();c.beginPath();c.roundRect(742,y+18,290,161,24);c.clip();
+ c.imageSmoothingEnabled=false;
+ c.drawImage(im,Math.round(885-crop.cx*scale),Math.round(y+98-crop.cy*scale),
+  Math.round(im.naturalWidth*scale),Math.round(im.naturalHeight*scale));
+ c.restore();
 }
 const retryPic=$('retryPic');
 retryPic.onclick=()=>show(day.value);
