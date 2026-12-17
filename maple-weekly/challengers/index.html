@@ -287,10 +287,10 @@ function count(n){
  return (n<0?'-':'')+[k,k-1].filter(j=>j>=0).map(j=>[Math.floor(Math.abs(n)/10000**j)%10000,j]).filter(([v])=>v).map(([v,j])=>v.toLocaleString('ko-KR')+u[j]).join(' ')
 }
 const delta=n=>(n>0?'+':'')+count(n);
-function changes(a,b){
+function changes(a,b,includeAbility=true){
  if(!a||!b)return [];
  let out=[];
- if(a.ability&&b.ability){
+ if(includeAbility&&a.ability&&b.ability){
  for(const l of a.ability){
  const old=b.ability.find(t=>t.no===l.no);
  if(!old||old.grade!==l.grade||old.value!==l.value)out.push([{slot:'어빌 '+l.no+'줄'},(l.grade||'')+' · '+l.value])
@@ -369,14 +369,14 @@ function card(i,y,a,b){
  });
  box(72,y+385,700,19,'#edeef2',10);if(a?.rate>0)box(72,y+385,700*Math.min(1,a.rate/100),19,bright,10);
  txt('EXP  '+(a?a.rate.toFixed(2)+'%':'—'),1008,y+395,30,color,216,'right');
- const list=a?.symbols||[],diff=changes(a,b);
+ const list=a?.symbols||[],diff=changes(a,b,false);
  function title(t,h,n){box(72,y+h-4,936,2,'#edeef2',1);box(72,y+h+22,8,32,bright,4);txt(t,94,y+h+39,34,'#252737',480,'left',780);txt(n,1008,y+h+39,27,color,480,'right')}
  title('심볼 성장',425,a?'장착 '+list.length+'개':'');
  if(!list.length)txt(a?'장착 심볼 없음':'저장된 기록이 없어요',540,y+549,30,'#868992',900,'center');
  list.forEach((s,j)=>{let w=980/list.length,x=50+w*(j+.5),old=b?.symbols.find(v=>v.name===s.name),inc=old?s.lv-old.lv:0;
  if(!pic(s.icon,x-28,y+500,Math.min(w-3,56)))txt(s.name.split(':').pop().trim(),x,y+529,22,color,w-4,'center');
  txt('Lv.'+s.lv,x,y+581,25,'#20212a',w-4,'center');if(inc||b&&!old)txt(old?delta(inc):'신규',x,y+611,23,color,w-3,'center')});
- const [gNo,aNo]=selected(i),gap=missing(a,b);
+ const gap=a&&b&&(!a.gear||!b.gear)?'장비':'';
  title('장비 변화',641,gap?gap+' 미확인':diff.length>3?'총 '+diff.length+'건 · 3건 표시':b?diff.length+'건':'');
  if(!diff.length)txt(!a?'—':gap?'비교할 프리셋 기록 부족':b?'변경 없음':day.value===start?'첫날 기준 기록':'전날 기록 없음',540,y+766,30,'#868992',900,'center');
  diff.slice(0,3).forEach(([item,label,o],j)=>{let h=y+725+46*j;pic(item.icon,60,h-19,38);txt(item.slot,111,h,28,'#282832',192);if(o)pic(o.icon,310,h-18,36);txt(label,1013,h,29,color,660,'right')})
