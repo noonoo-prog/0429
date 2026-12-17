@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f7f8fb">
-  <title>메이플 기록 | 보스 현황판 · 파티 · 쇼츠</title>
-  <meta name="description" content="보스 현황판, 파티, 쇼츠 수익 기록으로 바로 이동하세요.">
+  <title>메이플 기록 | 보스 현황판 · 파티 · 챌린저스 · 쇼츠</title>
+  <meta name="description" content="보스 현황판, 파티, 챌린저스, 쇼츠 수익 기록으로 바로 이동하세요.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="메이플 기록">
-  <meta property="og:description" content="보스 현황판 · 파티 · 쇼츠 수익 기록">
+  <meta property="og:description" content="보스 현황판 · 파티 · 챌린저스 · 쇼츠 수익 기록">
   <meta property="og:url" content="https://noonoo-prog.github.io/0429/">
   <style>
     :root{font-family:"Apple SD Gothic Neo",Pretendard,"Malgun Gothic",system-ui,-apple-system,sans-serif;color-scheme:light;--ink:#212632;--muted:#6b7381;--line:#e5e7ef;--corn:#f1c748;--pink:#fb68a6}
@@ -20,7 +20,7 @@
     .dot.pink{background:var(--pink);transform:rotate(10deg);margin-left:-12px}
     h1{margin:0;font-size:clamp(31px,5.4vw,48px);font-weight:900;letter-spacing:-.055em;line-height:1.23}
     .subtitle{font-size:15px;line-height:1.8;color:var(--muted);margin:14px 0 33px}
-    .links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+    .links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
     .card{min-width:0;min-height:226px;display:flex;flex-direction:column;position:relative;gap:15px;padding:26px 23px 21px;border-radius:20px;border:1px solid var(--line);background:#fff;box-shadow:0 12px 30px rgba(34,42,69,.045);color:inherit;text-decoration:none;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;overflow:hidden}
     .card:before{content:"";position:absolute;left:0;top:0;width:100%;height:6px;background:var(--corn)}
     .card.shorts:before{background:linear-gradient(90deg,var(--corn),var(--pink))}
@@ -67,8 +67,14 @@
         <p>보스 수익과 사용 메소를 한 장의 이미지로 정리해요.</p>
         <div class="tags"><span>사용 메소</span><span>쇼츠 이미지</span></div>
       </a>
+      <a class="card shorts" href="./challengers/">
+        <div class="card-top"><div class="card-icon" aria-hidden="true">C</div><span class="arrow" aria-hidden="true">↗</span></div>
+        <h2>챌린저스</h2>
+        <p>오똑과 츠죠의 하루 성장을 한 장에 담아요.</p>
+        <div class="tags"><span>날짜별 성장</span><span>PNG 저장</span></div>
+      </a>
     </nav>
-    <footer>세 페이지의 기존 기록은 유지되며, 파티는 공용 배율 데이터를 사용합니다.</footer>
+    <footer>파티는 공용 배율 데이터를 사용합니다.</footer>
   </main>
 </body>
 </html>
