@@ -23,6 +23,9 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <details open><summary>보스용 프리셋</summary><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small></details>
 <button id="refresh" disabled>선택일 갱신</button><small>선택한 번호끼리 전날과 비교해요. 최고 전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
 <div role="status" id="msg"></div><button id="retryPic" hidden>캐릭터 이미지 다시 불러오기</button>
+<details id="artPanel"><summary>게임 캐릭터 · 투명 PNG</summary>
+<p>이미지를 직접 넣으면 이 브라우저에서 해당 캐릭터에 우선 적용돼요. 원본에 투명 배경이 있는 PNG를 사용해 주세요.</p>
+<label for="file0">불독드레스업</label><input type="file" id="file0" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png0" disabled>투명 PNG 저장</button><button style="width:auto" id="reset0" hidden>기본으로</button></div><small id="info0"></small><label for="file1">츠탁</label><input type="file" id="file1" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png1" disabled>투명 PNG 저장</button><button style="width:auto" id="reset1" hidden>기본으로</button></div><small id="info1"></small></details>
 <details open><summary>선택일 사용량 입력</summary>
 <div class="usage"><small>캐릭터</small><small>솔 에르다</small><small>솔 에르다 조각</small>
 <strong style="color:#955405">오똑</strong><input aria-label="오똑 솔 에르다" id="mat0" inputmode="numeric" maxlength="6" placeholder="—"><input aria-label="오똑 솔 에르다 조각" id="mat1" inputmode="numeric" maxlength="6" placeholder="—">
@@ -150,7 +153,7 @@ function bounds(im){if(!im)return;
   const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;
   const ctx=tmp.getContext('2d');ctx.drawImage(im,0,0);
   const pixels=ctx.getImageData(0,0,w,h).data;
-  let left=w,top=h,right=-1,bottom=-1,solid=0,ink=0;
+  let left=w,top=h,right=-1,bottom=-1,solid=0,ink=0,edge=0,center=0;
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
    const p=(j*w+i)*4,a=pixels[p+3];if(a<12)continue;
    if(a>=96)solid++;
@@ -158,28 +161,86 @@ function bounds(im){if(!im)return;
    left=Math.min(left,i);right=Math.max(right,i);
    top=Math.min(top,j);bottom=Math.max(bottom,j);
   }
+  if(right>=0&&Math.abs(right-left-bottom+top)<3&&right-left>=8){
+   for(let j=top;j<=bottom;j++)for(let i=left;i<=right;i++){
+    const p=(j*w+i)*4;
+    if(pixels[p+3]<12)continue;
+    if(j===top||j===bottom||i===left||i===right)edge++;
+    else if(pixels[p+3]>128)center++;
+   }
+   if(edge>3.45*(right-left)&&center<(right-left)*(bottom-top)*.36)return;
+  }
   if(right<0||solid<6||(!ink&&Math.abs((right-left)-(bottom-top))<=2))return;
   crop=bodyCenter(pixels,w,h);spriteBounds.set(im,crop);
  }
  return crop
 }
 let sprites=[];
+const artCache=new WeakMap();
+function portrait(im){
+ if(artCache.has(im))return artCache.get(im);
+ const crop=bounds(im);if(!crop)return;
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=288;
+ const ctx=canvas.getContext('2d'),scale=crop.custom||6.0/crop.unit;
+ ctx.imageSmoothingEnabled=!!crop.custom;
+ ctx.drawImage(im,Math.round(144-crop.cx*scale),Math.round(144-crop.cy*scale),Math.round(im.naturalWidth*scale),Math.round(im.naturalHeight*scale));
+ // Feather effects at the frame edges without changing the face.
+ ctx.globalCompositeOperation='destination-in';
+ for(const vertical of [false,true]){
+  const mask=ctx.createLinearGradient(0,0,vertical?0:288,vertical?288:0);
+  mask.addColorStop(0,'transparent');mask.addColorStop(.055,'black');mask.addColorStop(.945,'black');mask.addColorStop(1,'transparent');
+  ctx.fillStyle=mask;ctx.fillRect(0,0,288,288)
+ }
+ artCache.set(im,canvas);return canvas
+}
 function drawCharacter(i,y){
- const im=sprites[i]?.im,crop=bounds(im);if(!crop)return;
- const scale=6.45/crop.unit;
- c.save();c.beginPath();c.rect(742,y-27,315,225);c.clip();
- c.fillStyle=i?'rgba(155,39,88,.12)':'rgba(142,81,0,.13)';
- c.beginPath();c.ellipse(895,y+165,84,10,0,0,Math.PI*2);c.fill();
- c.imageSmoothingEnabled=false;
- c.drawImage(im,Math.round(895-crop.cx*scale),Math.round(y+84-crop.cy*scale),
-  Math.round(im.naturalWidth*scale),Math.round(im.naturalHeight*scale));
- c.restore();
+ const im=sprites[i]?.im;if(!im)return;
+ const art=portrait(im);if(!art)return;
+ c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ c.drawImage(art,742,y-29,272,272);c.restore()
+}
+async function customArt(blob){
+ const im=await createImageBitmap(blob);
+ if(!im.width||im.width*im.height>5000000)throw Error('크기');
+ const tmp=document.createElement('canvas');tmp.width=im.width;tmp.height=im.height;
+ const ctx=tmp.getContext('2d');ctx.drawImage(im,0,0);
+ const pixels=ctx.getImageData(0,0,im.width,im.height).data;
+ let l=im.width,r=-1,t=im.height,b=-1,transparent=false;
+ for(let j=0;j<im.height;j++)for(let x=0;x<im.width;x++){
+  if(pixels[(j*im.width+x)*4+3]<32){transparent=true;continue}
+  l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,j);b=Math.max(b,j)
+ }
+ if(!transparent||r<0)throw Error('투명 배경');
+ spriteBounds.set(im,{cx:(l+r+1)/2,cy:(t+b+1)/2,custom:264/Math.max(r-l+1,b-t+1)});
+ return im
+}
+const manual=[null,null];
+for(let i=0;i<2;i++){
+ const file=$('file'+i),reset=$('reset'+i),png=$('png'+i),info=$('info'+i);
+ const id='challenger-art-'+names[i];
+ file.onchange=async()=>{
+  const blob=file.files[0];if(!blob)return;
+  file.value='';
+  try{
+   if(!['image/png','image/webp'].includes(blob.type)||blob.size>5000000)throw Error();
+   const im=await customArt(blob);await record('put',blob,id);manual[i]=im;await show(day.value)
+  }catch{info.textContent='투명 PNG 또는 WebP를 사용해 주세요. 최대 5MB, 500만 픽셀이에요.'}
+ };
+ reset.onclick=async()=>{await record('delete',null,id);manual[i]=null;await show(day.value)};
+ png.onclick=()=>{const im=sprites[i]?.im;if(!im)return;const a=document.createElement('a');a.download=names[i]+'_'+day.value+'.png';a.href=portrait(im).toDataURL();a.click()}
+}
+function artStatus(){
+ sprites.forEach((item,i)=>{
+  $('reset'+i).hidden=!manual[i];$('png'+i).disabled=!item?.im;
+  $('info'+i).textContent=item?.notice||(manual[i]?'직접 등록한 이미지':item?.im?'게임 이미지':'');
+ })
 }
 const retryPic=$('retryPic');
 retryPic.onclick=()=>show(day.value);
 async function spriteFor(person,i,d,dates){
+ if(manual[i])return {im:manual[i]};
  const url=person.pic?.trim();
- const issue=url?'이미지 로딩 실패':'이미지 주소 없음';
+ let issue=url?'지원되지 않는 이미지 주소':'이미지 주소 없음';
  const allowed=u=>typeof u==='string'&&/^https:\/\/open\.api\.nexon\.com\//i.test(u);
  async function load(u,retry=false){
   if(!allowed(u))return;
@@ -187,25 +248,27 @@ async function spriteFor(person,i,d,dates){
   let src;
   try{
    const r=await fetch(u,{credentials:'omit',cache:retry?'reload':'default',signal:AbortSignal.timeout(5500)});
-   if(!r.ok)return;
+   if(!r.ok){issue='이미지 응답 오류 HTTP '+r.status;return;}
    const blob=await r.blob();
    if(!blob.size||blob.size>4000000)return;
    src=URL.createObjectURL(blob);
    const im=new Image();im.src=src;await im.decode();
-   if(!bounds(im))return;
+   if(!bounds(im)){issue='빈 이미지 또는 대체 아이콘 감지';return}
    pics.set(u,im);return im
-  }catch{return}finally{if(src)URL.revokeObjectURL(src)}
+  }catch(err){issue=err.name==='TimeoutError'?'이미지 응답 시간 초과':src?'이미지 해석 실패':'이미지 연결 실패';return}finally{if(src)URL.revokeObjectURL(src)}
  }
  async function resolveSprite(u){
   if(!allowed(u))return;
   const first=await load(u);if(first)return first;
+  const initial=issue;
   for(const action of ['A01','A00.2']){
    const alt=new URL(u);alt.searchParams.set('action',action);
    const alternate=await load(alt.href,true);
    if(alternate)return alternate;
   }
+  issue=initial;
  }
- const im=await resolveSprite(url);
+ const im=await resolveSprite(url);const reason=issue;
  if(im)return {im};
  const seen=new Set([url]);
  for(const date of dates.filter(t=>t<d).sort().reverse().slice(0,14)){
@@ -213,10 +276,10 @@ async function spriteFor(person,i,d,dates){
   if(!old||seen.has(old))continue;
   seen.add(old);
   const previous=await resolveSprite(old);
-  if(previous)return {im:previous,notice:names[i]+' '+issue+' · '+date+' 이미지 사용'};
+  if(previous)return {im:previous,notice:names[i]+' '+reason+' · '+date+' 이미지 사용'};
   if(seen.size>=3)break;
  }
- return {notice:names[i]+' '+issue+' · 선택일 갱신으로 주소를 다시 받아 주세요.'}
+ return {notice:names[i]+' '+reason+' · 선택일 갱신으로 주소를 다시 받아 주세요.'}
 }
 function getPic(url){
  if(!url||pics.has(url)||!/^https:\/\/open\.api\.nexon\.com\//.test(url))return;
@@ -250,32 +313,32 @@ function changes(a,b){
 }
 function card(i,y,a,b){
  const color=i?'#bb3066':'#955405',bright=i?'#fa72a2':'#f5b939',pale=i?'#ffedf4':'#fff4d8',line=i?'#f1d7e2':'#ebdfc6';
- box(30,y,1020,847,'white',34,line);box(48,y+18,984,161,pale,24);
+ box(30,y,1020,847,'white',34,line);box(48,y+18,984,185,pale,24);
  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
- c.beginPath();c.roundRect(58,y+26,145,145,14);c.clip();
- c.drawImage(portraits[i],58,y+26,145,145);c.restore();
- txt(names[i],226,y+78,53,'#212332',514,'left',830);txt(roles[i],228,y+136,32,color);
+ c.beginPath();c.roundRect(58,y+38,145,145,14);c.clip();
+ c.drawImage(portraits[i],58,y+38,145,145);c.restore();
+ txt(names[i],226,y+89,53,'#212332',514,'left',830);txt(roles[i],228,y+147,32,color);
  drawCharacter(i,y);
  const metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],null,['최고 전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
  const col=[72,320,720],width=[205,352,284];
  metrics.forEach((metric,j)=>{
  const x=col[j],w=width[j];
- if(j)box(x-24,y+213,2,124,'#eceef3',1);
+ if(j)box(x-24,y+236,2,119,'#eceef3',1);
  if(j===1){
  ['솔 에르다','솔 에르다 조각'].forEach((name,row)=>{
- const value=$('mat'+(2*i+row)).value,h=y+245+row*61;
+ const value=$('mat'+(2*i+row)).value,h=y+266+row*60;
  txt(name,x,h,29,'#55596c',174,'left',650);
  txt(value===''?'—':Number(value).toLocaleString('ko-KR')+'개',x+w,h,35,color,170,'right',780);
  });
  return
  }
  const [k,v,d]=metric;
- txt(k,x,y+222,29,'#666b7a',w,'left',610);
- txt(v,x,y+279,j===1?43:50,j===2?color:'#212332',w,'left',810);
- if(d)txt(d,x,y+327,28,color,w,'left',680);
+ txt(k,x,y+251,29,'#666b7a',w,'left',610);
+ txt(v,x,y+304,j===1?43:50,j===2?color:'#212332',w,'left',810);
+ if(d)txt(d,x,y+348,28,color,w,'left',680);
  });
- box(72,y+371,700,19,'#edeef2',10);if(a?.rate>0)box(72,y+371,700*Math.min(1,a.rate/100),19,bright,10);
- txt('EXP  '+(a?a.rate.toFixed(2)+'%':'—'),1008,y+381,30,color,216,'right');
+ box(72,y+385,700,19,'#edeef2',10);if(a?.rate>0)box(72,y+385,700*Math.min(1,a.rate/100),19,bright,10);
+ txt('EXP  '+(a?a.rate.toFixed(2)+'%':'—'),1008,y+395,30,color,216,'right');
  const list=a?.symbols||[],diff=changes(a,b);
  function title(t,h,n){box(72,y+h-4,936,2,'#edeef2',1);box(72,y+h+22,8,32,bright,4);txt(t,94,y+h+39,34,'#252737',480,'left',780);txt(n,1008,y+h+39,27,color,480,'right')}
  title('심볼 성장',425,a?'장착 '+list.length+'개':'');
@@ -302,7 +365,7 @@ async function show(d,note=''){
  save.disabled=true;$('prev').disabled=d<=start;$('next').disabled=d>=day.max;
  const [a,b,dates]=await Promise.all([data('get',d),data('get',shift(d,-1)),data('getAllKeys'),ready]);
  if(v!==version)return;
- active=a;prior=b;sprites=[];retryPic.hidden=true;
+ active=a;prior=b;sprites=manual.map(im=>({im}));artStatus();retryPic.hidden=true;
  list.replaceChildren(new Option('저장 기록 · '+dates.length+'일',''),...dates.reverse().map(t=>new Option(t,t)));
  for(let i=0;i<4;i++)$('mat'+i).value=localStorage.getItem('challenge-mat-'+d+'-'+i)??'';
  draw();
@@ -316,7 +379,7 @@ async function show(d,note=''){
  const urls=a.people.flatMap((p,i)=>[...p.symbols.map(s=>s.icon),...changes(viewPerson(p,i),viewPerson(b?.people[i],i)).slice(0,3).flatMap(([x,,o])=>[x.icon,o?.icon])]).filter(Boolean);
  const [loaded]=await Promise.all([Promise.all(a.people.map((p,i)=>spriteFor(p,i,d,dates))),Promise.all([...new Set(urls)].map(getPic))]);
  if(v!==version)return;
- sprites=loaded;
+ sprites=loaded;artStatus();if(sprites.some(x=>!x.im))$('artPanel').open=true;
  for(const sprite of sprites)if(sprite.notice){retryPic.hidden=false;msg.textContent+=' · '+sprite.notice}
  draw();save.disabled=false;
  if(urls.some(u=>!pics.has(u)))msg.textContent+=' · 일부 아이콘을 불러오지 못했어요.'
@@ -335,11 +398,11 @@ const vault=new Promise((resolve,reject)=>{
  r.onupgradeneeded=()=>r.result.createObjectStore('settings');
  r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)
 });
-async function record(mode,value){
+async function record(mode,value,id='owners'){
  const base=await vault;
  return new Promise((resolve,reject)=>{
  const t=base.transaction('settings',mode==='get'?'readonly':'readwrite'),s=t.objectStore('settings');
- const req=mode==='put'?s.put(value,'owners'):s[mode]('owners');
+ const req=mode==='put'?s.put(value,id):s[mode](id);
  t.oncomplete=()=>resolve(req.result);t.onabort=()=>reject(t.error)
  })
 }
@@ -392,5 +455,5 @@ refresh.onclick=async()=>{
  finally{locks.forEach(el=>el.disabled=false);await show(d,note)}
 };
 save.onclick=()=>{let a=document.createElement('a');a.download='챌린저스_'+day.value+'.png';a.href=canvas.toDataURL();a.click()};
-show(today()).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
+Promise.all(names.map(async(n,i)=>{try{const blob=await record('get',null,'challenger-art-'+n);if(blob)manual[i]=await customArt(blob)}catch{}})).then(()=>show(day.value||today())).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
 </script></html>
