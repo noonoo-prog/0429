@@ -74,6 +74,30 @@ function pic(url,x,y,w){
  const scale=w/Math.max(im.width,im.height);c.imageSmoothingEnabled=false;
  c.drawImage(im,x+(w-im.width*scale)/2,y+(w-im.height*scale)/2,im.width*scale,im.height*scale);return true
 }
+const spriteBounds=new WeakMap();
+function drawCharacter(url,y){
+ const im=pics.get(url);if(!im)return;
+ let crop=spriteBounds.get(im);
+ if(!crop){
+  const w=im.naturalWidth,h=im.naturalHeight;
+  if(!w||!h)return;
+  const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;
+  const ctx=tmp.getContext('2d');ctx.drawImage(im,0,0);
+  const pixels=ctx.getImageData(0,0,w,h).data;
+  let left=w,top=h,right=-1,bottom=-1;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+   if(pixels[(j*w+i)*4+3]<12)continue;
+   left=Math.min(left,i);right=Math.max(right,i);
+   top=Math.min(top,j);bottom=Math.max(bottom,j);
+  }
+  if(right<0)return;
+  crop=[left,top,right-left+1,bottom-top+1];spriteBounds.set(im,crop);
+ }
+ const scale=Math.min(268/crop[2],157/crop[3]);
+ const width=Math.round(crop[2]*scale),height=Math.round(crop[3]*scale);
+ c.save();c.imageSmoothingEnabled=false;
+ c.drawImage(im,...crop,Math.round(885-width/2),y+177-height,width,height);c.restore();
+}
 function getPic(url){
  if(!url||pics.has(url)||!/^https:\/\/open\.api\.nexon\.com\//.test(url))return;
  return new Promise(ok=>{const im=new Image();im.crossOrigin='anonymous';let t=setTimeout(()=>{im.onload=null;ok()},8000);im.onload=()=>{clearTimeout(t);pics.set(url,im);ok()};im.onerror=()=>{clearTimeout(t);ok()};im.src=url})
@@ -103,8 +127,8 @@ function card(i,y,a,b){
  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
  c.beginPath();c.roundRect(58,y+26,145,145,14);c.clip();
  c.drawImage(portraits[i],58,y+26,145,145);c.restore();
- txt(names[i],226,y+78,53,'#212332',620,'left',830);txt(roles[i],228,y+136,32,color);
- pic(a?.pic,852,y+18,160);
+ txt(names[i],226,y+78,53,'#212332',514,'left',830);txt(roles[i],228,y+136,32,color);
+ drawCharacter(a?.pic,y);
  const metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],null,['전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
  const col=[72,320,720],width=[205,352,284];
  metrics.forEach((metric,j)=>{
