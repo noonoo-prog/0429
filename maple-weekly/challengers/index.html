@@ -152,7 +152,20 @@ function bodyCenter(pixels,w,h){
  }
  if(n)cx=total/n;
  [top,foot]=band(cx,.18*peak);
- return foot>top?{cx,foot,height:foot-top}:{cx:w/2,foot:h,height:h}
+ if(foot<=top)return {cx:w/2,foot:h,height:h};
+ const height=foot-top,widths=[];
+ // Measure the outer span of the shoes across several sole rows.
+ for(let y=foot-1;y>=Math.max(top,foot-Math.max(2,Math.round(height*.065)));y--){
+  let left=w,right=-1;
+  for(let x=Math.max(0,Math.floor(cx-height*.26));x<Math.min(w,cx+height*.26);x++){
+   if(!solid(x,y))continue;
+   left=Math.min(left,x);right=x
+  }
+  const width=right-left+1;
+  if(width>=height*.14&&width<=height*.43&&Math.abs((left+right+1)/2-cx)<height*.12)widths.push(width)
+ }
+ widths.sort((a,b)=>a-b);
+ return {cx,foot,height,sole:widths[Math.floor(widths.length/2)]}
 }
 function bounds(im){if(!im)return;
  let crop=spriteBounds.get(im);
@@ -187,13 +200,21 @@ function bounds(im){if(!im)return;
 let sprites=[];
 const artCache=new WeakMap();
 function portrait(im){
- if(artCache.has(im))return artCache.get(im);
+
  const crop=bounds(im);if(!crop)return;
+ let target=54;
+ for(const sprite of sprites){
+  const body=bounds(sprite?.im);
+  if(body?.sole)target=Math.min(target,220*body.sole/body.height)
+ }
+ const scale=crop.sole?Math.min(target/crop.sole,220/crop.height):203.2/crop.height;
+ const cached=artCache.get(im);
+ if(cached?.scale===scale)return cached.canvas;
  const canvas=document.createElement('canvas');canvas.width=canvas.height=288;
- const ctx=canvas.getContext('2d'),scale=(254*0.8)/crop.height;
+ const ctx=canvas.getContext('2d');
  ctx.imageSmoothingEnabled=scale<1;
  ctx.drawImage(im,Math.round(144-crop.cx*scale),Math.round(272-crop.foot*scale),Math.round((im.naturalWidth||im.width)*scale),Math.round((im.naturalHeight||im.height)*scale));
- artCache.set(im,canvas);return canvas
+ artCache.set(im,{scale,canvas});return canvas
 }
 function drawCharacter(i,y){
  const im=sprites[i]?.im;if(!im)return;
