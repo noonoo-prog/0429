@@ -21,7 +21,7 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <div class="device"><input type="checkbox" id="remember" checked><label for="remember">이 브라우저에 두 키 저장</label><button id="forget" hidden>저장 키 삭제</button></div>
 <small id="local" role="status">개인 컴퓨터에서만 사용해 주세요. 갱신 성공 후 저장돼요.</small>
 <button id="refresh" disabled>선택일 갱신</button><small>비교할 전날 기록이 없거나 임시 기록이면 함께 조회해요.</small>
-<div role="status" id="msg"></div>
+<div role="status" id="msg"></div><button id="retryPic" hidden>캐릭터 이미지 다시 불러오기</button>
 <details open><summary>선택일 사용량 입력</summary>
 <div class="usage"><small>캐릭터</small><small>솔 에르다</small><small>솔 에르다 조각</small>
 <strong style="color:#955405">오똑</strong><input aria-label="오똑 솔 에르다" id="mat0" inputmode="numeric" maxlength="6" placeholder="—"><input aria-label="오똑 솔 에르다 조각" id="mat1" inputmode="numeric" maxlength="6" placeholder="—">
@@ -75,8 +75,7 @@ function pic(url,x,y,w){
  c.drawImage(im,x+(w-im.width*scale)/2,y+(w-im.height*scale)/2,im.width*scale,im.height*scale);return true
 }
 const spriteBounds=new WeakMap();
-function drawCharacter(url,y){
- const im=pics.get(url);if(!im)return;
+function bounds(im){if(!im)return;
  let crop=spriteBounds.get(im);
  if(!crop){
   const w=im.naturalWidth,h=im.naturalHeight;
@@ -93,10 +92,49 @@ function drawCharacter(url,y){
   if(right<0)return;
   crop=[left,top,right-left+1,bottom-top+1];spriteBounds.set(im,crop);
  }
+ return crop
+}
+let sprites=[];
+function drawCharacter(i,y){
+ const im=sprites[i]?.im,crop=bounds(im);if(!crop)return;
  const scale=Math.min(268/crop[2],157/crop[3]);
  const width=Math.round(crop[2]*scale),height=Math.round(crop[3]*scale);
  c.save();c.imageSmoothingEnabled=false;
  c.drawImage(im,...crop,Math.round(885-width/2),y+177-height,width,height);c.restore();
+}
+const retryPic=$('retryPic');
+retryPic.onclick=()=>show(day.value);
+async function spriteFor(person,i,d,dates){
+ const url=person.pic?.trim();
+ const issue=url?'이미지 로딩 실패':'이미지 주소 없음';
+ const allowed=u=>typeof u==='string'&&/^https:\/\/open\.api\.nexon\.com\//i.test(u);
+ async function load(u,retry=false){
+  if(!allowed(u))return;
+  if(pics.has(u))return pics.get(u);
+  let src;
+  try{
+   const r=await fetch(u,{credentials:'omit',cache:retry?'reload':'default',signal:AbortSignal.timeout(5500)});
+   if(!r.ok)return;
+   const blob=await r.blob();
+   if(!blob.size||blob.size>4000000)return;
+   src=URL.createObjectURL(blob);
+   const im=new Image();im.src=src;await im.decode();
+   if(!bounds(im))return;
+   pics.set(u,im);return im
+  }catch{return}finally{if(src)URL.revokeObjectURL(src)}
+ }
+ const im=await load(url)||await load(url,true);
+ if(im)return {im};
+ const seen=new Set([url]);
+ for(const date of dates.filter(t=>t<d).sort().reverse().slice(0,14)){
+  const old=(await data('get',date))?.people?.[i]?.pic?.trim();
+  if(!old||seen.has(old))continue;
+  seen.add(old);
+  const previous=await load(old);
+  if(previous)return {im:previous,notice:names[i]+' '+issue+' · '+date+' 이미지 사용'};
+  if(seen.size>=3)break;
+ }
+ return {notice:names[i]+' '+issue+' · 선택일 갱신으로 주소를 다시 받아 주세요.'}
 }
 function getPic(url){
  if(!url||pics.has(url)||!/^https:\/\/open\.api\.nexon\.com\//.test(url))return;
@@ -128,7 +166,7 @@ function card(i,y,a,b){
  c.beginPath();c.roundRect(58,y+26,145,145,14);c.clip();
  c.drawImage(portraits[i],58,y+26,145,145);c.restore();
  txt(names[i],226,y+78,53,'#212332',514,'left',830);txt(roles[i],228,y+136,32,color);
- drawCharacter(a?.pic,y);
+ drawCharacter(i,y);
  const metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],null,['전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
  const col=[72,320,720],width=[205,352,284];
  metrics.forEach((metric,j)=>{
@@ -174,15 +212,17 @@ async function show(d,note=''){
  save.disabled=true;$('prev').disabled=d<=start;$('next').disabled=d>=day.max;
  const [a,b,dates]=await Promise.all([data('get',d),data('get',shift(d,-1)),data('getAllKeys'),ready]);
  if(v!==version)return;
- active=a;prior=b;
+ active=a;prior=b;sprites=[];retryPic.hidden=true;
  list.replaceChildren(new Option('저장 기록 · '+dates.length+'일',''),...dates.reverse().map(t=>new Option(t,t)));
  for(let i=0;i<4;i++)$('mat'+i).value=localStorage.getItem('challenge-mat-'+d+'-'+i)??'';
  draw();
  msg.textContent=note+(a?'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b?.live?' · 전날 임시 기록과 비교':''):'저장된 기록이 없어요.');
  if(!a)return;
- const urls=a.people.flatMap((p,i)=>[p.pic,...p.symbols.map(s=>s.icon),...changes(p,b?.people[i]).slice(0,3).flatMap(([x,,o])=>[x.icon,o?.icon])]).filter(Boolean);
- await Promise.all([...new Set(urls)].map(getPic));
+ const urls=a.people.flatMap((p,i)=>[...p.symbols.map(s=>s.icon),...changes(p,b?.people[i]).slice(0,3).flatMap(([x,,o])=>[x.icon,o?.icon])]).filter(Boolean);
+ const [loaded]=await Promise.all([Promise.all(a.people.map((p,i)=>spriteFor(p,i,d,dates))),Promise.all([...new Set(urls)].map(getPic))]);
  if(v!==version)return;
+ sprites=loaded;
+ for(const sprite of sprites)if(sprite.notice){retryPic.hidden=false;msg.textContent+=' · '+sprite.notice}
  draw();save.disabled=false;
  if(urls.some(u=>!pics.has(u)))msg.textContent+=' · 일부 아이콘을 불러오지 못했어요.'
 }
@@ -243,7 +283,7 @@ refresh.onclick=async()=>{
  const keys=names.map((_,i)=>$('key'+i).value.trim()),d=day.value,current=today(),ids={};
  const missing=keys.findIndex(k=>!k);
  if(missing>=0){msg.textContent=names[missing]+' API 키를 입력해 주세요.';$('key'+missing).focus();return}
- const locks=[remember,forget,$('key0'),$('key1'),day,list,$('prev'),$('next'),refresh];locks.forEach(el=>el.disabled=true);++version;save.disabled=true;
+ const locks=[retryPic,remember,forget,$('key0'),$('key1'),day,list,$('prev'),$('next'),refresh];locks.forEach(el=>el.disabled=true);++version;save.disabled=true;
  let note='';
  try{
  msg.textContent='두 캐릭터 조회 중…';await snapshot(d,keys,ids,current);
