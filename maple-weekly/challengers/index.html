@@ -121,26 +121,38 @@ function pic(url,x,y,w){
 }
 const spriteBounds=new WeakMap();
 // Anchor the portrait on dense, opaque pixels near the character's body.
+// Fit the dense head-to-foot band, ignoring transparent margins and lateral weapons.
 function bodyCenter(pixels,w,h){
- const unit=Math.max(1,Math.min(w,h)/96),stride=w+1;
- const sum=new Float64Array(stride*(h+1));
- for(let y=0;y<h;y++){
-  let row=0;
-  for(let x=0;x<w;x++){
-   const a=pixels[(y*w+x)*4+3]/255;
-   row+=a*a;
-   sum[(y+1)*stride+x+1]=sum[y*stride+x+1]+row;
+ const solid=(x,y)=>pixels[(y*w+x)*4+3]>=160;
+ const col=new Int32Array(w);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(solid(x,y))col[x]++;
+ const peak=col.reduce((a,b)=>Math.max(a,b),0);
+ if(!peak)return {cx:w/2,foot:h,height:h};
+ const radius=Math.max(1,Math.round(peak*.12));
+ let best=0,cx=0,score=0;
+ for(let x=-radius;x<w;x++){
+  score+=(col[x+radius]||0)-(col[x-radius-1]||0);
+  if(x>=0&&score>best){best=score;cx=x}
+ }
+ const band=(center,half)=>{
+  const left=Math.max(0,Math.floor(center-half)),right=Math.min(w,Math.ceil(center+half));
+  let top=h,foot=0;
+  for(let y=0;y<h;y++){
+   let count=0;
+   for(let x=left;x<right;x++)if(solid(x,y))count++;
+   if(count>=Math.max(1,(right-left)*.16)){top=Math.min(top,y);foot=y+1}
   }
+  return [top,foot]
+ };
+ let [top,foot]=band(cx,.18*peak);
+ let total=0,n=0;
+ for(let y=top;y<top+(foot-top)*.57;y++){
+  for(let x=Math.max(0,Math.floor(cx-.5*peak));x<Math.min(w,cx+.5*peak);x++)
+   if(solid(x,y)){total+=x+.5;n++}
  }
- const rx=Math.min(Math.floor(w/2),Math.round(14*unit)),ry=Math.min(Math.floor(h/2),Math.round(17*unit));
- let best=-1,cx=w/2,cy=h/2;
- for(let y=ry;y<=h-ry;y++)for(let x=rx;x<=w-rx;x++){
-  const top=(y-ry)*stride,bottom=(y+ry)*stride;
-  const area=sum[bottom+x+rx]-sum[top+x+rx]-sum[bottom+x-rx]+sum[top+x-rx];
-  const score=area/(1+0.85*((x-w/2)/(32*unit))**2+0.32*((y-h*.54)/(32*unit))**2);
-  if(score>best){best=score;cx=x;cy=y}
- }
- return {cx,cy:cy+unit,unit}
+ if(n)cx=total/n;
+ [top,foot]=band(cx,.18*peak);
+ return foot>top?{cx,foot,height:foot-top}:{cx:w/2,foot:h,height:h}
 }
 function bounds(im){if(!im)return;
  let crop=spriteBounds.get(im);
@@ -178,23 +190,16 @@ function portrait(im){
  if(artCache.has(im))return artCache.get(im);
  const crop=bounds(im);if(!crop)return;
  const canvas=document.createElement('canvas');canvas.width=canvas.height=288;
- const ctx=canvas.getContext('2d'),scale=crop.custom||6.0/crop.unit;
- ctx.imageSmoothingEnabled=!!crop.custom;
- ctx.drawImage(im,Math.round(144-crop.cx*scale),Math.round(144-crop.cy*scale),Math.round((im.naturalWidth||im.width)*scale),Math.round((im.naturalHeight||im.height)*scale));
- // Feather effects at the frame edges without changing the face.
- ctx.globalCompositeOperation='destination-in';
- for(const vertical of [false,true]){
-  const mask=ctx.createLinearGradient(0,0,vertical?0:288,vertical?288:0);
-  mask.addColorStop(0,'transparent');mask.addColorStop(.055,'black');mask.addColorStop(.945,'black');mask.addColorStop(1,'transparent');
-  ctx.fillStyle=mask;ctx.fillRect(0,0,288,288)
- }
+ const ctx=canvas.getContext('2d'),scale=254/crop.height;
+ ctx.imageSmoothingEnabled=scale<1;
+ ctx.drawImage(im,Math.round(144-crop.cx*scale),Math.round(272-crop.foot*scale),Math.round((im.naturalWidth||im.width)*scale),Math.round((im.naturalHeight||im.height)*scale));
  artCache.set(im,canvas);return canvas
 }
 function drawCharacter(i,y){
  const im=sprites[i]?.im;if(!im)return;
  const art=portrait(im);if(!art)return;
- c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
- c.drawImage(art,742,y-29,272,272);c.restore()
+ c.save();c.imageSmoothingEnabled=false;
+ c.drawImage(art,734,y-38,288,288);c.restore()
 }
 async function customArt(blob){
  const im=await createImageBitmap(blob);
@@ -208,7 +213,7 @@ async function customArt(blob){
   l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,j);b=Math.max(b,j)
  }
  if(!transparent||r<0)throw Error('투명 배경');
- spriteBounds.set(im,{cx:(l+r+1)/2,cy:(t+b+1)/2,custom:264/Math.max(r-l+1,b-t+1)});
+ spriteBounds.set(im,bodyCenter(pixels,im.width,im.height));
  return im
 }
 const manual=[null,null];
