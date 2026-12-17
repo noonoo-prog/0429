@@ -20,7 +20,8 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <input type="password" id="key1" autocomplete="off" placeholder="츠죠의 넥슨 Open API 키">
 <div class="device"><input type="checkbox" id="remember" checked><label for="remember">이 브라우저에 두 키 저장</label><button id="forget" hidden>저장 키 삭제</button></div>
 <small id="local" role="status">개인 컴퓨터에서만 사용해 주세요. 갱신 성공 후 저장돼요.</small>
-<button id="refresh" disabled>선택일 갱신</button><small>각자 날짜별 조회 기록 중 최고 전투력과 당시 장비를 비교해요. 전날 기록이 없거나 임시 기록이면 함께 조회해요.</small>
+<details open><summary>보스용 프리셋</summary><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small></details>
+<button id="refresh" disabled>선택일 갱신</button><small>선택한 번호끼리 전날과 비교해요. 최고 전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
 <div role="status" id="msg"></div><button id="retryPic" hidden>캐릭터 이미지 다시 불러오기</button>
 <details open><summary>선택일 사용량 입력</summary>
 <div class="usage"><small>캐릭터</small><small>솔 에르다</small><small>솔 에르다 조각</small>
@@ -50,9 +51,38 @@ async function api(path,params,key){
 function peakFor(person,previous){
  const peak=previous?.peak||previous;
  const best=peak&&peak.power>person.power?peak:person;
- return {...person,peak:{power:best.power,gear:best.gear}}
+ return {...person,peak:{power:best.power}}
 }
-function atPeak(p){return p?.peak?{...p,...p.peak}:p}
+const toItem=i=>({slot:i.item_equipment_slot,name:i.item_name,icon:i.item_icon,stars:Number(i.starforce),pot:i.potential_option_grade,extra:i.additional_potential_option_grade});
+const selectors=Array.from({length:4},(_,j)=>$('pre'+j));
+function selected(i){return [selectors[i*2].value,selectors[i*2+1].value]}
+selectors.forEach((el,j)=>{
+ const id='challengers-preset-'+names[Math.floor(j/2)]+'-'+(j%2);
+ const saved=localStorage.getItem(id);if(['1','2','3'].includes(saved))el.value=saved;
+ el.onchange=()=>{
+  try{localStorage.setItem(id,el.value);$('savedPre').textContent='선택한 번호를 저장했어요.'}
+  catch{$('savedPre').textContent='이 브라우저에 저장할 수 없어요.'}
+  show(day.value)
+ }
+});
+function presets(e,u){
+ return [1,2,3].map(n=>{
+ const eq=e['item_equipment_preset_'+n],ab=u?.['ability_preset_'+n]?.ability_info;
+ const items=eq?.length?eq:Number(e.preset_no)===n?e.item_equipment:null;
+ const lines=ab?.length?ab:Number(u?.preset_no)===n?u.ability_info:null;
+ return {gear:items?.length?items.map(toItem):null,ability:lines?.length?lines.map(l=>({no:String(l.ability_no),grade:l.ability_grade,value:l.ability_value})):null}
+ })
+}
+function viewPerson(p,i){
+ if(!p)return;
+ const [g,a]=selected(i);
+ return {...p,power:p.peak?.power??p.power,gear:p.sets?.[g-1]?.gear,ability:p.sets?.[a-1]?.ability}
+}
+function missing(a,b){
+ if(!a||!b)return '';
+ return [(!a.gear||!b.gear)&&'장비',(!a.ability||!b.ability)&&'어빌리티'].filter(Boolean).join('·')
+}
+
 async function saveSnapshot(d,people,live){
  const base=await db;
  return new Promise((ok,no)=>{
@@ -69,9 +99,10 @@ async function snapshot(d,keys,ids,current){
  const ocid=ids[n]??=(await api('id',{character_name:n},key)).ocid;
  const read=p=>api('character/'+p,{ocid,...(d===current?{}:{date:d})},key);
  const b=await read('basic'),s=await read('stat'),a=await read('symbol-equipment'),e=await read('item-equipment');
+ const ability=await read("ability").catch(()=>null);
  const power=s.final_stat?.find(x=>x.stat_name==='전투력')?.stat_value;
  if(!b.character_level||power==null||!Number.isFinite(Number(power))||!Array.isArray(a.symbol)||!Array.isArray(e.item_equipment))throw Error('조회 데이터가 불완전해요.');
- people.push({level:b.character_level,exp:b.character_exp,rate:Number(b.character_exp_rate),pic:b.character_image,power:Number(power),symbols:a.symbol.map(i=>({name:i.symbol_name,lv:i.symbol_level,icon:i.symbol_icon})),gear:e.item_equipment.map(i=>({slot:i.item_equipment_slot,name:i.item_name,icon:i.item_icon,stars:Number(i.starforce),pot:i.potential_option_grade,extra:i.additional_potential_option_grade}))})
+ people.push({level:b.character_level,exp:b.character_exp,rate:Number(b.character_exp_rate),pic:b.character_image,power:Number(power),symbols:a.symbol.map(i=>({name:i.symbol_name,lv:i.symbol_level,icon:i.symbol_icon})),sets:presets(e,ability),abilityFailed:!ability})
  }catch(err){throw Error(n+' · '+err.message)}
  }
  await saveSnapshot(d,people,d===current)
@@ -199,6 +230,13 @@ const delta=n=>(n>0?'+':'')+count(n);
 function changes(a,b){
  if(!a||!b)return [];
  let out=[];
+ if(a.ability&&b.ability){
+ for(const l of a.ability){
+ const old=b.ability.find(t=>t.no===l.no);
+ if(!old||old.grade!==l.grade||old.value!==l.value)out.push([{slot:'어빌 '+l.no+'줄'},(l.grade||'')+' · '+l.value])
+ }
+ }
+ if(!a.gear||!b.gear)return out;
  for(const i of a.gear){
  const o=b.gear.find(j=>j.slot===i.slot);
  if(!o||o.name!==i.name)out.push([i,(o?o.name+' → ':'신규 · ')+i.name,o]);
@@ -245,8 +283,9 @@ function card(i,y,a,b){
  list.forEach((s,j)=>{let w=980/list.length,x=50+w*(j+.5),old=b?.symbols.find(v=>v.name===s.name),inc=old?s.lv-old.lv:0;
  if(!pic(s.icon,x-28,y+500,Math.min(w-3,56)))txt(s.name.split(':').pop().trim(),x,y+529,22,color,w-4,'center');
  txt('Lv.'+s.lv,x,y+581,25,'#20212a',w-4,'center');if(inc||b&&!old)txt(old?delta(inc):'신규',x,y+611,23,color,w-3,'center')});
- title('장비 변화 · 최고 전투력 기준',641,diff.length>3?'총 '+diff.length+'건 · 3건 표시':b?diff.length+'건':'');
- if(!diff.length)txt(!a?'—':b?'변경 없음':day.value===start?'첫날 기준 기록':'전날 기록 없음',540,y+766,30,'#868992',900,'center');
+ const [gNo,aNo]=selected(i),gap=missing(a,b);
+ title('장비 '+gNo+'번 · 어빌 '+aNo+'번 변화',641,gap?gap+' 미확인':diff.length>3?'총 '+diff.length+'건 · 3건 표시':b?diff.length+'건':'');
+ if(!diff.length)txt(!a?'—':gap?'비교할 프리셋 기록 부족':b?'변경 없음':day.value===start?'첫날 기준 기록':'전날 기록 없음',540,y+766,30,'#868992',900,'center');
  diff.slice(0,3).forEach(([item,label,o],j)=>{let h=y+725+46*j;pic(item.icon,60,h-19,38);txt(item.slot,111,h,28,'#282832',192);if(o)pic(o.icon,310,h-18,36);txt(label,1013,h,29,color,660,'right')})
 }
 let version=0,active,prior;
@@ -255,7 +294,7 @@ function draw(){
  box(0,0,1080,1920,'#f6f7fa',0);box(30,36,57,7,'#f5bb30',0);box(87,36,57,7,'#fc609e',0);
  txt('챌린저스 '+(1+(Date.parse(d)-Date.parse(start))/86400000)+'일차',35,97,62,'#1d2030',610,'left',850);
  txt(d.replaceAll('-','.')+' · '+'일월화수목금토'[new Date(d).getUTCDay()]+'요일',1044,104,32,'#54565c',405,'right');
- for(let i=0;i<2;i++)card(i,155+i*878,atPeak(active?.people[i]),atPeak(prior?.people[i]));
+ for(let i=0;i<2;i++)card(i,155+i*878,viewPerson(active?.people[i],i),viewPerson(prior?.people[i],i));
 }
 const msg=$('msg'),save=$('save'),refresh=$('refresh'),list=$('historyList');
 async function show(d,note=''){
@@ -269,7 +308,12 @@ async function show(d,note=''){
  draw();
  msg.textContent=note+(a?'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b?.live?' · 전날 임시 기록과 비교':''):'저장된 기록이 없어요.');
  if(!a)return;
- const urls=a.people.flatMap((p,i)=>[...p.symbols.map(s=>s.icon),...changes(atPeak(p),atPeak(b?.people[i])).slice(0,3).flatMap(([x,,o])=>[x.icon,o?.icon])]).filter(Boolean);
+ a.people.forEach((p,i)=>{
+ const current=viewPerson(p,i),prev=viewPerson(b?.people[i],i);
+ if(!p.sets||prev&&!prev.sets)msg.textContent+=' · '+names[i]+' 기존 기록은 선택일 갱신이 필요해요.';
+ else if(!current.gear||!current.ability||missing(current,prev))msg.textContent+=' · '+names[i]+' '+(missing(current,prev||current))+' 프리셋 미설정 또는 조회 불가';
+ });
+ const urls=a.people.flatMap((p,i)=>[...p.symbols.map(s=>s.icon),...changes(viewPerson(p,i),viewPerson(b?.people[i],i)).slice(0,3).flatMap(([x,,o])=>[x.icon,o?.icon])]).filter(Boolean);
  const [loaded]=await Promise.all([Promise.all(a.people.map((p,i)=>spriteFor(p,i,d,dates))),Promise.all([...new Set(urls)].map(getPic))]);
  if(v!==version)return;
  sprites=loaded;
@@ -334,13 +378,13 @@ refresh.onclick=async()=>{
  const keys=names.map((_,i)=>$('key'+i).value.trim()),d=day.value,current=today(),ids={};
  const missing=keys.findIndex(k=>!k);
  if(missing>=0){msg.textContent=names[missing]+' API 키를 입력해 주세요.';$('key'+missing).focus();return}
- const locks=[retryPic,remember,forget,$('key0'),$('key1'),day,list,$('prev'),$('next'),refresh];locks.forEach(el=>el.disabled=true);++version;save.disabled=true;
+ const locks=[...selectors,retryPic,remember,forget,$('key0'),$('key1'),day,list,$('prev'),$('next'),refresh];locks.forEach(el=>el.disabled=true);++version;save.disabled=true;
  let note='';
  try{
  msg.textContent='두 캐릭터 조회 중…';await snapshot(d,keys,ids,current);
  if(remember.checked)try{await keep(keys)}catch{localNote.textContent='성장 기록은 저장했지만 API 키 저장에 실패했어요.'}
  const before=shift(d,-1),old=await data('get',before);
- if(d>start&&(!old||old.live)){
+ if(d>start&&(!old||old.live||old.people.some(p=>!p.sets||p.abilityFailed))){
  msg.textContent='전날 기록 확인 중…';
  try{await snapshot(before,keys,ids,current)}catch(err){note='전날 조회 실패 · '+err.message+' / '}
  }
