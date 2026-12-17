@@ -377,7 +377,7 @@ function card(i,y,a,b){
  if(!pic(s.icon,x-28,y+500,Math.min(w-3,56)))txt(s.name.split(':').pop().trim(),x,y+529,22,color,w-4,'center');
  txt('Lv.'+s.lv,x,y+581,25,'#20212a',w-4,'center');if(inc||b&&!old)txt(old?delta(inc):'신규',x,y+611,23,color,w-3,'center')});
  const [gNo,aNo]=selected(i),gap=missing(a,b);
- title('장비 '+gNo+'번 · 어빌 '+aNo+'번 변화',641,gap?gap+' 미확인':diff.length>3?'총 '+diff.length+'건 · 3건 표시':b?diff.length+'건':'');
+ title('장비 변화',641,gap?gap+' 미확인':diff.length>3?'총 '+diff.length+'건 · 3건 표시':b?diff.length+'건':'');
  if(!diff.length)txt(!a?'—':gap?'비교할 프리셋 기록 부족':b?'변경 없음':day.value===start?'첫날 기준 기록':'전날 기록 없음',540,y+766,30,'#868992',900,'center');
  diff.slice(0,3).forEach(([item,label,o],j)=>{let h=y+725+46*j;pic(item.icon,60,h-19,38);txt(item.slot,111,h,28,'#282832',192);if(o)pic(o.icon,310,h-18,36);txt(label,1013,h,29,color,660,'right')})
 }
