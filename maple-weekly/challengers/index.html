@@ -21,7 +21,7 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <div class="device"><input type="checkbox" id="remember" checked><label for="remember">이 브라우저에 두 키 저장</label><button id="forget" hidden>저장 키 삭제</button></div>
 <small id="local" role="status">개인 컴퓨터에서만 사용해 주세요. 갱신 성공 후 저장돼요.</small>
 <details open><summary>보스용 프리셋</summary><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small></details>
-<button id="refresh" disabled>선택일 갱신</button><small>선택한 번호끼리 전날과 비교해요. 최고 전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
+<button id="refresh" disabled>선택일 갱신</button><small>선택한 번호끼리 전날과 비교해요. 전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
 <div role="status" id="msg"></div><button id="retryPic" hidden>캐릭터 이미지 다시 불러오기</button>
 <details id="artPanel"><summary>게임 캐릭터 · 투명 PNG</summary>
 <p>이미지를 직접 넣으면 이 브라우저에서 해당 캐릭터에 우선 적용돼요. 원본에 투명 배경이 있는 PNG를 사용해 주세요.</p>
@@ -199,7 +199,7 @@ function drawCharacter(i,y){
  const im=sprites[i]?.im;if(!im)return;
  const art=portrait(im);if(!art)return;
  c.save();c.imageSmoothingEnabled=false;
- c.drawImage(art,734,y-38,288,288);c.restore()
+ c.drawImage(art,734,y-60,288,288);c.restore()
 }
 async function customArt(blob){
  const im=await createImageBitmap(blob);
@@ -350,7 +350,7 @@ function card(i,y,a,b){
  c.drawImage(portraits[i],58,y+38,145,145);c.restore();
  txt(names[i],226,y+89,53,'#212332',514,'left',830);txt(roles[i],228,y+147,32,color);
  drawCharacter(i,y);
- const metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],null,['최고 전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
+ const metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],null,['전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
  const col=[72,320,720],width=[205,352,284];
  metrics.forEach((metric,j)=>{
  const x=col[j],w=width[j];
