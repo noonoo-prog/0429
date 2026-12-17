@@ -351,7 +351,7 @@ function card(i,y,a,b){
  const x=col[j],w=width[j];
  if(j)box(x-24,y+236,2,119,'#eceef3',1);
  if(j===1){
- txt('코어 기준 추정 · 사용 / 누적',x+w/2,y+244,23,'#666b7a',w,'center',600);
+ txt('솔에르다 사용 - 누적',x+w/2,y+244,23,'#666b7a',w,'center',600);
  coreUsage(a,b).forEach(([used,total],row)=>{
  const h=y+290+row*50;
  if(solIcons.naturalWidth)c.drawImage(solIcons,row?128:20,18,76,76,x,h-22,44,44);
