@@ -27,7 +27,7 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <p>이미지를 직접 넣으면 이 브라우저에서 해당 캐릭터에 우선 적용돼요. 원본에 투명 배경이 있는 PNG를 사용해 주세요.</p>
 <label for="file0">불독드레스업</label><input type="file" id="file0" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png0" disabled>투명 PNG 저장</button><button style="width:auto" id="reset0" hidden>기본으로</button></div><small id="info0"></small><label for="file1">츠탁</label><input type="file" id="file1" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png1" disabled>투명 PNG 저장</button><button style="width:auto" id="reset1" hidden>기본으로</button></div><small id="info1"></small></details>
 <details open><summary>HEXA 코어 사용량 추정 · 선택일 / 누적</summary><p id="coreSummary" style="white-space:pre-line"></p><small>선택일 갱신 시 코어 레벨로 자동 계산해요. 누적은 현재 코어의 표준 비용, 선택일은 전날과의 차이예요. 첫날은 0부터 계산하며 비교가 어려우면 —로 표시해요. HEXA 스탯, 이벤트 지원, 초기화·환급은 반영하지 않아요.</small></details>
-<button id="save" disabled>PNG 저장 · 1080 × 1920</button>
+<button id="save" disabled>PNG 저장 · 1296 × 2304 (120%)</button>
 <p>기록은 이 브라우저에 저장돼요. 날짜를 바꾸면 저장된 기록만 열어요. 오늘 수치는 조회 시점 기준이에요.</p>
 <footer>Data based on NEXON Open API</footer></aside>
 <canvas width="1080" height="1920" id="sheet" aria-label="오똑과 츠죠의 일별 성장표"></canvas></main>
@@ -107,7 +107,8 @@ async function snapshot(d,keys,ids,current){
  }
  await saveSnapshot(d,people,d===current)
 }
-const canvas=$('sheet'),c=canvas.getContext('2d'),pics=new Map();
+const canvas=$('sheet'),pics=new Map();
+let c=canvas.getContext('2d');
 function box(x,y,w,h,color,r=14,line){
  c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=color;c.fill();if(line){c.lineWidth=2;c.strokeStyle=line;c.stroke()}
 }
@@ -510,6 +511,16 @@ refresh.onclick=async()=>{
  }catch(err){note='갱신 실패 · '+err.message+' / '}
  finally{locks.forEach(el=>el.disabled=false);await show(d,note)}
 };
-save.onclick=()=>{let a=document.createElement('a');a.download='챌린저스_'+day.value+'.png';a.href=canvas.toDataURL();a.click()};
+save.onclick=()=>{
+ const output=document.createElement('canvas'),preview=c;
+ output.width=1296;output.height=2304;
+ try{
+  c=output.getContext('2d');
+  c.scale(output.width/canvas.width,output.height/canvas.height);
+  draw();
+ }finally{c=preview}
+ const a=document.createElement('a');
+ a.download='챌린저스_'+day.value+'.png';a.href=output.toDataURL('image/png');a.click()
+};
 Promise.all(names.map(async(n,i)=>{try{const blob=await record('get',null,'challenger-art-'+n);if(blob)manual[i]=await customArt(blob)}catch{}})).then(()=>show(day.value||today())).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
 </script></html>
