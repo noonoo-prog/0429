@@ -9,7 +9,7 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 .device{display:flex;align-items:center;gap:6px;margin:11px 0}.device input{width:17px;height:17px;accent-color:#292d41}.device label{margin:0;font-size:13px;flex:1}.device button{width:auto;padding:4px 7px;font-size:12px}
 #local{display:block;font-size:12px;line-height:1.45}
 @media(max-width:800px){main{display:flex;flex-direction:column;gap:14px;max-width:580px}aside{width:100%;padding:16px;margin:0}canvas{width:100%}}
-</style>
+.usage{display:grid;grid-template-columns:50px 1fr 1.2fr;gap:7px;align-items:center;text-align:center;margin:9px 0}.usage input{text-align:right;padding:8px}.usage small{font-size:12px}summary{font-weight:700}</style>
 <main><aside><a href="../">← 0429</a><h1>챌린저스</h1>
 <p>2026.12.17 시작 · 한국 시간 기준<br>갱신 버튼을 누를 때만 두 캐릭터를 조회해요.</p>
 <label for="day">기록 날짜</label><div class="row"><button id="prev" aria-label="전날">‹</button><input type="date" id="day" min="2026-12-17"><button id="next" aria-label="다음 날">›</button></div>
@@ -22,7 +22,11 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <small id="local" role="status">개인 컴퓨터에서만 사용해 주세요. 갱신 성공 후 저장돼요.</small>
 <button id="refresh" disabled>선택일 갱신</button><small>비교할 전날 기록이 없거나 임시 기록이면 함께 조회해요.</small>
 <div role="status" id="msg"></div>
-<details><summary>획득 경험치 직접 입력</summary><p>레벨이 바뀐 날은 레벨 변화를 표시해요. 직접 입력하면 해당 날짜에 저장돼요.</p><label for="exp0">오똑</label><input id="exp0" maxlength="14" placeholder="예) 3조 5,200억"><label for="exp1">츠죠</label><input id="exp1" maxlength="14" placeholder="예) 2조 8,100억"></details>
+<details open><summary>선택일 사용량 입력</summary>
+<div class="usage"><small>캐릭터</small><small>솔 에르다</small><small>솔 에르다 조각</small>
+<strong style="color:#955405">오똑</strong><input aria-label="오똑 솔 에르다" id="mat0" inputmode="numeric" maxlength="6" placeholder="—"><input aria-label="오똑 솔 에르다 조각" id="mat1" inputmode="numeric" maxlength="6" placeholder="—">
+<strong style="color:#bb3066">츠죠</strong><input aria-label="츠죠 솔 에르다" id="mat2" inputmode="numeric" maxlength="6" placeholder="—"><input aria-label="츠죠 솔 에르다 조각" id="mat3" inputmode="numeric" maxlength="6" placeholder="—"></div>
+<small>직접 입력한 수량은 날짜별로 이 브라우저에 저장돼요.</small></details>
 <button id="save" disabled>PNG 저장 · 1080 × 1920</button>
 <p>기록은 이 브라우저에 저장돼요. 날짜를 바꾸면 저장된 기록만 열어요. 오늘 수치는 조회 시점 기준이에요.</p>
 <footer>Data based on NEXON Open API</footer></aside>
@@ -101,12 +105,20 @@ function card(i,y,a,b){
  c.drawImage(portraits[i],58,y+26,145,145);c.restore();
  txt(names[i],226,y+78,53,'#212332',620,'left',830);txt(roles[i],228,y+136,32,color);
  pic(a?.pic,852,y+18,160);
- const override=$('exp'+i).value.trim(),same=a&&b&&a.level===b.level;
- let metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],[override||same?'획득 경험치':b?'레벨 변화':'현재 경험치',override||(same?delta(a.exp-b.exp):a&&b?b.level+' → '+a.level:a?count(a.exp):'—'),''],['전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
- const col=[72,334,711],width=[220,332,290];
- metrics.forEach(([k,v,d],j)=>{
+ const metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],null,['전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
+ const col=[72,320,720],width=[205,352,284];
+ metrics.forEach((metric,j)=>{
  const x=col[j],w=width[j];
- if(j)box(x-24,y+213,2,111,'#eceef3',1);
+ if(j)box(x-24,y+213,2,124,'#eceef3',1);
+ if(j===1){
+ ['솔 에르다','솔 에르다 조각'].forEach((name,row)=>{
+ const value=$('mat'+(2*i+row)).value,h=y+245+row*61;
+ txt(name,x,h,29,'#55596c',174,'left',650);
+ txt(value===''?'—':Number(value).toLocaleString('ko-KR')+'개',x+w,h,35,color,170,'right',780);
+ });
+ return
+ }
+ const [k,v,d]=metric;
  txt(k,x,y+222,29,'#666b7a',w,'left',610);
  txt(v,x,y+279,j===1?43:50,j===2?color:'#212332',w,'left',810);
  if(d)txt(d,x,y+327,28,color,w,'left',680);
@@ -140,7 +152,7 @@ async function show(d,note=''){
  if(v!==version)return;
  active=a;prior=b;
  list.replaceChildren(new Option('저장 기록 · '+dates.length+'일',''),...dates.reverse().map(t=>new Option(t,t)));
- for(let i=0;i<2;i++)$('exp'+i).value=localStorage.getItem('challenge-exp-'+d+i)||'';
+ for(let i=0;i<4;i++)$('mat'+i).value=localStorage.getItem('challenge-mat-'+d+'-'+i)??'';
  draw();
  msg.textContent=note+(a?'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b?.live?' · 전날 임시 기록과 비교':''):'저장된 기록이 없어요.');
  if(!a)return;
@@ -154,7 +166,10 @@ day.onfocus=()=>day.max=today();
 day.onchange=()=>show(day.value);
 $('prev').onclick=()=>show(shift(day.value,-1));$('next').onclick=()=>show(shift(day.value,1));
 list.onchange=()=>list.value&&show(list.value);
-for(let i=0;i<2;i++)$('exp'+i).oninput=e=>{localStorage.setItem('challenge-exp-'+day.value+i,e.target.value);draw()};
+for(let i=0;i<4;i++)$('mat'+i).oninput=e=>{
+ const input=e.target;input.value=input.value.replace(/[^0-9]/g,'').slice(0,6);
+ localStorage.setItem('challenge-mat-'+day.value+'-'+i,input.value);draw()
+};
 const remember=$('remember'),forget=$('forget'),localNote=$('local');
 const vault=new Promise((resolve,reject)=>{
  const r=indexedDB.open('0429-challengers-device',1);
