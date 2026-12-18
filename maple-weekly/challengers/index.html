@@ -28,6 +28,7 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <p>기본은 선택한 날짜의 API 코디예요. PNG를 올리면 등록한 이미지를 사용하고, 코디 갱신에 성공하면 API로 돌아와요. 등록한 파일은 유지됩니다.</p>
 <label for="file0">불독드레스업</label><input type="file" id="file0" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png0" disabled>투명 PNG 저장</button><button style="width:auto" id="reset0" hidden>기본으로</button></div><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 등록한 PNG 우선 사용</label><small id="info0"></small><label for="file1">츠탁</label><input type="file" id="file1" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png1" disabled>투명 PNG 저장</button><button style="width:auto" id="reset1" hidden>기본으로</button></div><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 등록한 PNG 우선 사용</label><small id="info1"></small></details>
 <details open><summary>HEXA 코어 사용량 추정 · 선택일 / 누적</summary><p id="coreSummary" style="white-space:pre-line"></p><small>선택일 갱신 시 코어 레벨로 자동 계산해요. 누적은 현재 코어의 표준 비용, 선택일은 전날과의 차이예요. 첫날은 0부터 계산하며 비교가 어려우면 —로 표시해요. HEXA 스탯, 이벤트 지원, 초기화·환급은 반영하지 않아요.</small></details>
+<button id="costRefresh" disabled>강화 메소만 다시 조회</button>
 <details id="mesos"><summary>선택일 강화 메소</summary>
 <p>선택일 갱신 시 각 API 키 소유 계정에서 해당 캐릭터의 하루 기록을 합산해요. 각자 본인 키를 사용해 주세요. 장비 변화에 숨긴 부위와 실패한 시도도 포함해요.</p>
 <div id="mesoBody"></div>
@@ -64,7 +65,7 @@ function peakFor(person,previous){
  const best=peak&&peak.power>person.power?peak:person;
  return {...person,peak:{power:best.power}}
 }
-const toItem=i=>({slot:i.item_equipment_slot,name:i.item_name,icon:i.item_icon,stars:Number(i.starforce),pot:i.potential_option_grade,extra:i.additional_potential_option_grade,
+const toItem=i=>({level:Number(i.item_base_option?.base_equipment_level)||Number(i.item_level)||null,slot:i.item_equipment_slot,name:i.item_name,icon:i.item_icon,stars:Number(i.starforce),pot:i.potential_option_grade,extra:i.additional_potential_option_grade,
  detail:1,scroll:i.scroll_upgrade==null?null:Number(i.scroll_upgrade),ring:i.special_ring_level==null?null:Number(i.special_ring_level),
  bonus:i.item_add_option??null,scrollStats:i.item_etc_option??null,
  lines:[1,2,3].map(n=>i['potential_option_'+n]||'').sort(),
@@ -118,11 +119,12 @@ const resetPrices=[
 ];
 function resetCost(row,level){
  const type=String(row.potential_type||'');
- if(!/잠재|potential/i.test(type)||/소울|soul/i.test(type)||!level)return null;
- const extra=/에디|additional/i.test(type)?1:0;
+ if(/소울|soul/i.test(type)||!level)return null;
+ const extra=/에디|additional/i.test(type)?1:/잠재|potential|일반|기본|normal/i.test(type)?0:null;
+ if(extra==null)return null;
  const options=extra?row.before_additional_potential_option:row.before_potential_option;
  const grade=options?.[0]?.grade||(extra?row.additional_potential_option_grade:row.potential_option_grade);
- const index=['레어','에픽','유니크','레전드리'].indexOf(grade);
+ const index=['레어','에픽','유니크','레전드리'].indexOf(String(grade||'').trim().replace('레전더리','레전드리'));
  return resetPrices[extra][level<160?0:level<200?1:level<250?2:3][index]??null
 }
 function starCost(row,level){
@@ -142,7 +144,22 @@ function starCost(row,level){
  }
  return Math.round(base*(100-off)/100)+(activeFlag(row.destroy_defence)?base*2:0)
 }
-const itemKey=name=>String(name||'').normalize('NFC').replace(/\s+/g,'');
+const itemKey=name=>String(name||'').normalize('NFC').replace(/\s+/g,'').replace(/\(\+\d+\)$/,'');
+// Fixed equip requirements only. Observed item fields take precedence.
+const earlyLevels=new Map([
+ [100,['아쿠아틱 레터 눈장식','블랙 매그넘']],
+ [110,['응축된 힘의 결정석','실버블라썸 링']],
+ [120,['혼테일의 목걸이','카오스 혼테일의 목걸이','매커네이터 펜던트','로얄 블랙메탈 숄더','고귀한 이피아의 반지']],
+ [130,['데아 시두스 이어링','지옥의 불꽃','플라즈마 하트']],
+ [135,['블랙빈 마크']],
+ [140,['골든 클로버 벨트','도미네이터 펜던트','마이스터 링','트와일라이트 마크','데이브레이크 펜던트']],
+ [145,['파풀라투스 마크']],[150,['분노한 자쿰의 벨트']],
+ [160,['가디언 엔젤 링','여명의 가디언 엔젤 링','에스텔라 이어링','고통의 근원','루즈 컨트롤 머신 마크','마력이 깃든 안대']]
+].flatMap(([level,names])=>names.map(n=>[itemKey(n),level])));
+function levelOf(g){
+ const n=Number(g?.item_base_option?.base_equipment_level)||Number(g?.item_level)||Number(g?.base_equipment_level);
+ return Number.isInteger(n)&&n>0&&n<=300?n:null
+}
 async function attempts(type,date,key,name){
  const seen=new Set(),pages=new Set(),rows=[];
  let cursor;
@@ -168,29 +185,33 @@ async function attempts(type,date,key,name){
  }while(cursor);
  return rows
 }
-async function spending(date,key,name,e){
- const levels=new Map();
+async function spending(date,key,name,e,stored=[]){
+ const levels=new Map(earlyLevels);
+ for(const g of stored)if(g.level>0)levels.set(itemKey(g.name),g.level);
  for(const g of [e.item_equipment,...[1,2,3].map(n=>e['item_equipment_preset_'+n])].flat()){
-  const level=Number(g?.item_base_option?.base_equipment_level)||Number(g?.item_level);
+  const level=levelOf(g);
   if(level>0&&g?.item_name)levels.set(itemKey(g.item_name),level)
  }
  const results=await Promise.allSettled(['starforce','potential'].map(t=>attempts(t,date,key,name)));
  for(const res of results)if(res.status==='fulfilled')for(const row of res.value){
-  if(row.target_item&&Number(row.item_level)>0)levels.set(itemKey(row.target_item),Number(row.item_level))
+  if(row.target_item&&levelOf(row))levels.set(itemKey(row.target_item),levelOf(row))
  }
  return results.map((res,i)=>{
   if(res.status!=='fulfilled')return null;
-  let total=0,unknown=0,tries=0;
+  let total=0,unknown=0,tries=0;const missing=new Map();
   for(const row of res.value){
    if(!i&&String(row.upgrade_item||'').trim())continue;
    tries++;
-   const level=Number(row.item_level)||levels.get(itemKey(row.target_item));
+   const level=levelOf(row)||levels.get(itemKey(row.target_item));
    const amount=i?resetCost(row,level):starCost(row,level);
-   if(amount==null){unknown++;continue}
+   if(!Number.isFinite(amount)){
+    const label=(row.target_item||'장비명 없음')+' · '+(!level?'레벨':i?'등급':'강화 조건');
+    missing.set(label,(missing.get(label)||0)+1);unknown++;continue
+   }
    total+=amount;
 
   }
-  return {total,unknown,tries}
+  return {total,unknown,tries,missing:[...missing]}
  })
 }
 async function snapshot(d,keys,ids,current,withCosts=true){
@@ -377,7 +398,8 @@ function artStatus(){
 }
 const styleButtons=names.map((_,i)=>$('look'+i));
 const mode=$('mode');
-const styleLocks=[mode,...styleButtons,...[0,1].flatMap(i=>[$('file'+i),$('reset'+i),$('prefer'+i)])];
+const costRefresh=$('costRefresh');
+const styleLocks=[costRefresh,mode,...styleButtons,...[0,1].flatMap(i=>[$('file'+i),$('reset'+i),$('prefer'+i)])];
 const lookKey=(d,i)=>'look-'+d+'-'+names[i];
 const sourceTime=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'});
 async function refreshLook(i){
@@ -648,9 +670,12 @@ function expenseLine(person,i){
  });
  const label=sf||pot?counts.join('  ·  '):'스타포스 + 잠재';
  if(manualTotal)return label+'   |   '+mesoText(Number(manualTotal))+' 메소';
- if(!sf||!pot)return person.spend?label+'   |   메소 미확인':'';
- if(sf.unknown||pot.unknown)return label+'   |   메소 미확인';
- const amount=sf.total+pot.total;
+ if(!sf&&!pot)return person.spend?label+'   |   이력 조회 필요':'';
+ const amount=(sf?.total||0)+(pot?.total||0);
+ if(!sf||!pot||sf.unknown||pot.unknown){
+  const known=[sf,pot].reduce((n,h)=>n+(h?h.tries-h.unknown:0),0);
+  return label+'   |   '+(known&&amount?'확인분 '+known+'회 약 '+mesoText(amount)+' 메소':'추가 조회 필요')
+ }
  return label+'   |   '+(amount?'약 ':'')+mesoText(amount)+' 메소'
 }
 names.forEach((name,i)=>{
@@ -674,7 +699,9 @@ function displayCosts(){
   $('costDetails'+i).textContent=!person?.spend?'선택일 갱신 후 자동 계산해요.':['스타포스','잠재'].map((title,j)=>{
    const v=person.spend[j];
    if(!v)return title+' · 이력 조회 실패';
-   return title+' '+v.tries+'회 · '+(v.unknown?v.unknown+'회 비용 미확인':(v.total?'약 ':'')+v.total.toLocaleString('ko-KR')+' 메소')
+   const sum=(v.total?'약 ':'')+v.total.toLocaleString('ko-KR')+' 메소';
+   const missing=(v.missing||[]).map(([name,n])=>'  '+name+' 미확인 '+n+'회').join('\n');
+   return title+' '+v.tries+'회 · '+(!v.unknown?sum:(v.unknown<v.tries?'확인분 '+sum+' · ':'')+v.unknown+'회 제외')+(missing?'\n'+missing:'')
   }).join('\n')
  })
 }
@@ -778,7 +805,7 @@ function draw(){
 }
 const msg=$('msg'),save=$('save'),refresh=$('refresh'),list=$('historyList');
 async function show(d,note='',force=false){
- mode.disabled=true;$('cost0').disabled=$('cost1').disabled=true;const v=++version;day.max=today();day.value=d>=start&&d<=day.max?d:day.max;d=day.value;
+ costRefresh.disabled=true;mode.disabled=true;$('cost0').disabled=$('cost1').disabled=true;const v=++version;day.max=today();day.value=d>=start&&d<=day.max?d:day.max;d=day.value;
  save.disabled=true;$('prev').disabled=d<=start;$('next').disabled=d>=day.max;
  const [a,b,dates]=await Promise.all([data('get',d),data('get',shift(d,-1)),data('getAllKeys'),ready]);
  if(v!==version)return;
@@ -786,6 +813,8 @@ async function show(d,note='',force=false){
  list.replaceChildren(new Option('저장 기록 · '+dates.length+'일',''),...dates.reverse().map(t=>new Option(t,t)));
 
  displayCosts();usageText();
+ costRefresh.textContent=(d===start?'1일차 ':'')+'강화 메소만 다시 조회';
+ costRefresh.disabled=!a;
  draw();
  msg.textContent=note+(a?'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b?.live?' · 전날 임시 기록과 비교':''):'저장된 기록이 없어요.');
  const looks=await Promise.all(names.map((_,i)=>record('get',null,lookKey(d,i)).catch(()=>null)));
@@ -860,6 +889,51 @@ forget.onclick=()=>clearKeys(true);
 remember.onchange=()=>{if(!remember.checked&&!forget.hidden)return clearKeys(false);
  localNote.textContent=remember.checked?'다음 갱신 성공 후 두 키를 저장해요.':'입력한 키를 저장하지 않아요.'};
 restore();
+costRefresh.onclick=async()=>{
+ const d=day.value,keys=names.map((_,i)=>$('key'+i).value.trim());
+ if(!active||!keys.some(Boolean)){msg.textContent='조회할 캐릭터의 API 키가 필요해요.';return}
+ const locks=[...selectors,...styleLocks,remember,forget,$('key0'),$('key1'),day,list,$('prev'),$('next'),refresh,save];
+ locks.forEach(el=>el.disabled=true);++version;
+ msg.textContent=d+' 강화 이력 조회 중…';
+ const report=[];
+ try{
+  const next=await data('get',d);
+  for(const [i,key] of keys.entries()){
+   if(!key){report.push(names[i]+' 키 없음');continue}
+   const p=next.people[i],stored=(p.sets||[]).flatMap(s=>s.gear||[]);
+   let equipment={};
+   try{
+    const {ocid}=await api('id',{character_name:names[i]},key);
+    if(ocid)equipment=await api('character/item-equipment',{ocid,...(d===today()?{}:{date:d})},key);
+   }catch{/* The histories can still provide levels and reset grades. */}
+   const result=await spending(d,key,names[i],equipment,stored);
+   let kept=false;
+   p.spend=result.map((value,j)=>{
+    const old=p.spend?.[j];
+    if(!value||(old&&old.tries>value.tries)||(old&&old.tries===value.tries&&old.unknown<value.unknown)){
+     kept=true;return old||null
+    }
+    return value
+   });
+   report.push(names[i]+(kept?' 일부 이력 재확인 필요':' 조회 완료'))
+  }
+  const base=await db;
+  await new Promise((resolve,reject)=>{
+   const tx=base.transaction('days','readwrite'),store=tx.objectStore('days'),req=store.get(d);
+   req.onsuccess=()=>{
+    const latest=req.result;
+    if(!latest||latest.time!==next.time){tx.abort();return}
+    latest.people.forEach((p,i)=>{if(keys[i])p.spend=next.people[i].spend});
+    store.put(latest,d)
+   };
+   tx.onabort=()=>reject(Error('기록이 변경됐어요. 다시 조회해 주세요.'));tx.oncomplete=resolve
+  })
+ }catch(e){report.push('강화 이력 저장 실패 · '+e.message)}
+ finally{
+  locks.forEach(el=>el.disabled=false);
+  $('mesos').open=true;await show(d,report.join(' · ')+' · ')
+ }
+};
 refresh.onclick=async()=>{
  const keys=names.map((_,i)=>$('key'+i).value.trim()),d=day.value,current=today(),ids={};
  const missing=keys.findIndex(k=>!k);
@@ -888,5 +962,5 @@ save.onclick=()=>{
  const a=document.createElement('a');
  a.download='챌린저스_'+day.value+(mode.value===''?'':'_'+names[Number(mode.value)]+'_장비변화')+'.png';a.href=output.toDataURL('image/png');a.click()
 };
-Promise.all(names.map(async(n,i)=>{try{const blob=await record('get',null,'challenger-art-'+n);if(blob)manual[i]=await customArt(blob)}catch{}})).then(()=>show(day.value||today())).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
+Promise.all(names.map(async(n,i)=>{try{const blob=await record('get',null,'challenger-art-'+n);if(blob)manual[i]=await customArt(blob)}catch{}})).then(()=>show(new URLSearchParams(location.search).get('day')===start?start:day.value||today())).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
 </script></html>
