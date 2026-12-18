@@ -411,6 +411,13 @@ function itemDiff(o,g,b,a){
  }
  return parts
 }
+// Only an increase to Unique or Legendary takes precedence over other changes.
+const gradeOrder=['없음','노멀','레어','에픽','유니크','레전드리'];
+function upgradePriority([kind,from,to]){
+ if(kind!=='잠재'&&kind!=='에디')return 0;
+ const prev=gradeOrder.indexOf(from),next=gradeOrder.indexOf(to);
+ return prev>=0&&next>prev&&next>=4?next:0
+}
 function changes(a,b){
  if(!a?.gear||!b?.gear)return [];
  const old=gearOf(b),now=gearOf(a),paired=new Map(),free=new Set(old),out=[];
@@ -424,11 +431,18 @@ function changes(a,b){
   }
  }
  for(const g of now){
-  const o=paired.get(g),parts=o&&o.name===g.name?itemDiff(o,g,b,a):[];
-  if(!o||o.name!==g.name||parts.length)out.push({g,o,slot:g.slot,kind:!o?'신규':o.name!==g.name?'교체':parts.slice(0,2).map(z=>z[0]).join(' · ')+(parts.length>2?' 외 '+(parts.length-2):''),parts})
+  const o=paired.get(g),replaced=o&&o.name!==g.name;
+  const diff=o?itemDiff(o,g,b,a):[];
+  const parts=replaced?diff.filter(upgradePriority):diff;
+  if(o&&!replaced&&!parts.length)continue;
+  parts.sort((x,y)=>upgradePriority(y)-upgradePriority(x));
+  const summary=parts.slice(0,2).map(z=>z[0]).join(' · ')+(parts.length>2?' 외 '+(parts.length-2):'');
+  const kind=!o?'신규':replaced?['교체',summary].filter(Boolean).join(' · '):summary;
+  out.push({g,o,slot:g.slot,kind,parts})
  }
  for(const o of free)out.push({o,slot:o.slot,kind:'해제',parts:[]});
- return out
+ const priority=e=>e.parts.length?upgradePriority(e.parts[0]):0;
+ return out.sort((x,y)=>priority(y)-priority(x))
 }
 // Standard core costs by destination level, https://mapletiptip.com/calculator/hexa
 const costs={"skill":{"erda":[5,1,1,1,2,2,2,3,3,10,3,3,4,4,4,4,4,4,5,15,5,5,5,5,5,6,6,6,7,20],"fragments":[100,30,35,40,45,50,55,60,65,200,80,90,100,110,120,130,140,150,160,350,170,180,190,200,210,220,230,240,250,500]},"third":{"erda":[7,1,1,1,1,2,2,2,2,8,2,2,3,3,3,3,3,3,3,12,4,4,4,4,4,4,5,5,5,14],"fragments":[140,21,26,30,34,38,43,47,51,142,62,69,77,83,91,98,105,112,120,252,128,136,145,152,161,168,177,184,193,357]},"mastery":{"erda":[3,1,1,1,1,1,1,2,2,5,2,2,2,2,2,2,2,2,3,8,3,3,3,3,3,3,3,3,4,10],"fragments":[50,15,18,20,23,25,28,30,33,100,40,45,50,55,60,65,70,75,80,175,85,90,95,100,105,110,115,120,125,250]},"enhance":{"erda":[4,1,1,1,2,2,2,3,3,8,3,3,3,3,3,3,3,3,4,12,4,4,4,4,4,5,5,5,6,15],"fragments":[75,23,27,30,34,38,42,45,49,150,60,68,75,83,90,98,105,113,120,263,128,135,143,150,158,165,173,180,188,375]},"common":{"erda":[7,2,2,2,3,3,3,5,5,14,5,5,6,6,6,6,6,6,7,17,7,7,7,7,7,9,9,9,10,20],"fragments":[125,38,44,50,57,63,69,75,82,300,110,124,138,152,165,179,193,207,220,525,234,248,262,275,289,303,317,330,344,750]},"job_common":{"erda":[4,1,1,1,2,2,2,3,3,9,3,3,3,3,4,4,4,4,4,14,4,5,5,5,5,5,5,5,6,18],"fragments":[90,25,30,35,40,45,50,55,60,180,73,81,90,98,107,115,124,132,141,315,151,160,170,179,189,198,208,217,227,450]}};
@@ -475,7 +489,7 @@ function itemArt(g,x,y,size){
  if(!pic(g.icon,x-size/2,y-size/2,size))txt(g.name||shortSlot(g.slot),x,y,24,'#535b72',size*1.45,'center')
 }
 function miniChange(e,x,y,color,pale){
- const title=shortSlot(family(e.slot))+' · '+(e.parts[0]?.[0]||e.kind);
+ const title=shortSlot(family(e.slot))+' · '+(e.kind.startsWith('교체')?e.kind:e.parts[0]?.[0]||e.kind);
  box(x,y,300,117,'#f7f8fb',14);
  txt(title,x+150,y+23,26,'#3d4356',276,'center',730);
  const numbers=e.parts[0];
