@@ -10,7 +10,7 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 #local{display:block;font-size:12px;line-height:1.45}
 @media(max-width:800px){main{display:flex;flex-direction:column;gap:14px;max-width:580px}aside{width:100%;padding:16px;margin:0}canvas{width:100%}}
 .usage{display:grid;grid-template-columns:50px 1fr 1.2fr;gap:7px;align-items:center;text-align:center;margin:9px 0}.usage input{text-align:right;padding:8px}.usage small{font-size:12px}summary{font-weight:700}.row.looks button{flex:1;width:auto;padding:10px 3px;font-size:14px}#sources{display:block;white-space:pre-line;font-size:12px;line-height:1.7}.useUpload[hidden]{display:none}.useUpload input{width:auto;vertical-align:middle}.useUpload{margin:6px 0}
-</style>
+#compareHelp{display:block;margin:8px 0 12px;line-height:1.6}#mode{font-weight:700}</style>
 <main><aside><a href="../">← 0429</a><h1>챌린저스</h1>
 <p>2026.12.17 시작 · 한국 시간 기준<br>갱신 버튼을 누를 때만 두 캐릭터를 조회해요.</p>
 <label for="day">기록 날짜</label><div class="row"><button id="prev" aria-label="전날">‹</button><input type="date" id="day" min="2026-12-17"><button id="next" aria-label="다음 날">›</button></div>
@@ -28,6 +28,8 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <p>기본은 선택한 날짜의 API 코디예요. PNG를 올리면 등록한 이미지를 사용하고, 코디 갱신에 성공하면 API로 돌아와요. 등록한 파일은 유지됩니다.</p>
 <label for="file0">불독드레스업</label><input type="file" id="file0" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png0" disabled>투명 PNG 저장</button><button style="width:auto" id="reset0" hidden>기본으로</button></div><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 등록한 PNG 우선 사용</label><small id="info0"></small><label for="file1">츠탁</label><input type="file" id="file1" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png1" disabled>투명 PNG 저장</button><button style="width:auto" id="reset1" hidden>기본으로</button></div><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 등록한 PNG 우선 사용</label><small id="info1"></small></details>
 <details open><summary>HEXA 코어 사용량 추정 · 선택일 / 누적</summary><p id="coreSummary" style="white-space:pre-line"></p><small>선택일 갱신 시 코어 레벨로 자동 계산해요. 누적은 현재 코어의 표준 비용, 선택일은 전날과의 차이예요. 첫날은 0부터 계산하며 비교가 어려우면 —로 표시해요. HEXA 스탯, 이벤트 지원, 초기화·환급은 반영하지 않아요.</small></details>
+<label for="mode">PNG 구성</label><select id="mode"><option value="">두 사람 성장 기록</option><option value="0">오똑 · 바뀐 장비만</option><option value="1">츠죠 · 바뀐 장비만</option></select>
+<small id="compareHelp">모자·상의·하의·신발·어깨·망토는 제외해요. 추옵은 주스탯 + 공·마 × 4 + 올스탯% × 10으로 환산해요.</small>
 <button id="save" disabled>PNG 저장 · 1296 × 2304 (120%)</button>
 <p>기록은 이 브라우저에 저장돼요. 날짜를 바꾸면 저장된 기록만 열어요. 오늘 수치는 조회 시점 기준이에요.</p>
 <footer>Data based on NEXON Open API</footer></aside>
@@ -56,7 +58,11 @@ function peakFor(person,previous){
  const best=peak&&peak.power>person.power?peak:person;
  return {...person,peak:{power:best.power}}
 }
-const toItem=i=>({slot:i.item_equipment_slot,name:i.item_name,icon:i.item_icon,stars:Number(i.starforce),pot:i.potential_option_grade,extra:i.additional_potential_option_grade});
+const toItem=i=>({slot:i.item_equipment_slot,name:i.item_name,icon:i.item_icon,stars:Number(i.starforce),pot:i.potential_option_grade,extra:i.additional_potential_option_grade,
+ detail:1,scroll:i.scroll_upgrade==null?null:Number(i.scroll_upgrade),ring:i.special_ring_level==null?null:Number(i.special_ring_level),
+ bonus:i.item_add_option??null,scrollStats:i.item_etc_option??null,
+ lines:[1,2,3].map(n=>i['potential_option_'+n]||'').sort(),
+ extraLines:[1,2,3].map(n=>i['additional_potential_option_'+n]||'').sort()});
 const selectors=Array.from({length:4},(_,j)=>$('pre'+j));
 function selected(i){return [selectors[i*2].value,selectors[i*2+1].value]}
 selectors.forEach((el,j)=>{
@@ -276,7 +282,8 @@ function artStatus(){
  })
 }
 const styleButtons=names.map((_,i)=>$('look'+i));
-const styleLocks=[...styleButtons,...[0,1].flatMap(i=>[$('file'+i),$('reset'+i),$('prefer'+i)])];
+const mode=$('mode');
+const styleLocks=[mode,...styleButtons,...[0,1].flatMap(i=>[$('file'+i),$('reset'+i),$('prefer'+i)])];
 const lookKey=(d,i)=>'look-'+d+'-'+names[i];
 const sourceTime=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'});
 async function refreshLook(i){
@@ -365,25 +372,62 @@ function count(n){
  return (n<0?'-':'')+[k,k-1].filter(j=>j>=0).map(j=>[Math.floor(Math.abs(n)/10000**j)%10000,j]).filter(([v])=>v).map(([v,j])=>v.toLocaleString('ko-KR')+u[j]).join(' ')
 }
 const delta=n=>(n>0?'+':'')+count(n);
-function changes(a,b,includeAbility=true){
- if(!a||!b)return [];
- let out=[];
- if(includeAbility&&a.ability&&b.ability){
- for(const l of a.ability){
- const old=b.ability.find(t=>t.no===l.no);
- if(!old||old.grade!==l.grade||old.value!==l.value)out.push([{slot:'어빌 '+l.no+'줄'},(l.grade||'')+' · '+l.value])
+const skippedSlots=new Set(['모자','상의','하의','한벌옷','신발','어깨장식','어깨','견장','망토']);
+const shortSlot=s=>({'포켓 아이템':'포켓','어깨장식':'어깨','기계 심장':'하트','얼굴장식':'얼장','눈장식':'눈장','안드로이드':'안드'}[s]||s);
+const family=s=>/^반지[1-4]$/.test(s)?'반지':/^펜던트[12]?$/.test(s)?'펜던트':s;
+function gearOf(p){
+ return (p?.gear||[]).filter(g=>!skippedSlots.has(g.slot?.replace(/\s/g,""))).map(g=>({...g,slot:({'펜던트1':'펜던트','포켓아이템':'포켓 아이템','기계심장':'기계 심장','한벌옷':'상의','배지':'뱃지'}[g.slot]||g.slot)}))
+}
+const statLabels={str:'힘',dex:'덱스',int:'인트',luk:'럭',attack_power:'공',magic_power:'마',all_stat:'올스탯',boss_damage:'보공',damage:'데미지',max_hp:'HP',max_mp:'MP',armor:'방어',speed:'이속',jump:'점프',equipment_level_decrease:'착감'};
+function statDiff(old,now){
+ if(!old||!now)return [];
+ return Object.keys(statLabels).filter(k=>Number(old[k]||0)!==Number(now[k]||0))
+}
+function grade(g,p){
+ const x=g?.bonus;if(!x)return '';
+ const mage=/아크메이지|불독|비숍|마법사/.test(p?.job||'');
+ const power=Number(x[mage?'magic_power':'attack_power']||0);
+ if(g.slot==='무기')return [(power?(mage?'마':'공')+power:''),Number(x.boss_damage)?'보'+x.boss_damage:''].filter(Boolean).join(' ');
+ const v=Number(x[mage?'int':'dex']||0)+power*4+Number(x.all_stat||0)*10;
+ return v?String(v):''
+}
+function itemDiff(o,g,b,a){
+ const parts=[];
+ function add(k,l,r){parts.push([k,String(l??'없음'),String(r??'없음')])}
+ if(o.stars!==g.stars)add('스타포스',o.stars+'성',g.stars+'성');
+ for(const [key,title] of [['pot','잠재'],['extra','에디']])if((o[key]||'')!==(g[key]||''))add(title,o[key],g[key]);
+ if(!o.detail||!g.detail)return parts;
+ if(o.scroll!=null&&g.scroll!=null&&o.scroll!==g.scroll)add('주문서','+'+o.scroll,'+'+g.scroll);
+ else if(statDiff(o.scrollStats,g.scrollStats).length)add('주문서','옵션','변경');
+ if((o.ring||0)!==(g.ring||0))add('특수 링',o.ring||0,g.ring||0);
+ const keys=statDiff(o.bonus,g.bonus);
+ if(keys.length){
+  const l=grade(o,b),r=grade(g,a),k=keys[0];
+  if(l!==r&&l&&r&&a.job===b.job)add('추옵',l,r);
+  else add('추옵 '+statLabels[k],o.bonus[k]||0,g.bonus[k]||0)
  }
+ for(const [key,title] of [['lines','잠재'],['extraLines','에디']]){
+  if(o[key]?.join('|')!==g[key]?.join('|')&&!parts.some(d=>d[0]===title))add(title,'옵션','변경')
  }
- if(!a.gear||!b.gear)return out;
- for(const i of a.gear){
- const o=b.gear.find(j=>j.slot===i.slot);
- if(!o||o.name!==i.name)out.push([i,(o?o.name+' → ':'신규 · ')+i.name,o]);
- else{
- const diff=[['stars','성',''],['pot','','잠재 '],['extra','','에디 ']].filter(([k])=>o[k]!==i[k]).map(([k,s,p])=>p+(o[k]??'없음')+s+' → '+(i[k]??'없음')+s);
- if(diff.length)out.push([i,diff.join(' · ')])
+ return parts
+}
+function changes(a,b){
+ if(!a?.gear||!b?.gear)return [];
+ const old=gearOf(b),now=gearOf(a),paired=new Map(),free=new Set(old),out=[];
+ // Match identical equipment before pairing replacements in interchangeable slots.
+ for(const pass of [0,1,2,3]){
+  for(const g of now){
+   if(paired.has(g))continue;
+   const options=[...free].filter(o=>family(o.slot)===family(g.slot)).sort((u,v)=>Number(v.slot===g.slot)-Number(u.slot===g.slot));
+   const prev=options.find(o=>pass===0?o.name===g.name&&!itemDiff(o,g,b,a).length:pass===1?o.name===g.name:pass===2?o.slot===g.slot:true);
+   if(prev){paired.set(g,prev);free.delete(prev)}
+  }
  }
+ for(const g of now){
+  const o=paired.get(g),parts=o&&o.name===g.name?itemDiff(o,g,b,a):[];
+  if(!o||o.name!==g.name||parts.length)out.push({g,o,slot:g.slot,kind:!o?'신규':o.name!==g.name?'교체':parts.slice(0,2).map(z=>z[0]).join(' · ')+(parts.length>2?' 외 '+(parts.length-2):''),parts})
  }
- for(const o of b.gear)if(!a.gear.some(i=>i.slot===o.slot))out.push([o,'장착 해제']);
+ for(const o of free)out.push({o,slot:o.slot,kind:'해제',parts:[]});
  return out
 }
 // Standard core costs by destination level, https://mapletiptip.com/calculator/hexa
@@ -414,6 +458,72 @@ function usageText(){
  const p=active?.people[i],u=coreUsage(p,prior?.people[i]);
  return n+' · '+(!p?'선택일 갱신 필요':!coreTotal(p)?'HEXA 조회 필요 · 선택일 갱신':'솔 에르다 '+u[0].join(' / ')+'　조각 '+u[1].join(' / '))
  }).join('\n')
+}
+function updateSave(){
+ const i=Number(mode.value);
+ const ok=mode.value===''||changes(viewPerson(active?.people[i],i),viewPerson(prior?.people[i],i)).length>0;
+ save.disabled=!active||!ok;
+ save.textContent=ok?'PNG 저장 · 1296 × 2304 (120%)':'저장할 장비 변화 없음';
+}
+mode.onchange=()=>{draw();updateSave()};
+function moveArrow(x,y,size,color='#949bad'){
+ c.save();c.strokeStyle=color;c.lineWidth=size*.095;c.lineCap='round';c.lineJoin='round';
+ c.beginPath();c.moveTo(x-size*.5,y);c.lineTo(x+size*.5,y);c.moveTo(x+size*.13,y-size*.36);c.lineTo(x+size*.5,y);c.lineTo(x+size*.13,y+size*.36);c.stroke();c.restore()
+}
+function itemArt(g,x,y,size){
+ if(!g){txt('—',x,y,size*.36,'#a2a9b6',size,'center');return}
+ if(!pic(g.icon,x-size/2,y-size/2,size))txt(g.name||shortSlot(g.slot),x,y,24,'#535b72',size*1.45,'center')
+}
+function miniChange(e,x,y,color,pale){
+ const title=shortSlot(family(e.slot))+' · '+(e.parts[0]?.[0]||e.kind);
+ box(x,y,300,117,'#f7f8fb',14);
+ txt(title,x+150,y+23,26,'#3d4356',276,'center',730);
+ const numbers=e.parts[0];
+ if(numbers){
+  itemArt(e.o,x+29,y+76,38);itemArt(e.g,x+191,y+76,38);
+  txt(numbers[1],x+89,y+76,28,'#616979',72,'center');
+  txt(numbers[2],x+252,y+76,28,color,77,'center');
+ }else{
+  itemArt(e.o,x+74,y+76,57);itemArt(e.g,x+226,y+76,57);
+ }
+ moveArrow(x+149,y+76,26)
+}
+function gearSheet(entries,i,name,period,empty){
+ const n=entries.length,cols=n>8?2:1,rows=Math.ceil(n/cols),h=Math.min(242,Math.floor(1640/Math.max(rows,1)));
+ const color=i?'#ad275e':'#905300',accent=i?'#f778a5':'#f1b338',tint=i?'#ffeff5':'#fff5df';
+ box(0,0,1080,1920,'#f5f6fa',0);
+ box(48,42,68,10,accent,5);
+ txt('장비 변화',48,116,66,'#1e2433',390,'left',850);
+ txt(name,1032,111,44,color,550,'right',780);
+ txt(period,1032,173,30,'#60697d',600,'right',620);
+ txt('변경 '+n+'건',51,179,31,'#60697d',340,'left',650);
+ if(!n){txt(empty,540,920,42,'#697184',880,'center');return}
+ const width=cols===1?984:482;
+ for(let j=0;j<cols;j++){
+  const x=48+j*502;
+  txt('전',x+width*(cols===1?.46:.27),237,33,'#677185',110,'center');
+  txt('후',x+width*(cols===1?.85:.73),237,33,color,110,'center')
+ }
+ entries.forEach((e,k)=>{
+  const x=48+(k%cols)*502,y=275+Math.floor(k/cols)*h,H=h-14;
+  box(x,y,width,H,'#fff',22);
+  const lx=x+width*(cols===1?.46:.27),rx=x+width*(cols===1?.85:.73);
+  const top=cols===1?0:Math.min(53,H*.32),cy=y+(H+top)/2;
+  const title=shortSlot(family(e.slot));
+  if(cols===1){
+   txt(title,x+42,y+H/2-26,44,'#252c3c',276,'left',800);
+   txt(e.kind,x+43,y+H/2+32,32,color,285,'left',700)
+  }else txt(title+' · '+e.kind,x+width/2,y+top*.59,Math.min(30,top*.68),'#252c3c',420,'center',730);
+  const side=Math.min(190,H-top-14);
+  box(rx-side/2-6,cy-side/2-4,side+12,side+8,tint,16);
+  const lines=e.parts.slice(0,2);
+  for(const [item,mid,idx] of [[e.o,lx,1],[e.g,rx,2]]){
+   const area=lines.length?side*.55:side*.8;
+   itemArt(item,mid,cy-(lines.length?side*.18:0),area);
+   if(lines.length)txt(lines.map(l=>l[idx]).join(' · '),mid,cy+side*.29,Math.min(36,side*.29),idx===1?'#535e70':color,cols===1?250:188,'center',760)
+  }
+  moveArrow((lx+rx)/2,cy,cols===1?48:28,'#9ca4b4')
+ })
 }
 function card(i,y,a,b){
  const color=i?'#bb3066':'#955405',bright=i?'#fa72a2':'#f5b939',pale=i?'#ffedf4':'#fff4d8',line=i?'#f1d7e2':'#ebdfc6';
@@ -447,7 +557,7 @@ function card(i,y,a,b){
  });
  box(72,y+385,700,19,'#edeef2',10);if(a?.rate>0)box(72,y+385,700*Math.min(1,a.rate/100),19,bright,10);
  txt('EXP  '+(a?a.rate.toFixed(2)+'%':'—'),1008,y+395,30,color,216,'right');
- const list=a?.symbols||[],diff=changes(a,b,false);
+ const list=a?.symbols||[],diff=changes(a,b);
  function title(t,h,n){box(72,y+h-4,936,2,'#edeef2',1);box(72,y+h+22,8,32,bright,4);txt(t,94,y+h+39,34,'#252737',480,'left',780);txt(n,1008,y+h+39,27,color,480,'right')}
  title('심볼 성장',425,a?'장착 '+list.length+'개':'');
  if(!list.length)txt(a?'장착 심볼 없음':'저장된 기록이 없어요',540,y+549,30,'#868992',900,'center');
@@ -457,7 +567,7 @@ function card(i,y,a,b){
  const gap=a&&b&&(!a.gear||!b.gear)?'장비':'';
  title('장비 변화',641,gap?gap+' 미확인':diff.length>3?'총 '+diff.length+'건 · 3건 표시':b?diff.length+'건':'');
  if(!diff.length)txt(!a?'—':gap?'비교할 프리셋 기록 부족':b?'변경 없음':day.value===start?'첫날 기준 기록':'전날 기록 없음',540,y+766,30,'#868992',900,'center');
- diff.slice(0,3).forEach(([item,label,o],j)=>{let h=y+725+46*j;pic(item.icon,60,h-19,38);txt(item.slot,111,h,28,'#282832',192);if(o)pic(o.icon,310,h-18,36);txt(label,1013,h,29,color,660,'right')})
+ diff.slice(0,3).forEach((entry,j)=>miniChange(entry,72+j*318,y+710,color,pale))
 }
 let version=0,active,prior;
 const solIcons=new Image();
@@ -465,6 +575,11 @@ solIcons.onload=()=>{if(day.value)draw()};
 solIcons.src='data:image/png;base64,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';
 function draw(){
  const d=day.value;
+ if(mode.value!==''){
+  const i=Number(mode.value),a=viewPerson(active?.people[i],i),b=viewPerson(prior?.people[i],i);
+  gearSheet(changes(a,b),i,names[i],shift(d,-1).slice(5).replace('-','.')+'   →   '+d.slice(5).replace('-','.'),a?.gear&&b?.gear?'변경 없음':'비교할 장비 기록이 없어요');
+  return
+ }
  box(0,0,1080,1920,'#f6f7fa',0);box(30,36,57,7,'#f5bb30',0);box(87,36,57,7,'#fc609e',0);
  txt('챌린저스 '+(1+(Date.parse(d)-Date.parse(start))/86400000)+'일차',35,97,62,'#1d2030',610,'left',850);
  txt(d.replaceAll('-','.')+' · '+'일월화수목금토'[new Date(d).getUTCDay()]+'요일',1044,104,32,'#54565c',405,'right');
@@ -472,7 +587,7 @@ function draw(){
 }
 const msg=$('msg'),save=$('save'),refresh=$('refresh'),list=$('historyList');
 async function show(d,note='',force=false){
- const v=++version;day.max=today();day.value=d>=start&&d<=day.max?d:day.max;d=day.value;
+ mode.disabled=true;const v=++version;day.max=today();day.value=d>=start&&d<=day.max?d:day.max;d=day.value;
  save.disabled=true;$('prev').disabled=d<=start;$('next').disabled=d>=day.max;
  const [a,b,dates]=await Promise.all([data('get',d),data('get',shift(d,-1)),data('getAllKeys'),ready]);
  if(v!==version)return;
@@ -490,7 +605,7 @@ async function show(d,note='',force=false){
  if(!p.sets||prev&&!prev.sets)msg.textContent+=' · '+names[i]+' 기존 기록은 선택일 갱신이 필요해요.';
  else if(!current.gear||!current.ability||missing(current,prev))msg.textContent+=' · '+names[i]+' '+(missing(current,prev||current))+' 프리셋 미설정 또는 조회 불가';
  });
- const urls=(a?.people||[]).flatMap((p,i)=>[...p.symbols.map(s=>s.icon),...changes(viewPerson(p,i),viewPerson(b?.people[i],i)).slice(0,3).flatMap(([x,,o])=>[x.icon,o?.icon])]).filter(Boolean);
+ const urls=(a?.people||[]).flatMap((p,i)=>[...p.symbols.map(s=>s.icon),...changes(viewPerson(p,i),viewPerson(b?.people[i],i)).flatMap(({g,o})=>[g?.icon,o?.icon])]).filter(Boolean);
  const loadCharacter=async(p,i)=>{
   let sprite;
   try{sprite=await spriteFor(p,i,d,a?dates:[],{force:force&&!!a})}
@@ -502,7 +617,7 @@ async function show(d,note='',force=false){
  if(v!==version)return;
  sprites=loaded;artStatus();if(a&&sprites.some(x=>!x.im))$('artPanel').open=true;
  for(const sprite of sprites)if(sprite.notice&&a){msg.textContent+=' · '+sprite.notice}
- draw();save.disabled=!a;
+ mode.disabled=false;draw();updateSave();
  if(urls.some(u=>!pics.has(u)))msg.textContent+=' · 일부 아이콘을 불러오지 못했어요.'
 }
 day.onfocus=()=>day.max=today();
@@ -564,7 +679,7 @@ refresh.onclick=async()=>{
  msg.textContent='두 캐릭터 조회 중…';await snapshot(d,keys,ids,current);
  if(remember.checked)try{await keep(keys)}catch{localNote.textContent='성장 기록은 저장했지만 API 키 저장에 실패했어요.'}
  const before=shift(d,-1),old=await data('get',before);
- if(d>start&&(!old||old.live||old.people.some(p=>!p.sets||!Array.isArray(p.cores)||p.abilityFailed))){
+ if(d>start&&(!old||old.live||old.people.some(p=>!p.sets||!Array.isArray(p.cores)||p.abilityFailed||p.sets.some(t=>t.gear?.some(g=>!g.detail))))){
  msg.textContent='전날 기록 확인 중…';
  try{await snapshot(before,keys,ids,current)}catch(err){note='전날 조회 실패 · '+err.message+' / '}
  }
@@ -580,7 +695,7 @@ save.onclick=()=>{
   draw();
  }finally{c=preview}
  const a=document.createElement('a');
- a.download='챌린저스_'+day.value+'.png';a.href=output.toDataURL('image/png');a.click()
+ a.download='챌린저스_'+day.value+(mode.value===''?'':'_'+names[Number(mode.value)]+'_장비변화')+'.png';a.href=output.toDataURL('image/png');a.click()
 };
 Promise.all(names.map(async(n,i)=>{try{const blob=await record('get',null,'challenger-art-'+n);if(blob)manual[i]=await customArt(blob)}catch{}})).then(()=>show(day.value||today())).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
 </script></html>
