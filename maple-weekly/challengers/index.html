@@ -9,7 +9,8 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 .device{display:flex;align-items:center;gap:6px;margin:11px 0}.device input{width:17px;height:17px;accent-color:#292d41}.device label{margin:0;font-size:13px;flex:1}.device button{width:auto;padding:4px 7px;font-size:12px}
 #local{display:block;font-size:12px;line-height:1.45}
 @media(max-width:800px){main{display:flex;flex-direction:column;gap:14px;max-width:580px}aside{width:100%;padding:16px;margin:0}canvas{width:100%}}
-.usage{display:grid;grid-template-columns:50px 1fr 1.2fr;gap:7px;align-items:center;text-align:center;margin:9px 0}.usage input{text-align:right;padding:8px}.usage small{font-size:12px}summary{font-weight:700}</style>
+.usage{display:grid;grid-template-columns:50px 1fr 1.2fr;gap:7px;align-items:center;text-align:center;margin:9px 0}.usage input{text-align:right;padding:8px}.usage small{font-size:12px}summary{font-weight:700}.row.looks button{flex:1;width:auto;padding:10px 3px;font-size:14px}#sources{display:block;white-space:pre-line;font-size:12px;line-height:1.7}.useUpload[hidden]{display:none}.useUpload input{width:auto;vertical-align:middle}.useUpload{margin:6px 0}
+</style>
 <main><aside><a href="../">← 0429</a><h1>챌린저스</h1>
 <p>2026.12.17 시작 · 한국 시간 기준<br>갱신 버튼을 누를 때만 두 캐릭터를 조회해요.</p>
 <label for="day">기록 날짜</label><div class="row"><button id="prev" aria-label="전날">‹</button><input type="date" id="day" min="2026-12-17"><button id="next" aria-label="다음 날">›</button></div>
@@ -22,10 +23,10 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <small id="local" role="status">개인 컴퓨터에서만 사용해 주세요. 갱신 성공 후 저장돼요.</small>
 <details open><summary>보스용 프리셋</summary><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small></details>
 <button id="refresh" disabled>선택일 갱신</button><small>선택한 번호끼리 전날과 비교해요. 전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
-<div role="status" id="msg"></div><button id="retryPic" hidden>캐릭터 이미지 다시 불러오기</button>
+<div role="status" id="msg"></div><div class="row looks"><button id="look0">오똑 코디 갱신</button><button id="look1">츠탁 코디 갱신</button></div><small id="sources" aria-live="polite"></small>
 <details id="artPanel"><summary>게임 캐릭터 · 투명 PNG</summary>
-<p>이미지를 직접 넣으면 이 브라우저에서 해당 캐릭터에 우선 적용돼요. 원본에 투명 배경이 있는 PNG를 사용해 주세요.</p>
-<label for="file0">불독드레스업</label><input type="file" id="file0" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png0" disabled>투명 PNG 저장</button><button style="width:auto" id="reset0" hidden>기본으로</button></div><small id="info0"></small><label for="file1">츠탁</label><input type="file" id="file1" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png1" disabled>투명 PNG 저장</button><button style="width:auto" id="reset1" hidden>기본으로</button></div><small id="info1"></small></details>
+<p>기본은 선택한 날짜의 API 코디예요. PNG를 올리면 등록한 이미지를 사용하고, 코디 갱신에 성공하면 API로 돌아와요. 등록한 파일은 유지됩니다.</p>
+<label for="file0">불독드레스업</label><input type="file" id="file0" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png0" disabled>투명 PNG 저장</button><button style="width:auto" id="reset0" hidden>기본으로</button></div><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 등록한 PNG 우선 사용</label><small id="info0"></small><label for="file1">츠탁</label><input type="file" id="file1" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png1" disabled>투명 PNG 저장</button><button style="width:auto" id="reset1" hidden>기본으로</button></div><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 등록한 PNG 우선 사용</label><small id="info1"></small></details>
 <details open><summary>HEXA 코어 사용량 추정 · 선택일 / 누적</summary><p id="coreSummary" style="white-space:pre-line"></p><small>선택일 갱신 시 코어 레벨로 자동 계산해요. 누적은 현재 코어의 표준 비용, 선택일은 전날과의 차이예요. 첫날은 0부터 계산하며 비교가 어려우면 —로 표시해요. HEXA 스탯, 이벤트 지원, 초기화·환급은 반영하지 않아요.</small></details>
 <button id="save" disabled>PNG 저장 · 1296 × 2304 (120%)</button>
 <p>기록은 이 브라우저에 저장돼요. 날짜를 바꾸면 저장된 기록만 열어요. 오늘 수치는 조회 시점 기준이에요.</p>
@@ -242,46 +243,83 @@ async function customArt(blob){
  return im
 }
 const manual=[null,null];
+const preferFile=i=>manual[i]&&$('prefer'+i).checked;
 function initialSprite(i){
- if(manual[i])return {im:manual[i]};
+ if(manual[i])return {im:manual[i],label:'직접 등록한 PNG'};
  if(names[i]==='츠탁'&&rankingArt.naturalWidth)return {im:rankingArt,label:'공식 랭킹 이미지 · 2026.12.18'};
  return {}
 }
 for(let i=0;i<2;i++){
  const file=$('file'+i),reset=$('reset'+i),png=$('png'+i),info=$('info'+i);
  const id='challenger-art-'+names[i];
+ const preference='manual-first-'+names[i],prefer=$('prefer'+i);
+ prefer.checked=localStorage.getItem(preference)==='1';
+ prefer.onchange=()=>{localStorage.setItem(preference,prefer.checked?'1':'0');show(day.value)};
  file.onchange=async()=>{
   const blob=file.files[0];if(!blob)return;
   file.value='';
   try{
    if(!['image/png','image/webp'].includes(blob.type)||blob.size>5000000)throw Error();
    const copy=new Blob([await blob.arrayBuffer()],{type:blob.type});
-   const im=await customArt(copy);await record('put',copy,id);manual[i]=im;await show(day.value)
+   const im=await customArt(copy);await record('put',copy,id);manual[i]=im;prefer.checked=true;localStorage.setItem(preference,'1');await show(day.value)
   }catch{info.textContent='투명 PNG 또는 WebP를 사용해 주세요. 최대 5MB, 500만 픽셀이에요.'}
  };
- reset.onclick=async()=>{await record('delete',null,id);manual[i]=null;await show(day.value)};
+ reset.onclick=async()=>{await record('delete',null,id);manual[i]=null;prefer.checked=false;localStorage.removeItem(preference);await show(day.value)};
  png.onclick=()=>{const im=sprites[i]?.im;if(!im)return;const a=document.createElement('a');a.download=names[i]+'_'+day.value+'.png';a.href=portrait(im).toDataURL();a.click()}
 }
 function artStatus(){
+ $('sources').textContent=sprites.map((s,i)=>names[i]+' · '+(s.label||'표시할 코디 없음')).join('\n');
  sprites.forEach((item,i)=>{
+  $('toggle'+i).hidden=!manual[i];
   $('reset'+i).hidden=!manual[i];$('png'+i).disabled=!item?.im;
   $('info'+i).textContent=item?.notice||item?.label||(manual[i]?'직접 등록한 이미지':item?.im?'게임 이미지':'');
  })
 }
-const retryPic=$('retryPic');
-retryPic.onclick=()=>show(day.value);
-async function spriteFor(person,i,d,dates){
- if(manual[i])return {im:manual[i]};
+const styleButtons=names.map((_,i)=>$('look'+i));
+const styleLocks=[...styleButtons,...[0,1].flatMap(i=>[$('file'+i),$('reset'+i),$('prefer'+i)])];
+const lookKey=(d,i)=>'look-'+d+'-'+names[i];
+const sourceTime=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'});
+async function refreshLook(i){
+ const key=$('key'+i).value.trim(),d=day.value;
+ if(!key){msg.textContent=names[i]+' API 키를 입력해 주세요.';$('key'+i).focus();return}
+ const locks=[...styleLocks,...selectors,day,list,$('prev'),$('next'),refresh];
+ locks.forEach(el=>el.disabled=true);
+ const v=++version;save.disabled=true;
+ msg.textContent=names[i]+' 코디 조회 중…';
+ let note='';
+ try{
+  const {ocid}=await api('id',{character_name:names[i]},key);
+  if(!ocid)throw Error('캐릭터를 찾을 수 없어요.');
+  const basic=await api('character/basic',{ocid,...(d===today()?{}:{date:d})},key);
+  if(basic.character_name&&basic.character_name!==names[i])throw Error('캐릭터 이름이 일치하지 않아요.');
+  const pic=basic.character_image?.trim();
+  if(!pic)throw Error('넥슨에서 이미지 주소를 받지 못했어요.');
+  const fresh=await spriteFor({pic},i,d,[],{force:true,apiOnly:true});
+  if(!fresh.api)throw Error(fresh.reason||'이미지를 불러올 수 없어요.');
+  if(v!==version)return;
+  await record('put',{pic,time:Date.now()},lookKey(d,i));
+  $('prefer'+i).checked=false;
+  localStorage.removeItem('manual-first-'+names[i]);
+  note=names[i]+' 코디 갱신 완료 · '
+ }catch(e){note=names[i]+' 코디 갱신 실패 · '+e.message+' · '}
+ finally{
+  locks.forEach(el=>el.disabled=false);
+  if(v===version)await show(d,note)
+ }
+}
+styleButtons.forEach((btn,i)=>btn.onclick=()=>refreshLook(i));
+async function spriteFor(person,i,d,dates,{force=false,apiOnly=false}={}){
+ if(!apiOnly&&preferFile(i))return initialSprite(i);
  const url=typeof person.pic==='string'?person.pic.trim():'';
  const backup=initialSprite(i);
  let issue=url?'지원되지 않는 이미지 주소':'이미지 주소 없음';
  const allowed=u=>typeof u==='string'&&/^https:\/\/open\.api\.nexon\.com\//i.test(u);
  async function load(u,retry=false){
   if(!allowed(u))return;
-  if(pics.has(u))return pics.get(u);
+  if(!force&&pics.has(u))return pics.get(u);
   let src;
   try{
-   const r=await fetch(u,{credentials:'omit',cache:retry?'reload':'default',signal:AbortSignal.timeout(5500)});
+   const r=await fetch(u,{credentials:'omit',cache:force?'no-store':retry?'reload':'default',signal:AbortSignal.timeout(5500)});
    if(!r.ok){issue='이미지 응답 오류 HTTP '+r.status;return;}
    const blob=await r.blob();
    if(!blob.size||blob.size>4000000)return;
@@ -298,12 +336,14 @@ async function spriteFor(person,i,d,dates){
   for(const action of ['A01','A00.2']){
    const alt=new URL(u);alt.searchParams.set('action',action);
    const alternate=await load(alt.href,true);
-   if(alternate)return alternate;
+   if(alternate){pics.set(u,alternate);return alternate}
   }
   issue=initial;
  }
  const im=await resolveSprite(url);const reason=issue;
- if(im)return {im};
+ if(im)return {im,api:true,label:'API · '+d+(person.lookTime?' 조회 '+sourceTime(person.lookTime):'')};
+ if(apiOnly)return {reason};
+ if(pics.has(url))return {im:pics.get(url),label:'이전 API 이미지',notice:names[i]+' '+reason+' · 이전 API 이미지 사용'};
  if(backup.im)return {...backup,notice:names[i]+' '+reason+' · '+backup.label+' 사용'};
  const seen=new Set([url]);
  for(const date of dates.filter(t=>t<d).sort().reverse().slice(0,14)){
@@ -311,7 +351,7 @@ async function spriteFor(person,i,d,dates){
   if(!old||seen.has(old))continue;
   seen.add(old);
   const previous=await resolveSprite(old);
-  if(previous)return {im:previous,notice:names[i]+' '+reason+' · '+date+' 이미지 사용'};
+  if(previous)return {im:previous,label:date+' 저장 이미지',notice:names[i]+' '+reason+' · '+date+' 이미지 사용'};
   if(seen.size>=3)break;
  }
  return {notice:names[i]+' '+reason+' · 선택일 갱신으로 주소를 다시 받아 주세요.'}
@@ -431,36 +471,38 @@ function draw(){
  for(let i=0;i<2;i++)card(i,155+i*878,viewPerson(active?.people[i],i),viewPerson(prior?.people[i],i));
 }
 const msg=$('msg'),save=$('save'),refresh=$('refresh'),list=$('historyList');
-async function show(d,note=''){
+async function show(d,note='',force=false){
  const v=++version;day.max=today();day.value=d>=start&&d<=day.max?d:day.max;d=day.value;
  save.disabled=true;$('prev').disabled=d<=start;$('next').disabled=d>=day.max;
  const [a,b,dates]=await Promise.all([data('get',d),data('get',shift(d,-1)),data('getAllKeys'),ready]);
  if(v!==version)return;
- active=a;prior=b;sprites=names.map((_,i)=>initialSprite(i));artStatus();retryPic.hidden=true;
+ active=a;prior=b;sprites=names.map((_,i)=>initialSprite(i));artStatus();
  list.replaceChildren(new Option('저장 기록 · '+dates.length+'일',''),...dates.reverse().map(t=>new Option(t,t)));
 
  usageText();
  draw();
  msg.textContent=note+(a?'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b?.live?' · 전날 임시 기록과 비교':''):'저장된 기록이 없어요.');
- if(!a)return;
- a.people.forEach((p,i)=>{
+ const looks=await Promise.all(names.map((_,i)=>record('get',null,lookKey(d,i)).catch(()=>null)));
+ if(v!==version)return;
+ const lookPeople=names.map((_,i)=>looks[i]&&looks[i].time>(a?.time||0)?{pic:looks[i].pic,lookTime:looks[i].time}:{pic:a?.people[i]?.pic,lookTime:a?.time});
+ if(a)a.people.forEach((p,i)=>{
  const current=viewPerson(p,i),prev=viewPerson(b?.people[i],i);
  if(!p.sets||prev&&!prev.sets)msg.textContent+=' · '+names[i]+' 기존 기록은 선택일 갱신이 필요해요.';
  else if(!current.gear||!current.ability||missing(current,prev))msg.textContent+=' · '+names[i]+' '+(missing(current,prev||current))+' 프리셋 미설정 또는 조회 불가';
  });
- const urls=a.people.flatMap((p,i)=>[...p.symbols.map(s=>s.icon),...changes(viewPerson(p,i),viewPerson(b?.people[i],i)).slice(0,3).flatMap(([x,,o])=>[x.icon,o?.icon])]).filter(Boolean);
+ const urls=(a?.people||[]).flatMap((p,i)=>[...p.symbols.map(s=>s.icon),...changes(viewPerson(p,i),viewPerson(b?.people[i],i)).slice(0,3).flatMap(([x,,o])=>[x.icon,o?.icon])]).filter(Boolean);
  const loadCharacter=async(p,i)=>{
   let sprite;
-  try{sprite=await spriteFor(p,i,d,dates)}
+  try{sprite=await spriteFor(p,i,d,a?dates:[],{force:force&&!!a})}
   catch{const fallback=initialSprite(i);sprite={...fallback,notice:names[i]+' 이미지 조회 실패'+(fallback.label?' · '+fallback.label+' 사용':'')}}
   if(v===version){sprites[i]=sprite;artStatus();draw()}
   return sprite
  };
- const [loaded]=await Promise.all([Promise.all(a.people.map(loadCharacter)),Promise.all([...new Set(urls)].map(getPic))]);
+ const [loaded]=await Promise.all([Promise.all(lookPeople.map(loadCharacter)),Promise.all([...new Set(urls)].map(getPic))]);
  if(v!==version)return;
- sprites=loaded;artStatus();if(sprites.some(x=>!x.im))$('artPanel').open=true;
- for(const sprite of sprites)if(sprite.notice){retryPic.hidden=false;msg.textContent+=' · '+sprite.notice}
- draw();save.disabled=false;
+ sprites=loaded;artStatus();if(a&&sprites.some(x=>!x.im))$('artPanel').open=true;
+ for(const sprite of sprites)if(sprite.notice&&a){msg.textContent+=' · '+sprite.notice}
+ draw();save.disabled=!a;
  if(urls.some(u=>!pics.has(u)))msg.textContent+=' · 일부 아이콘을 불러오지 못했어요.'
 }
 day.onfocus=()=>day.max=today();
@@ -516,7 +558,7 @@ refresh.onclick=async()=>{
  const keys=names.map((_,i)=>$('key'+i).value.trim()),d=day.value,current=today(),ids={};
  const missing=keys.findIndex(k=>!k);
  if(missing>=0){msg.textContent=names[missing]+' API 키를 입력해 주세요.';$('key'+missing).focus();return}
- const locks=[...selectors,retryPic,remember,forget,$('key0'),$('key1'),day,list,$('prev'),$('next'),refresh];locks.forEach(el=>el.disabled=true);++version;save.disabled=true;
+ const locks=[...selectors,...styleLocks,remember,forget,$('key0'),$('key1'),day,list,$('prev'),$('next'),refresh];locks.forEach(el=>el.disabled=true);++version;save.disabled=true;
  let note='';
  try{
  msg.textContent='두 캐릭터 조회 중…';await snapshot(d,keys,ids,current);
@@ -527,7 +569,7 @@ refresh.onclick=async()=>{
  try{await snapshot(before,keys,ids,current)}catch(err){note='전날 조회 실패 · '+err.message+' / '}
  }
  }catch(err){note='갱신 실패 · '+err.message+' / '}
- finally{locks.forEach(el=>el.disabled=false);await show(d,note)}
+ finally{locks.forEach(el=>el.disabled=false);await show(d,note,true)}
 };
 save.onclick=()=>{
  const output=document.createElement('canvas'),preview=c;
