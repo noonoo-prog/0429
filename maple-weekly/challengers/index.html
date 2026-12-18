@@ -539,28 +539,17 @@ function miniChange(e,x,y,a,b){
  equipTile(e.g,a?.job,x+235,y+75,128,82,true);
  moveArrow(x+150,y+75,22)
 }
-function gearSheet(entries,i,name,period,empty,a,b){
- const n=entries.length,cols=n>8?2:1,rows=Math.ceil(n/cols),h=Math.min(242,Math.floor(1640/Math.max(rows,1)));
+function gearSheet(entries,i,name,empty,a,b){
+ const n=entries.length,cols=n>8?2:1,rows=Math.ceil(n/cols),h=Math.min(242,Math.floor(1710/Math.max(rows,1)));
  const color=i?'#ad275e':'#905300',accent=i?'#f778a5':'#f1b338';
  box(0,0,1080,1920,'#f5f6fa',0);
  box(48,42,68,10,accent,5);
  txt('장비 변화',48,116,66,'#1e2433',390,'left',850);
  txt(name,1032,111,44,color,550,'right',780);
- txt(period,1032,173,30,'#60697d',600,'right',620);
- txt('변경 '+n+'건',51,179,31,'#60697d',160,'left',650);
- ['레전드리','유니크','에픽'].forEach((tier,j)=>{
-  const x=[233,397,541][j];box(x,167,21,21,gradeColors[tier][0],6);
-  txt(tier,x+30,179,26,'#515b70',120,'left',680)
- });
  if(!n){txt(empty,540,920,42,'#697184',880,'center');return}
  const width=cols===1?984:482;
- for(let j=0;j<cols;j++){
-  const x=48+j*502;
-  txt('전',x+width*(cols===1?.46:.27),237,33,'#677185',110,'center');
-  txt('후',x+width*(cols===1?.85:.73),237,33,color,110,'center')
- }
  entries.forEach((e,k)=>{
-  const x=48+(k%cols)*502,y=275+Math.floor(k/cols)*h,H=h-14;
+  const x=48+(k%cols)*502,y=180+Math.floor(k/cols)*h,H=h-14;
   box(x,y,width,H,'#fff',22);
   const lx=x+width*(cols===1?.46:.27),rx=x+width*(cols===1?.85:.73);
   const top=cols===1?0:Math.min(53,H*.32),cy=y+(H+top)/2;
@@ -631,7 +620,7 @@ function draw(){
  const d=day.value;
  if(mode.value!==''){
   const i=Number(mode.value),a=viewPerson(active?.people[i],i),b=viewPerson(prior?.people[i],i);
-  gearSheet(changes(a,b),i,names[i],shift(d,-1).slice(5).replace('-','.')+'   →   '+d.slice(5).replace('-','.'),a?.gear&&b?.gear?'변경 없음':'비교할 장비 기록이 없어요',a,b);
+  gearSheet(changes(a,b),i,names[i],a?.gear&&b?.gear?'변경 없음':'비교할 장비 기록이 없어요',a,b);
   return
  }
  box(0,0,1080,1920,'#f6f7fa',0);box(30,36,57,7,'#f5bb30',0);box(87,36,57,7,'#fc609e',0);
