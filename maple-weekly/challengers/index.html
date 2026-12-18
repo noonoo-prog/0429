@@ -26,7 +26,7 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <div role="status" id="msg"></div><div class="row looks"><button id="look0">오똑 코디 갱신</button><button id="look1">츠탁 코디 갱신</button></div><small id="sources" aria-live="polite"></small>
 <details id="tiers"><summary>챌린저스 등급 · 훈장 기준</summary>
 <p id="tierStatus" style="white-space:pre-line" aria-live="polite"></p>
-<small>선택일까지 이 브라우저에서 확인한 시즌5 최고 등급 훈장을 표시해요. 실제 등급과 다를 수 있어요. 아이콘이 없으면 등급 훈장을 장착하고 선택일 갱신을 눌러 주세요.</small></details>
+<small>선택일까지 이 브라우저에서 확인한 시즌5 최고 등급 훈장을 표시해요. 이전 최고 등급보다 높은 훈장이 처음 보인 날만 UP이 붙어요. 실제 등급과 다를 수 있어요. 아이콘이 없으면 등급 훈장을 장착하고 선택일 갱신을 눌러 주세요.</small></details>
 <details id="artPanel"><summary>게임 캐릭터 · 투명 PNG</summary>
 <p>기본은 선택한 날짜의 API 코디예요. PNG를 올리면 등록한 이미지를 사용하고, 코디 갱신에 성공하면 API로 돌아와요. 등록한 파일은 유지됩니다.</p>
 <label for="file0">불독드레스업</label><input type="file" id="file0" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png0" disabled>투명 PNG 저장</button><button style="width:auto" id="reset0" hidden>기본으로</button></div><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 등록한 PNG 우선 사용</label><small id="info0"></small><label for="file1">츠탁</label><input type="file" id="file1" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png1" disabled>투명 PNG 저장</button><button style="width:auto" id="reset1" hidden>기본으로</button></div><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 등록한 PNG 우선 사용</label><small id="info1"></small></details>
@@ -141,13 +141,17 @@ async function medalsUntil(d){
  const base=await db;
  return new Promise((resolve,reject)=>{
   const result=names.map(()=>null);
-  const tx=base.transaction('days'),request=tx.objectStore('days').openCursor(IDBKeyRange.bound(start,d),'prev');
+  const tx=base.transaction('days'),request=tx.objectStore('days').openCursor(IDBKeyRange.bound(start,d),'next');
   request.onsuccess=()=>{
    const row=request.result;
    if(!row)return;
    names.forEach((_,i)=>{
     const medal=recordedMedal(row.value.people?.[i]);
-    if(medal&&bestMedal(result[i],medal)===medal)result[i]={...medal,date:row.key}
+    const previous=result[i];
+    if(!medal||previous&&medal.rank<previous.rank)return;
+    const up=row.key===d&&!!previous&&medal.rank>previous.rank;
+    const best=bestMedal(medal,previous);
+    result[i]={rank:best.rank,icon:best.icon,date:row.key,up}
    });
    row.continue()
   };
@@ -730,8 +734,7 @@ function expenseLine(person,i){
  if(!sf&&!pot)return person.spend?label+'   |   이력 조회 필요':'';
  const amount=(sf?.total||0)+(pot?.total||0);
  if(!sf||!pot||sf.unknown||pot.unknown){
-  const known=[sf,pot].reduce((n,h)=>n+(h?h.tries-h.unknown:0),0);
-  return label+'   |   '+(known&&amount?'확인분 '+known+'회 약 '+mesoText(amount)+' 메소':'추가 조회 필요')
+  return label+'   |   '+(amount?'약 '+mesoText(amount)+' 메소':'추가 조회 필요')
  }
  return label+'   |   '+(amount?'약 ':'')+mesoText(amount)+' 메소'
 }
@@ -773,7 +776,7 @@ function gearSheet(entries,i,name,empty,a,b){
  box(48,42,68,10,accent,5);
  txt('장비 변화',48,116,66,'#1e2433',390,'left',850);
  txt(name,1032,111,44,color,550,'right',780);
- tierBadge(i,1032-Math.ceil(c.measureText(name).width)-16,110,250,true);
+ tierBadge(i,1032-Math.ceil(c.measureText(name).width)-14,110,true);
  if(!n){txt(empty,540,920,42,'#697184',880,'center');return}
  const width=cols===1?984:482;
  entries.forEach((e,k)=>{
@@ -797,20 +800,16 @@ function gearSheet(entries,i,name,empty,a,b){
  })
  drawCost(a,i,180+h*rows+23)
 }
-function tierBadge(i,x,y,limit,right=false){
+function tierBadge(i,x,y,right=false){
  const m=shownMedals[i];
  if(!m)return;
- const [label,ink,accent]=tiers[m.rank];
+ const [,ink,accent]=tiers[m.rank];
  c.save();
- const size=30,iconSize=46;
- c.font='800 '+size+'px "Pretendard Variable","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
- c.letterSpacing='-0.5px';
- const width=Math.min(limit,Math.ceil(c.measureText(label).width)+72);
- if(right)x-=width;
- box(x,y-29,width,58,'#ffffffeb',19,ink+'38');
- if(!pic(m.icon,x+7,y-iconSize/2,iconSize)){
+ const iconSize=52;
+ if(right)x-=iconSize+(m.up?72:0);
+ if(!pic(m.icon,x,y-iconSize/2,iconSize)){
   // Local emblem for missing or unavailable medal artwork.
-  c.save();c.translate(x+30,y);
+  c.save();c.translate(x+iconSize/2,y);c.scale(1.26,1.26);
   const poly=(points,fill)=>{
    c.beginPath();for(const [px,py] of points)c.lineTo(px,py);c.closePath();c.fillStyle=fill;c.fill()
   };
@@ -823,7 +822,11 @@ function tierBadge(i,x,y,limit,right=false){
   poly([[0,-11],[3,-4],[11,0],[3,4],[0,11],[-3,4],[-11,0],[-3,-4]],'#fff');
   c.restore()
  }
- txt(label,x+57,y+1,size,ink,width-68,'left',800);
+ if(m.up){
+  const left=x+iconSize+7;
+  box(left,y-19,65,38,'#d52759',12);
+  txt('UP',left+32.5,y+1,28,'#fff',54,'center',850)
+ }
  c.restore()
 }
 function card(i,y,a,b){
@@ -834,7 +837,7 @@ function card(i,y,a,b){
  c.drawImage(portraits[i],58,y+38,145,145);c.restore();
  txt(names[i],226,y+89,53,'#212332',shownMedals[i]?330:514,'left',830);
  const badgeX=226+Math.min(330,Math.ceil(c.measureText(names[i]).width))+16;
- tierBadge(i,badgeX,y+88,726-badgeX);
+ tierBadge(i,badgeX,y+88);
  txt(roles[i],228,y+147,32,color);
  drawCharacter(i,y);
  const metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],null,['전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
