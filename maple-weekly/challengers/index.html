@@ -31,7 +31,7 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <label style="margin:0">츠탁<select id="tier1" disabled></select></label></div>
 <small>확인된 승급 기록과 훈장·칭호로 추정한 등급을 표시해요. 실제와 다르면 달성한 날짜에서 등급을 선택하세요. 이후 기록에도 반영돼요. 자동으로 되돌리면 그날의 직접 선택이 해제돼요.</small></details>
 <details id="artPanel"><summary>게임 캐릭터 · 투명 PNG</summary>
-<p>기본은 선택한 날짜의 API 코디예요. PNG를 올리면 등록한 이미지를 사용하고, 코디 갱신에 성공하면 API로 돌아와요. 등록한 파일은 유지됩니다.</p>
+<p>기본은 선택한 날짜의 API 코디예요. PNG를 올리면 등록한 이미지를 사용하고, 코디 갱신에 성공하면 API로 돌아와요. 등록한 파일은 유지됩니다. 게임 원본 도트는 같은 배율로 표시하고, 얼굴 중심과 발 위치를 보정해요. 무기·망토는 잘릴 수 있어요.</p>
 <label for="file0">불독드레스업</label><input type="file" id="file0" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png0" disabled>투명 PNG 저장</button><button style="width:auto" id="reset0" hidden>기본으로</button></div><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 등록한 PNG 우선 사용</label><small id="info0"></small><label for="file1">츠탁</label><input type="file" id="file1" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png1" disabled>투명 PNG 저장</button><button style="width:auto" id="reset1" hidden>기본으로</button></div><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 등록한 PNG 우선 사용</label><small id="info1"></small></details>
 <details open><summary>HEXA 코어 사용량 추정 · 선택일 / 누적</summary><p id="coreSummary" style="white-space:pre-line"></p><small>선택일 갱신 시 코어 레벨로 자동 계산해요. 누적은 현재 코어의 표준 비용, 선택일은 전날과의 차이예요. 첫날은 0부터 계산하며 비교가 어려우면 —로 표시해요. HEXA 스탯, 이벤트 지원, 초기화·환급은 반영하지 않아요.</small></details>
 <button id="costRefresh" disabled>강화 메소만 다시 조회</button>
@@ -430,6 +430,52 @@ function bodyCenter(pixels,w,h){
  widths.sort((a,b)=>a-b);
  return {cx,foot,height,sole:widths[Math.floor(widths.length/2)]}
 }
+// Keep native game pixels at a fixed zoom. Equipment silhouettes must not change it.
+// Find the face independently of the outer silhouette; use the normal sprite pivot
+// if the face is obscured or its colours cannot be recognised.
+function faceAnchor(pixels,w,h,body,native=true){
+ const unit=native?1:Math.max(.25,Math.min(60,body.height/64));
+ const scale=3.2/unit;
+ const hw=Math.max(3,Math.round(11*unit)),hh=Math.max(2,Math.round(6*unit));
+ const stride=w+1,skin=new Uint32Array(stride*(h+1));
+ for(let y=0;y<h;y++){
+  let sum=0;
+  for(let x=0;x<w;x++){
+   const p=(y*w+x)*4,r=pixels[p],g=pixels[p+1],b=pixels[p+2];
+   if(pixels[p+3]>=180&&r>=160&&g>=110&&b>=95&&r>=g-3&&g>=b-8&&r-b>=12&&r-g<=85)sum++;
+   skin[(y+1)*stride+x+1]=skin[y*stride+x+1]+sum
+  }
+ }
+ const area=(2*hw+1)*(2*hh+1);
+ let best=null,score=0;
+ const pivotX=native?w/2:body.cx;
+ const pivotY=native?h*.58:body.foot-35*unit;
+ const xRadius=native?Math.max(12*unit,w*.22):Math.max(18*unit,body.height*.36);
+ const yRadius=native?Math.max(18*unit,h*.26):Math.max(15*unit,body.height*.32);
+ const step=Math.max(1,Math.round(unit/2));
+ for(let y=Math.max(hh,Math.floor(pivotY-yRadius));y<Math.min(h-hh,pivotY+yRadius);y+=step){
+  for(let x=Math.max(hw,Math.floor(pivotX-xRadius));x<Math.min(w-hw,pivotX+xRadius);x+=step){
+   const x0=x-hw,x1=x+hw+1,y0=y-hh,y1=y+hh+1;
+   const density=(skin[y1*stride+x1]-skin[y0*stride+x1]-skin[y1*stride+x0]+skin[y0*stride+x0])/area;
+   if(density<.16)continue;
+   const value=density-.11*Math.abs(x-pivotX)/xRadius-.13*Math.abs(y-pivotY)/yRadius;
+   if(value>score){score=value;best={x,y}}
+  }
+ }
+ if(!best)return {cx:body.cx,foot:body.foot,scale,face:false};
+ // Estimate the normal face-to-sole offset, then look only near the feet.
+ // Long capes, effects and weapons outside this band cannot enlarge the portrait.
+ const expected=best.y+34*unit;
+ let foot=0;
+ for(let y=Math.max(0,Math.floor(expected-5*unit));y<Math.min(h,Math.ceil(expected+5*unit));y++){
+  let n=0;
+  for(let x=Math.max(0,Math.floor(best.x-7*unit));x<Math.min(w,Math.ceil(best.x+7*unit));x++){
+   if(pixels[(y*w+x)*4+3]>=160)n++
+  }
+  if(n>=Math.max(1,Math.round(2*unit)))foot=y+1
+ }
+ return {cx:best.x,foot:foot||Math.min(h,expected),scale,face:true}
+}
 function bounds(im){if(!im)return;
  let crop=spriteBounds.get(im);
  if(!crop){
@@ -456,26 +502,20 @@ function bounds(im){if(!im)return;
    if(edge>3.45*(right-left)&&center<(right-left)*(bottom-top)*.36)return;
   }
   if(right<0||solid<6||(!ink&&Math.abs((right-left)-(bottom-top))<=2))return;
-  crop=bodyCenter(pixels,w,h);spriteBounds.set(im,crop);
+  crop=faceAnchor(pixels,w,h,bodyCenter(pixels,w,h));spriteBounds.set(im,crop);
  }
  return crop
 }
 let sprites=[];
 const artCache=new WeakMap();
 function portrait(im){
-
  const crop=bounds(im);if(!crop)return;
- let target=54;
- for(const sprite of sprites){
-  const body=bounds(sprite?.im);
-  if(body?.sole)target=Math.min(target,220*body.sole/body.height)
- }
- const scale=crop.sole?Math.min(target/crop.sole,220/crop.height):203.2/crop.height;
+ const scale=crop.scale;
  const cached=artCache.get(im);
  if(cached?.scale===scale)return cached.canvas;
  const canvas=document.createElement('canvas');canvas.width=canvas.height=288;
  const ctx=canvas.getContext('2d');
- ctx.imageSmoothingEnabled=scale<1;
+ ctx.imageSmoothingEnabled=false;
  ctx.drawImage(im,Math.round(144-crop.cx*scale),Math.round(272-crop.foot*scale),Math.round((im.naturalWidth||im.width)*scale),Math.round((im.naturalHeight||im.height)*scale));
  artCache.set(im,{scale,canvas});return canvas
 }
@@ -497,7 +537,7 @@ async function customArt(blob){
   l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,j);b=Math.max(b,j)
  }
  if(!transparent||r<0)throw Error('투명 배경');
- spriteBounds.set(im,bodyCenter(pixels,im.width,im.height));
+ spriteBounds.set(im,faceAnchor(pixels,im.width,im.height,bodyCenter(pixels,im.width,im.height),false));
  return im
 }
 const manual=[null,null];
