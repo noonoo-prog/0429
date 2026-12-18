@@ -31,7 +31,7 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <label style="margin:0">츠탁<select id="tier1" disabled></select></label></div>
 <small>확인된 승급 기록과 훈장·칭호로 추정한 등급을 표시해요. 실제와 다르면 달성한 날짜에서 등급을 선택하세요. 이후 기록에도 반영돼요. 자동으로 되돌리면 그날의 직접 선택이 해제돼요.</small></details>
 <details id="artPanel"><summary>게임 캐릭터 · 투명 PNG</summary>
-<p>기본은 선택한 날짜의 API 코디예요. PNG를 올리면 등록한 이미지를 사용하고, 코디 갱신에 성공하면 API로 돌아와요. 등록한 파일은 유지됩니다. 게임 원본 도트는 같은 배율로 표시하고, 얼굴 중심과 발 위치를 보정해요. 무기·망토는 잘릴 수 있어요.</p>
+<p>기본은 선택한 날짜의 API 코디예요. PNG를 올리면 등록한 이미지를 사용하고, 코디 갱신에 성공하면 API로 돌아와요. 등록한 파일은 유지됩니다. 정상 조회한 API 이미지도 날짜별로 브라우저에 저장해요. 게임 원본 도트는 같은 배율로 표시하고, 얼굴 중심과 발 위치를 보정해요. 무기·망토는 잘릴 수 있어요.</p>
 <label for="file0">불독드레스업</label><input type="file" id="file0" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png0" disabled>투명 PNG 저장</button><button style="width:auto" id="reset0" hidden>기본으로</button></div><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 등록한 PNG 우선 사용</label><small id="info0"></small><label for="file1">츠탁</label><input type="file" id="file1" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png1" disabled>투명 PNG 저장</button><button style="width:auto" id="reset1" hidden>기본으로</button></div><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 등록한 PNG 우선 사용</label><small id="info1"></small></details>
 <details open><summary>HEXA 코어 사용량 추정 · 선택일 / 누적</summary><p id="coreSummary" style="white-space:pre-line"></p><small>선택일 갱신 시 코어 레벨로 자동 계산해요. 누적은 현재 코어의 표준 비용, 선택일은 전날과의 차이예요. 첫날은 0부터 계산하며 비교가 어려우면 —로 표시해요. HEXA 스탯, 이벤트 지원, 초기화·환급은 반영하지 않아요.</small></details>
 <button id="costRefresh" disabled>강화 메소만 다시 조회</button>
@@ -242,6 +242,7 @@ async function saveSnapshot(d,people,live){
   r.onsuccess=()=>days.put({people:people.map((p,i)=>{
    const prev=r.result?.people?.[i];
    if(p.spend===undefined)p.spend=prev?.spend;
+    if(!avatarURL(p.pic)&&avatarURL(prev?.pic))p.pic=prev.pic;
    p.medal=bestMedal(p.medal,recordedMedal(prev));
    return peakFor(p,prev)
   }),live,time:Date.now()},d);
@@ -358,7 +359,9 @@ async function snapshot(d,keys,ids,current,withCosts=true){
  try{
  const ocid=ids[n]??=(await api('id',{character_name:n},key)).ocid;
  const read=p=>api('character/'+p,{ocid,...(d===current?{}:{date:d})},key);
- const b=await read('basic'),s=await read('stat'),a=await read('symbol-equipment'),e=await read('item-equipment');
+ const b=await read('basic');
+ if(avatarURL(b.character_image))await record('put',{pic:b.character_image,time:Date.now()},lookKey(d,index)).catch(()=>{});
+ const s=await read('stat'),a=await read('symbol-equipment'),e=await read('item-equipment');
  const ability=await read("ability").catch(()=>null);
  const power=s.final_stat?.find(x=>x.stat_name==='전투력')?.stat_value;
  if(!b.character_level||power==null||!Number.isFinite(Number(power))||!Array.isArray(a.symbol)||!Array.isArray(e.item_equipment))throw Error('조회 데이터가 불완전해요.');
@@ -608,53 +611,104 @@ async function refreshLook(i){
  }
 }
 styleButtons.forEach((btn,i)=>btn.onclick=()=>refreshLook(i));
+// Public official avatar endpoints only. Never send API keys to image URLs.
+function avatarURL(value){
+ try{
+  const u=new URL(value);
+  return u.origin==='https://open.api.nexon.com'&&u.pathname.startsWith('/static/maplestory/character/look/')?u:null
+ }catch{return null}
+}
+const artKey=(d,i)=>'api-avatar-'+d+'-'+names[i];
+async function avatarBlob(blob){
+ if(!(blob instanceof Blob)||!blob.size||blob.size>4000000)return;
+ const src=URL.createObjectURL(blob);
+ try{
+  const im=new Image();im.src=src;await im.decode();
+  if(bounds(im))return im
+ }finally{URL.revokeObjectURL(src)}
+}
+async function directAvatar(url){
+ const im=new Image();im.crossOrigin='anonymous';
+ await new Promise((ok,no)=>{
+  const t=setTimeout(()=>{im.onload=im.onerror=null;im.src='';no(Error('이미지 응답 시간 초과'))},6500);
+  im.onload=()=>{clearTimeout(t);ok()};im.onerror=()=>{clearTimeout(t);no(Error('이미지 연결 실패'))};im.src=url
+ });
+ if(!bounds(im))throw Error('빈 이미지 또는 대체 아이콘');
+ const temp=document.createElement('canvas');temp.width=im.naturalWidth;temp.height=im.naturalHeight;
+ temp.getContext('2d').drawImage(im,0,0);
+ const blob=await new Promise(ok=>temp.toBlob(ok,'image/png'));
+ return {im,blob}
+}
 async function spriteFor(person,i,d,dates,{force=false,apiOnly=false}={}){
  if(!apiOnly&&preferFile(i))return initialSprite(i);
- const url=typeof person.pic==='string'?person.pic.trim():'';
+ const url=avatarURL(person?.pic)?.href||'';
  const backup=initialSprite(i);
- let issue=url?'지원되지 않는 이미지 주소':'이미지 주소 없음';
- const allowed=u=>typeof u==='string'&&/^https:\/\/open\.api\.nexon\.com\//i.test(u);
- async function load(u,retry=false){
-  if(!allowed(u))return;
-  if(!force&&pics.has(u))return pics.get(u);
-  let src;
+ let issue=url?'이미지 조회 실패':'이미지 주소 없음';
+ const readCache=async date=>{
   try{
-   const r=await fetch(u,{credentials:'omit',cache:force?'no-store':retry?'reload':'default',signal:AbortSignal.timeout(5500)});
-   if(!r.ok){issue='이미지 응답 오류 HTTP '+r.status;return;}
-   const blob=await r.blob();
-   if(!blob.size||blob.size>4000000)return;
-   src=URL.createObjectURL(blob);
-   const im=new Image();im.src=src;await im.decode();
-   if(!bounds(im)||(backup.im&&Math.max(im.naturalWidth,im.naturalHeight)<40)){issue='빈 이미지 또는 대체 아이콘 감지';return}
-   pics.set(u,im);return im
-  }catch(err){issue=err.name==='TimeoutError'?'이미지 응답 시간 초과':src?'이미지 해석 실패':'이미지 연결 실패';return}finally{if(src)URL.revokeObjectURL(src)}
+   const saved=await record('get',null,artKey(date,i));
+   const im=await avatarBlob(saved?.blob);
+   return im?{im,...saved}:null
+  }catch{return null}
+ };
+ const cached=await readCache(d);
+ if(!force&&cached&&(!url||cached.url===url)){
+  if(url&&cached.url===url)return {im:cached.im,api:true,label:'API 저장 이미지 · '+d};
+  if(!apiOnly)return {im:cached.im,label:'API 저장 이미지 · '+d,notice:'최신 이미지 주소 미수신 · 저장 이미지 사용'}
  }
- async function resolveSprite(u){
-  if(!allowed(u))return;
-  const first=await load(u,true);if(first)return first;
-  const initial=issue;
-  for(const action of ['A01','A00.2']){
-   const alt=new URL(u);alt.searchParams.set('action',action);
-   const alternate=await load(alt.href,true);
-   if(alternate){pics.set(u,alternate);return alternate}
+ async function load(u){
+  try{
+   const res=await fetch(u,{credentials:'omit',cache:force?'reload':'default',signal:AbortSignal.timeout(6500)});
+   if(!res.ok)throw Error('HTTP '+res.status);
+   const blob=await res.blob(),im=await avatarBlob(blob);
+   if(!im)throw Error('빈 이미지 또는 대체 아이콘');
+   return {im,blob}
+  }catch(err){issue=err.message||'이미지 연결 실패'}
+ }
+ async function resolveSprite(value){
+  const original=avatarURL(value);if(!original)return;
+  const clean=new URL(original);
+  for(const key of ['width','height','x','y'])clean.searchParams.delete(key);
+  const normal=new URL(clean);normal.searchParams.set('action','A00');normal.searchParams.set('emotion','E00');
+  const stand=new URL(normal);stand.searchParams.set('action','A01');
+  const plain=new URL(normal);plain.searchParams.set('wmotion','W00');
+  const bare=new URL(clean);bare.search='';
+  const candidates=[...new Set([clean.href,normal.href,stand.href,plain.href,bare.href,original.href])];
+  let hit=await load(candidates[0]);
+  if(!hit){
+   const attempts=[directAvatar(candidates[0]),...candidates.slice(1).map(async u=>{const v=await load(u);if(!v)throw Error('조회 실패');return v})];
+   try{hit=await Promise.any(attempts)}catch{}
   }
-  issue=initial;
+  if(hit){pics.set(value,hit.im);return hit}
  }
- const im=await resolveSprite(url);const reason=issue;
- if(im)return {im,api:true,label:'API · '+d+(person.lookTime?' 조회 '+sourceTime(person.lookTime):'')};
+ async function keepArt(hit,date,value){
+  if(hit?.blob)try{await record('put',{blob:hit.blob,url:value,time:Date.now()},artKey(date,i))}catch{}
+ }
+ const fresh=await resolveSprite(url);
+ if(fresh){
+  await keepArt(fresh,d,url);
+  return {im:fresh.im,api:true,label:'API · '+d+(person.lookTime?' 조회 '+sourceTime(person.lookTime):'')}
+ }
+ const reason=issue;
  if(apiOnly)return {reason};
+ if(cached)return {im:cached.im,label:'API 저장 이미지 · '+d,notice:names[i]+' 최신 이미지 조회 실패 · 같은 날 저장 이미지 사용'};
  if(pics.has(url))return {im:pics.get(url),label:'이전 API 이미지',notice:names[i]+' '+reason+' · 이전 API 이미지 사용'};
- if(backup.im)return {...backup,notice:names[i]+' '+reason+' · '+backup.label+' 사용'};
- const seen=new Set([url]);
- for(const date of dates.filter(t=>t<d).sort().reverse().slice(0,14)){
-  const old=(await data('get',date))?.people?.[i]?.pic?.trim();
-  if(!old||seen.has(old))continue;
-  seen.add(old);
-  const previous=await resolveSprite(old);
-  if(previous)return {im:previous,label:date+' 저장 이미지',notice:names[i]+' '+reason+' · '+date+' 이미지 사용'};
-  if(seen.size>=3)break;
+ const earlier=dates.filter(t=>t<d).sort().reverse().slice(0,14);
+ for(const date of earlier){
+  const saved=await readCache(date);
+  if(saved)return {im:saved.im,label:'API 저장 이미지 · '+date,notice:names[i]+' '+reason+' · '+date+' 이미지 사용'}
  }
- return {notice:names[i]+' '+reason+' · 선택일 갱신으로 주소를 다시 받아 주세요.'}
+ const seen=new Set([url]);
+ for(const date of earlier){
+  const previousURL=avatarURL((await data('get',date))?.people?.[i]?.pic)?.href;
+  if(!previousURL||seen.has(previousURL))continue;
+  seen.add(previousURL);
+  const previous=await resolveSprite(previousURL);
+  if(previous){await keepArt(previous,date,previousURL);return {im:previous.im,label:date+' API 이미지',notice:names[i]+' '+reason+' · '+date+' 이미지 사용'}}
+  if(seen.size>=3)break
+ }
+ if(backup.im)return {...backup,notice:names[i]+' '+reason+' · '+backup.label+' 사용'};
+ return {notice:names[i]+' '+reason+' · 코디 갱신으로 다시 조회해 주세요.'}
 }
 function getPic(url){
  if(!url||pics.has(url)||!/^https:\/\/open\.api\.nexon\.com\//.test(url))return;
@@ -1048,7 +1102,7 @@ async function show(d,note='',force=false){
  msg.textContent=note+(a?'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b?.live?' · 전날 임시 기록과 비교':''):'저장된 기록이 없어요.');
  const looks=await Promise.all(names.map((_,i)=>record('get',null,lookKey(d,i)).catch(()=>null)));
  if(v!==version)return;
- const lookPeople=names.map((_,i)=>looks[i]&&looks[i].time>(a?.time||0)?{pic:looks[i].pic,lookTime:looks[i].time}:{pic:a?.people[i]?.pic,lookTime:a?.time});
+ const lookPeople=names.map((_,i)=>looks[i]&&(looks[i].time>(a?.time||0)||!avatarURL(a?.people[i]?.pic))?{pic:looks[i].pic,lookTime:looks[i].time}:{pic:a?.people[i]?.pic,lookTime:a?.time});
  if(a)a.people.forEach((p,i)=>{
  const current=viewPerson(p,i),prev=viewPerson(b?.people[i],i);
  if(!p.sets||prev&&!prev.sets)msg.textContent+=' · '+names[i]+' 기존 기록은 선택일 갱신이 필요해요.';
@@ -1058,7 +1112,7 @@ async function show(d,note='',force=false){
  const medalUrls=shownMedals.filter(m=>m&&!tierArt[m.rank]?.naturalWidth).map(m=>m.icon).filter(Boolean);
  const loadCharacter=async(p,i)=>{
   let sprite;
-  try{sprite=await spriteFor(p,i,d,a?dates:[],{force:force&&!!a})}
+  try{sprite=await spriteFor(p,i,d,dates,{force:force&&!!a})}
   catch{const fallback=initialSprite(i);sprite={...fallback,notice:names[i]+' 이미지 조회 실패'+(fallback.label?' · '+fallback.label+' 사용':'')}}
   if(v===version){sprites[i]=sprite;artStatus();draw()}
   return sprite
