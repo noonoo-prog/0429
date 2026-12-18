@@ -24,6 +24,9 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <details open><summary>보스용 프리셋</summary><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small></details>
 <button id="refresh" disabled>선택일 갱신</button><small>선택한 번호끼리 전날과 비교해요. 전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
 <div role="status" id="msg"></div><div class="row looks"><button id="look0">오똑 코디 갱신</button><button id="look1">츠탁 코디 갱신</button></div><small id="sources" aria-live="polite"></small>
+<details id="tiers"><summary>챌린저스 등급 · 훈장 기준</summary>
+<p id="tierStatus" style="white-space:pre-line" aria-live="polite"></p>
+<small>선택일까지 이 브라우저에서 확인한 시즌5 최고 등급 훈장을 표시해요. 실제 등급과 다를 수 있어요. 아이콘이 없으면 등급 훈장을 장착하고 선택일 갱신을 눌러 주세요.</small></details>
 <details id="artPanel"><summary>게임 캐릭터 · 투명 PNG</summary>
 <p>기본은 선택한 날짜의 API 코디예요. PNG를 올리면 등록한 이미지를 사용하고, 코디 갱신에 성공하면 API로 돌아와요. 등록한 파일은 유지됩니다.</p>
 <label for="file0">불독드레스업</label><input type="file" id="file0" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png0" disabled>투명 PNG 저장</button><button style="width:auto" id="reset0" hidden>기본으로</button></div><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 등록한 PNG 우선 사용</label><small id="info0"></small><label for="file1">츠탁</label><input type="file" id="file1" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png1" disabled>투명 PNG 저장</button><button style="width:auto" id="reset1" hidden>기본으로</button></div><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 등록한 PNG 우선 사용</label><small id="info1"></small></details>
@@ -99,6 +102,59 @@ function missing(a,b){
  return [(!a.gear||!b.gear)&&'장비',(!a.ability||!b.ability)&&'어빌리티'].filter(Boolean).join('·')
 }
 
+// Season 5 medal rewards, in ascending order. Keep each observation on its own date.
+const tiers=[
+ ['브론즈','#98441c','#ee985d'],['실버','#475970','#b4c8de'],['골드','#925300','#ffbd19'],
+ ['플래티넘','#006c80','#40d9e8'],['에메랄드','#006647','#26d79b'],['사파이어','#184ea6','#488bff'],
+ ['다이아몬드','#2959a3','#90edff'],['마스터','#7026ac','#c779ff'],['그랜드마스터','#aa1741','#ff5472'],
+ ['챌린저','#183f99','#53c8ff'],['슈퍼챌린저','#882669','#ffaf33']
+];
+function medalRank(text){
+ const s=String(text||'').normalize('NFKC').replace(/[\s\[\]():·_-]/g,'');
+ // Do not infer Challenger from the word 챌린저스 itself, nor Master from Grandmaster.
+ const part=s.match(/챌린저스(?:월드)?[1-4]?(?:에서)?(?:시즌|S)5(?!\d)(?:에서|의)?(?:월드[1-4])?(.*)/i)?.[1];
+ if(!part||part.includes('교환권'))return -1;
+ const label=part.replace(/^(?:\d+(?:st|nd|rd|th|위|등))?/i,'').replace(/^플래티늄/,'플래티넘');
+ return tiers.findIndex(([name])=>label.startsWith(name))
+}
+function bestMedal(...matches){
+ return matches.reduce((best,m)=>m&&tiers[m.rank]&&(!best||m.rank>best.rank||(m.rank===best.rank&&!best.icon&&m.icon))?m:best,null)
+}
+function readMedal(name,description,icon){
+ const rank=Math.max(medalRank(name),medalRank(description));
+ return rank<0?null:{rank,icon:icon||''}
+}
+function equipmentMedal(e){
+ const shape=e.medal_shape;
+ const gear=[e.item_equipment,e.item_equipment_preset_1,e.item_equipment_preset_2,e.item_equipment_preset_3].flat();
+ return bestMedal(readMedal(shape?.medal_shape_name,shape?.medal_shape_description,shape?.medal_shape_icon),
+  ...gear.filter(g=>g?.item_equipment_slot==='훈장'||g?.item_equipment_part==='훈장')
+   .map(g=>readMedal(g.item_name,g.item_description,g.item_icon)))
+}
+function recordedMedal(p){
+ if(!p)return null;
+ const gear=(p.sets||[]).flatMap(s=>s?.gear||[]);
+ return bestMedal(p.medal,...gear.filter(g=>g?.slot==='훈장').map(g=>readMedal(g.name,'',g.icon)))
+}
+let shownMedals=[];
+async function medalsUntil(d){
+ const base=await db;
+ return new Promise((resolve,reject)=>{
+  const result=names.map(()=>null);
+  const tx=base.transaction('days'),request=tx.objectStore('days').openCursor(IDBKeyRange.bound(start,d),'prev');
+  request.onsuccess=()=>{
+   const row=request.result;
+   if(!row)return;
+   names.forEach((_,i)=>{
+    const medal=recordedMedal(row.value.people?.[i]);
+    if(medal&&bestMedal(result[i],medal)===medal)result[i]={...medal,date:row.key}
+   });
+   row.continue()
+  };
+  tx.oncomplete=()=>resolve(result);
+  tx.onabort=()=>reject(Error('훈장 기록을 불러오지 못했어요.'))
+ })
+}
 async function saveSnapshot(d,people,live){
  const base=await db;
  return new Promise((ok,no)=>{
@@ -106,6 +162,7 @@ async function saveSnapshot(d,people,live){
   r.onsuccess=()=>days.put({people:people.map((p,i)=>{
    const prev=r.result?.people?.[i];
    if(p.spend===undefined)p.spend=prev?.spend;
+   p.medal=bestMedal(p.medal,recordedMedal(prev));
    return peakFor(p,prev)
   }),live,time:Date.now()},d);
   tx.oncomplete=()=>ok();tx.onabort=()=>no(Error('성장 기록을 저장하지 못했어요.'))
@@ -227,7 +284,7 @@ async function snapshot(d,keys,ids,current,withCosts=true){
  if(!b.character_level||power==null||!Number.isFinite(Number(power))||!Array.isArray(a.symbol)||!Array.isArray(e.item_equipment))throw Error('조회 데이터가 불완전해요.');
  const cores=b.character_level<260?[]:await read('hexamatrix').then(x=>x.character_hexa_core_equipment??null).catch(()=>null);
  const spend=withCosts?await spending(d,key,n,e).catch(()=>null):undefined;
- people.push({spend,cores,job:b.character_class,level:b.character_level,exp:b.character_exp,rate:Number(b.character_exp_rate),pic:b.character_image,power:Number(power),symbols:a.symbol.map(i=>({name:i.symbol_name,lv:i.symbol_level,icon:i.symbol_icon})),sets:presets(e,ability),abilityFailed:!ability})
+ people.push({medal:equipmentMedal(e),spend,cores,job:b.character_class,level:b.character_level,exp:b.character_exp,rate:Number(b.character_exp_rate),pic:b.character_image,power:Number(power),symbols:a.symbol.map(i=>({name:i.symbol_name,lv:i.symbol_level,icon:i.symbol_icon})),sets:presets(e,ability),abilityFailed:!ability})
  }catch(err){throw Error(n+' · '+err.message)}
  }
  await saveSnapshot(d,people,d===current)
@@ -716,6 +773,7 @@ function gearSheet(entries,i,name,empty,a,b){
  box(48,42,68,10,accent,5);
  txt('장비 변화',48,116,66,'#1e2433',390,'left',850);
  txt(name,1032,111,44,color,550,'right',780);
+ tierBadge(i,1032-Math.ceil(c.measureText(name).width)-16,110,250,true);
  if(!n){txt(empty,540,920,42,'#697184',880,'center');return}
  const width=cols===1?984:482;
  entries.forEach((e,k)=>{
@@ -739,13 +797,45 @@ function gearSheet(entries,i,name,empty,a,b){
  })
  drawCost(a,i,180+h*rows+23)
 }
+function tierBadge(i,x,y,limit,right=false){
+ const m=shownMedals[i];
+ if(!m)return;
+ const [label,ink,accent]=tiers[m.rank];
+ c.save();
+ const size=30,iconSize=46;
+ c.font='800 '+size+'px "Pretendard Variable","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+ c.letterSpacing='-0.5px';
+ const width=Math.min(limit,Math.ceil(c.measureText(label).width)+72);
+ if(right)x-=width;
+ box(x,y-29,width,58,'#ffffffeb',19,ink+'38');
+ if(!pic(m.icon,x+7,y-iconSize/2,iconSize)){
+  // Local emblem for missing or unavailable medal artwork.
+  c.save();c.translate(x+30,y);
+  const poly=(points,fill)=>{
+   c.beginPath();for(const [px,py] of points)c.lineTo(px,py);c.closePath();c.fillStyle=fill;c.fill()
+  };
+  poly([[-14,-19],[-1,-19],[8,-6],[-6,-3]],ink);
+  poly([[14,-19],[1,-19],[-8,-6],[6,-3]],accent);
+  c.translate(0,4);
+  const gem=[[-16,-6],[-8,-14],[8,-14],[16,-6],[16,6],[8,14],[-8,14],[-16,6]];
+  poly(gem,ink);c.scale(.85,.85);poly(gem,accent);
+  poly([[-16,-6],[-8,-14],[8,-14],[-8,8]],'#ffffff55');
+  poly([[0,-11],[3,-4],[11,0],[3,4],[0,11],[-3,4],[-11,0],[-3,-4]],'#fff');
+  c.restore()
+ }
+ txt(label,x+57,y+1,size,ink,width-68,'left',800);
+ c.restore()
+}
 function card(i,y,a,b){
  const color=i?'#bb3066':'#955405',bright=i?'#fa72a2':'#f5b939',pale=i?'#ffedf4':'#fff4d8',line=i?'#f1d7e2':'#ebdfc6';
  box(30,y,1020,867,'white',34,line);box(48,y+18,984,185,pale,24);
  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
  c.beginPath();c.roundRect(58,y+38,145,145,14);c.clip();
  c.drawImage(portraits[i],58,y+38,145,145);c.restore();
- txt(names[i],226,y+89,53,'#212332',514,'left',830);txt(roles[i],228,y+147,32,color);
+ txt(names[i],226,y+89,53,'#212332',shownMedals[i]?330:514,'left',830);
+ const badgeX=226+Math.min(330,Math.ceil(c.measureText(names[i]).width))+16;
+ tierBadge(i,badgeX,y+88,726-badgeX);
+ txt(roles[i],228,y+147,32,color);
  drawCharacter(i,y);
  const metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],null,['전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
  const col=[72,320,720],width=[205,352,284];
@@ -807,8 +897,13 @@ const msg=$('msg'),save=$('save'),refresh=$('refresh'),list=$('historyList');
 async function show(d,note='',force=false){
  costRefresh.disabled=true;mode.disabled=true;$('cost0').disabled=$('cost1').disabled=true;const v=++version;day.max=today();day.value=d>=start&&d<=day.max?d:day.max;d=day.value;
  save.disabled=true;$('prev').disabled=d<=start;$('next').disabled=d>=day.max;
- const [a,b,dates]=await Promise.all([data('get',d),data('get',shift(d,-1)),data('getAllKeys'),ready]);
+ const [a,b,dates,medals]=await Promise.all([data('get',d),data('get',shift(d,-1)),data('getAllKeys'),medalsUntil(d).catch(()=>[]),ready]);
  if(v!==version)return;
+ shownMedals=medals;
+ $('tierStatus').textContent=names.map((n,i)=>{
+  const medal=shownMedals[i];
+  return n+' · '+(medal?tiers[medal.rank][0]+' 이상 ('+medal.date.slice(5).replace('-','.')+' 확인)':'시즌5 등급 훈장 미확인')
+ }).join('\n');
  active=a;prior=b;sprites=names.map((_,i)=>initialSprite(i));artStatus();
  list.replaceChildren(new Option('저장 기록 · '+dates.length+'일',''),...dates.reverse().map(t=>new Option(t,t)));
 
@@ -826,6 +921,7 @@ async function show(d,note='',force=false){
  else if(!current.gear||!current.ability||missing(current,prev))msg.textContent+=' · '+names[i]+' '+(missing(current,prev||current))+' 프리셋 미설정 또는 조회 불가';
  });
  const urls=(a?.people||[]).flatMap((p,i)=>[...p.symbols.map(s=>s.icon),...changes(viewPerson(p,i),viewPerson(b?.people[i],i)).flatMap(({g,o})=>[g?.icon,o?.icon])]).filter(Boolean);
+ const medalUrls=shownMedals.map(m=>m?.icon).filter(Boolean);
  const loadCharacter=async(p,i)=>{
   let sprite;
   try{sprite=await spriteFor(p,i,d,a?dates:[],{force:force&&!!a})}
@@ -833,7 +929,7 @@ async function show(d,note='',force=false){
   if(v===version){sprites[i]=sprite;artStatus();draw()}
   return sprite
  };
- const [loaded]=await Promise.all([Promise.all(lookPeople.map(loadCharacter)),Promise.all([...new Set(urls)].map(getPic))]);
+ const [loaded]=await Promise.all([Promise.all(lookPeople.map(loadCharacter)),Promise.all([...new Set([...urls,...medalUrls])].map(getPic))]);
  if(v!==version)return;
  sprites=loaded;artStatus();if(a&&sprites.some(x=>!x.im))$('artPanel').open=true;
  for(const sprite of sprites)if(sprite.notice&&a){msg.textContent+=' · '+sprite.notice}
