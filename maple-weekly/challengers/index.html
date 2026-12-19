@@ -12,39 +12,45 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 .usage{display:grid;grid-template-columns:50px 1fr 1.2fr;gap:7px;align-items:center;text-align:center;margin:9px 0}.usage input{text-align:right;padding:8px}.usage small{font-size:12px}summary{font-weight:700}.row.looks button{flex:1;width:auto;padding:10px 3px;font-size:14px}#sources{display:block;white-space:pre-line;font-size:12px;line-height:1.7}.useUpload[hidden]{display:none}.useUpload input{width:auto;vertical-align:middle}.useUpload{margin:6px 0}
 #compareHelp{display:block;margin:8px 0 12px;line-height:1.6}#mode{font-weight:700}#mesoBody p{white-space:pre-line;font-variant-numeric:tabular-nums;margin:4px 0 7px}#mesoBody input{font-size:14px;text-align:right}#mesoBody{margin-bottom:10px}summary,label{font-size:15px}small,p,#local,#sources,.usage small{font-size:13px;line-height:1.6;color:#505b70}details{border-top:1px solid #e6e9f0;padding-top:12px}main>*{min-width:0}canvas{aspect-ratio:9/16}
 @media(max-width:800px){main{margin:auto;padding:10px 5px}aside{width:calc(100% - 12px);margin:0 auto}input,select{font-size:16px}#day{min-width:0}.device{flex-wrap:wrap}}
+header{display:flex;align-items:center;gap:12px;margin-bottom:12px}header h1{margin:0;font-size:22px}header a,header span,#keyState{font-size:13px;font-weight:650;color:#59637a}header span{margin-left:auto;background:#fff2ce;color:#885207;border-radius:9px;padding:3px 10px}
+aside details{margin:0;border:0;padding:0}aside summary{display:flex;align-items:center;gap:8px;padding:12px 0;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:'＋';margin-left:auto;color:#657088}details[open]>summary:after{content:'−'}#tools,#keys{margin-top:10px;border-top:1px solid #e4e7ef}#tools details{border-top:1px solid #eceef4}details[open]{padding-bottom:10px}details label:first-of-type{margin-top:0}details small{display:block;margin:6px 0}#tools summary{font-size:14px}#tools>summary{font-size:15px}#tools p{margin-top:0}#keyState{font-size:12px;color:#60548f}#refresh{background:#eceafe;color:#433796;margin:0}#save{margin-top:10px}#msg,#xpNote{font-size:13px;line-height:1.55;overflow-wrap:anywhere}#xpNote:not(:empty){padding:10px;background:#fff6da;border-radius:9px}footer{margin-top:8px}#day{text-align:center;font-weight:700}#historyList{font-size:14px;padding:8px}#tools input[type=file]{font-size:13px}button:not(:disabled):hover{filter:brightness(.96)}
 </style>
-<main><aside><a href="../">← 0429</a><h1>챌린저스</h1>
-<p>2026.12.17 시작 · 한국 시간 기준<br>갱신 버튼을 누를 때만 두 캐릭터를 조회해요.</p>
+<main><aside><header><a href="../">← 0429</a><h1>챌린저스</h1><span id="dayCount"></span></header>
 <label for="day">기록 날짜</label><div class="row"><button id="prev" aria-label="전날">‹</button><input type="date" id="day" min="2026-12-17"><button id="next" aria-label="다음 날">›</button></div>
 <select id="historyList" aria-label="저장된 날짜"></select>
+<details id="keys"><summary>넥슨 API 키 <span id="keyState"></span></summary>
 <label for="key0"><span style="color:#966300">오똑</span> · 불독드레스업 API 키</label>
 <input type="password" id="key0" autocomplete="off" placeholder="오똑의 넥슨 Open API 키">
 <label for="key1"><span style="color:#bd2868">츠죠</span> · 츠탁 API 키</label>
 <input type="password" id="key1" autocomplete="off" placeholder="츠죠의 넥슨 Open API 키">
 <div class="device"><input type="checkbox" id="remember" checked><label for="remember">이 브라우저에 두 키 저장</label><button id="forget" hidden>저장 키 삭제</button></div>
 <small id="local" role="status">개인 컴퓨터에서만 사용해 주세요. 갱신 성공 후 저장돼요.</small>
-<details open><summary>보스용 프리셋</summary><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small></details>
-<button id="refresh" disabled>선택일 갱신</button><small>선택한 번호끼리 전날과 비교해요. 전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
-<button id="xpFix" hidden></button><small id="xpNote" role="status"></small><div role="status" id="msg"></div><div class="row looks"><button id="look0">오똑 코디 갱신</button><button id="look1">츠탁 코디 갱신</button></div><small id="sources" aria-live="polite"></small>
-<details id="tiers" open><summary>챌린저스 등급</summary>
+</details>
+<button id="refresh" disabled>선택일 갱신</button>
+<div role="status" id="msg"></div>
+<label for="mode">저장할 이미지</label><select id="mode"><option value="">두 사람 성장 기록</option><option value="0">오똑 · 바뀐 장비만</option><option value="1">츠죠 · 바뀐 장비만</option></select>
+<button id="save" disabled>PNG 저장 · 1296 × 2304 (120%)</button>
+<details id="tools"><summary>추가 설정 및 기록 복구</summary>
+<details id="repair"><summary>레벨·경험치 복구</summary><p>저장된 과거 날짜에서 레벨과 경험치만 다시 받아요. 다음 날 새벽 2시 전에는 예약할 수 있어요.</p><button id="xpFix" hidden></button></details>
+<details id="mesos"><summary>강화 메소 조회·수정</summary>
+<button id="costRefresh" disabled>강화 메소만 다시 조회</button>
+<p>선택일 갱신 시 각 API 키 소유 계정에서 해당 캐릭터의 하루 기록을 합산해요. 각자 본인 키를 사용해 주세요. 장비 변화에 숨긴 부위와 실패한 시도도 포함해요.</p>
+<div id="mesoBody"></div>
+<small>잠재는 윗잠과 에디의 메소 재설정만 포함해요. 강화권·큐브·복구비는 제외하며 개인 할인과 이력 반영 시점에 따라 실제 금액과 다를 수 있어요. 실제 합계를 메소 단위로 입력하면 이 브라우저에 저장돼요. 비우면 자동 계산으로 돌아가요.</small></details>
+<details id="tiers"><summary>챌린저스 등급</summary>
 <p id="tierStatus" style="white-space:pre-line;margin:6px 0" aria-live="polite"></p>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0">
 <label style="margin:0">불독드레스업<select id="tier0" disabled></select></label>
 <label style="margin:0">츠탁<select id="tier1" disabled></select></label></div>
 <small>확인된 승급 기록과 훈장·칭호로 추정한 등급을 표시해요. 실제와 다르면 달성한 날짜에서 등급을 선택하세요. 이후 기록에도 반영돼요. 자동으로 되돌리면 그날의 직접 선택이 해제돼요.</small></details>
-<details id="artPanel"><summary>게임 캐릭터 · 투명 PNG</summary>
+<details id="artPanel"><summary>캐릭터 코디·투명 PNG</summary>
+<div class="row looks"><button id="look0">오똑 코디 갱신</button><button id="look1">츠탁 코디 갱신</button></div><small id="sources" aria-live="polite"></small>
 <p>기본은 선택한 날짜의 API 코디예요. PNG를 올리면 등록한 이미지를 사용하고, 코디 갱신에 성공하면 API로 돌아와요. 등록한 파일은 유지됩니다. 정상 조회한 API 이미지도 날짜별로 브라우저에 저장해요. 게임 원본 도트는 같은 배율로 표시하고, 얼굴 중심과 발 위치를 보정해요. 무기·망토는 잘릴 수 있어요.</p>
 <label for="file0">불독드레스업</label><input type="file" id="file0" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png0" disabled>투명 PNG 저장</button><button style="width:auto" id="reset0" hidden>기본으로</button></div><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 등록한 PNG 우선 사용</label><small id="info0"></small><label for="file1">츠탁</label><input type="file" id="file1" accept="image/png,image/webp"><div class="row"><button style="width:auto;flex:1" id="png1" disabled>투명 PNG 저장</button><button style="width:auto" id="reset1" hidden>기본으로</button></div><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 등록한 PNG 우선 사용</label><small id="info1"></small></details>
-<details open><summary>HEXA 코어 사용량 추정 · 선택일 / 누적</summary><p id="coreSummary" style="white-space:pre-line"></p><small>선택일 갱신 시 코어 레벨로 자동 계산해요. 누적은 현재 코어의 표준 비용, 선택일은 전날과의 차이예요. 첫날은 0부터 계산하며 비교가 어려우면 —로 표시해요. HEXA 스탯, 이벤트 지원, 초기화·환급은 반영하지 않아요.</small></details>
-<button id="costRefresh" disabled>강화 메소만 다시 조회</button>
-<details id="mesos"><summary>선택일 강화 메소</summary>
-<p>선택일 갱신 시 각 API 키 소유 계정에서 해당 캐릭터의 하루 기록을 합산해요. 각자 본인 키를 사용해 주세요. 장비 변화에 숨긴 부위와 실패한 시도도 포함해요.</p>
-<div id="mesoBody"></div>
-<small>잠재는 윗잠과 에디의 메소 재설정만 포함해요. 강화권·큐브·복구비는 제외하며 개인 할인과 이력 반영 시점에 따라 실제 금액과 다를 수 있어요. 실제 합계를 메소 단위로 입력하면 이 브라우저에 저장돼요. 비우면 자동 계산으로 돌아가요.</small></details>
-<label for="mode">PNG 구성</label><select id="mode"><option value="">두 사람 성장 기록</option><option value="0">오똑 · 바뀐 장비만</option><option value="1">츠죠 · 바뀐 장비만</option></select>
-<small id="compareHelp">테두리는 윗잠, 아래 띠는 에디 등급이에요. 윗잠과 에디의 주스탯%와 올스탯%를 합산해요. 무기·보조·엠블렘은 공/마%만 합산해요.<br>모자·상의·하의·신발·어깨·망토는 제외해요. 추옵은 주스탯 + 공·마 × 4 + 올스탯% × 10으로 환산해요.</small>
-<button id="save" disabled>PNG 저장 · 1296 × 2304 (120%)</button>
-<p>기록은 이 브라우저에 저장돼요. 날짜를 바꾸면 저장된 기록만 열어요. 오늘 수치는 조회 시점 기준이에요.</p>
+<details><summary>보스용 프리셋</summary><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small><small>선택한 번호끼리 전날과 비교해요. 전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small></details>
+<details><summary>솔 에르다 사용량</summary><p id="coreSummary" style="white-space:pre-line"></p><small>선택일 갱신 시 코어 레벨로 자동 계산해요. 누적은 현재 코어의 표준 비용, 선택일은 전날과의 차이예요. 첫날은 0부터 계산하며 비교가 어려우면 —로 표시해요. HEXA 스탯, 이벤트 지원, 초기화·환급은 반영하지 않아요.</small></details>
+<details><summary>장비 비교 기준</summary><small id="compareHelp">테두리는 윗잠, 아래 띠는 에디 등급이에요. 윗잠과 에디의 주스탯%와 올스탯%를 합산해요. 무기·보조·엠블렘은 공/마%만 합산해요.<br>모자·상의·하의·신발·어깨·망토는 제외해요. 추옵은 주스탯 + 공·마 × 4 + 올스탯% × 10으로 환산해요.</small></details></details>
+<div id="xpNote" role="status"></div>
 <footer>Data based on NEXON Open API</footer></aside>
 <canvas width="1080" height="1920" id="sheet" aria-label="오똑과 츠죠의 일별 성장표"></canvas></main>
 <script>
@@ -588,7 +594,7 @@ const lookKey=(d,i)=>'look-'+d+'-'+names[i];
 const sourceTime=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'});
 async function refreshLook(i){
  const key=$('key'+i).value.trim(),d=day.value;
- if(!key){msg.textContent=names[i]+' API 키를 입력해 주세요.';$('key'+i).focus();return}
+ if(!key){msg.textContent=names[i]+' API 키를 입력해 주세요.';needKey(i);return}
  const locks=[...styleLocks,...selectors,day,list,$('prev'),$('next'),refresh];
  locks.forEach(el=>el.disabled=true);
  const v=++version;save.disabled=true;
@@ -1077,6 +1083,13 @@ function draw(){
  txt(d.replaceAll('-','.')+' · '+'일월화수목금토'[new Date(d).getUTCDay()]+'요일',1044,100,35,'#54565c',405,'right');
  for(let i=0;i<2;i++)card(i,146+i*887,viewPerson(active?.people[i],i),viewPerson(prior?.people[i],i));
 }
+function reveal(id){$('tools').open=true;$(id).open=true}
+function needKey(i){$('keys').open=true;$('key'+i).focus()}
+function keyState(){
+ const count=names.filter((_,i)=>$('key'+i).value.trim()).length;
+ $('keyState').textContent=count===2?'입력 완료':count+' / 2';
+}
+names.forEach((_,i)=>$('key'+i).addEventListener('input',keyState));
 const msg=$('msg'),save=$('save'),refresh=$('refresh'),list=$('historyList');
 async function show(d,note='',force=false){
  tierInputs.forEach(el=>el.disabled=true);
@@ -1101,6 +1114,7 @@ async function show(d,note='',force=false){
 
  displayCosts();usageText();
  costRefresh.textContent=(d===start?'1일차 ':'')+'강화 메소만 다시 조회';
+ $('dayCount').textContent=(1+(Date.parse(d)-Date.parse(start))/86400000)+'일차';
  costRefresh.disabled=!a;
  $('xpFix').hidden=!a||d>=today();
  $('xpFix').disabled=false;
@@ -1126,7 +1140,7 @@ async function show(d,note='',force=false){
  };
  const [loaded]=await Promise.all([Promise.all(lookPeople.map(loadCharacter)),Promise.all([...new Set([...urls,...medalUrls])].map(getPic))]);
  if(v!==version)return;
- sprites=loaded;artStatus();if(a&&sprites.some(x=>!x.im))$('artPanel').open=true;
+ sprites=loaded;artStatus();
  for(const sprite of sprites)if(sprite.notice&&a){msg.textContent+=' · '+sprite.notice}
  mode.disabled=false;draw();updateSave();
  if(urls.some(u=>!pics.has(u)))msg.textContent+=' · 일부 아이콘을 불러오지 못했어요.'
@@ -1165,7 +1179,7 @@ async function restore(){
  keys.forEach((k,i)=>{if(!$('key'+i).value)$('key'+i).value=k});
  localNote.textContent='저장된 키 2개를 불러왔어요. 갱신은 직접 눌러 주세요.'
  }catch{localNote.textContent='저장 키를 불러오지 못했어요. 다시 입력해 주세요.'}
- finally{refresh.disabled=false}
+ finally{refresh.disabled=false;keyState();if(!$('key0').value||!$('key1').value)$('keys').open=true}
 }
 async function clearKeys(clearFields){
  forget.disabled=refresh.disabled=remember.disabled=true;
@@ -1174,7 +1188,7 @@ async function clearKeys(clearFields){
  if(clearFields){$('key0').value=$('key1').value='';remember.checked=false}
  localNote.textContent='저장된 키를 삭제했어요. 성장 기록은 유지돼요.'
  }catch{localNote.textContent='키 삭제 실패 · 브라우저 저장 설정을 확인해 주세요.'}
- finally{forget.disabled=refresh.disabled=remember.disabled=false}
+ finally{keyState();forget.disabled=refresh.disabled=remember.disabled=false}
 }
 forget.onclick=()=>clearKeys(true);
 remember.onchange=()=>{if(!remember.checked&&!forget.hidden)return clearKeys(false);
@@ -1182,7 +1196,7 @@ remember.onchange=()=>{if(!remember.checked&&!forget.hidden)return clearKeys(fal
 restore();
 costRefresh.onclick=async()=>{
  const d=day.value,keys=names.map((_,i)=>$('key'+i).value.trim());
- if(!active||!keys.some(Boolean)){msg.textContent='조회할 캐릭터의 API 키가 필요해요.';return}
+ if(!active||!keys.some(Boolean)){needKey(0);msg.textContent='조회할 캐릭터의 API 키가 필요해요.';return}
  const locks=[...selectors,...styleLocks,remember,forget,$('key0'),$('key1'),day,list,$('prev'),$('next'),refresh,save];
  locks.forEach(el=>el.disabled=true);++version;
  msg.textContent=d+' 강화 이력 조회 중…';
@@ -1222,7 +1236,7 @@ costRefresh.onclick=async()=>{
  }catch(e){report.push('강화 이력 저장 실패 · '+e.message)}
  finally{
   locks.forEach(el=>el.disabled=false);
-  $('mesos').open=true;await show(d,report.join(' · ')+' · ')
+  reveal('mesos');await show(d,report.join(' · ')+' · ')
  }
 };
 const closeTime=d=>Date.parse(shift(d,1)+'T02:00:00+09:00');
@@ -1271,7 +1285,7 @@ $('xpFix').onclick=()=>{
  if(waitingDay){
   clearTimeout(xpTimer);waitingDay='';xpNote.textContent='조회 예약을 취소했어요.';show(d);return
  }
- if(!$('key0').value.trim()&&!$('key1').value.trim()){xpNote.textContent='저장된 API 키를 확인해 주세요.';return}
+ if(!$('key0').value.trim()&&!$('key1').value.trim()){needKey(0);xpNote.textContent='저장된 API 키를 확인해 주세요.';return}
  const delay=closeTime(d)-Date.now();
  if(delay<=0)return repairXp(d);
  waitingDay=d;xpNote.textContent=d+' 마감 기록을 새벽 2시 1분에 한 번 조회해요. 이 탭을 열어 두세요.';
@@ -1281,11 +1295,11 @@ $('xpFix').onclick=()=>{
 refresh.onclick=async()=>{
  const keys=names.map((_,i)=>$('key'+i).value.trim()),d=day.value,current=today(),ids={};
  const missing=keys.findIndex(k=>!k);
- if(missing>=0){msg.textContent=names[missing]+' API 키를 입력해 주세요.';$('key'+missing).focus();return}
+ if(missing>=0){msg.textContent=names[missing]+' API 키를 입력해 주세요.';needKey(missing);return}
  const locks=[...selectors,...styleLocks,remember,forget,$('key0'),$('key1'),day,list,$('prev'),$('next'),refresh];locks.forEach(el=>el.disabled=true);++version;save.disabled=true;
  let note='';
  try{
- msg.textContent='두 캐릭터 조회 중…';await snapshot(d,keys,ids,current);
+ msg.textContent='두 캐릭터 조회 중…';await snapshot(d,keys,ids,current);$('keys').open=false;
  if(remember.checked)try{await keep(keys)}catch{localNote.textContent='성장 기록은 저장했지만 API 키 저장에 실패했어요.'}
  const before=shift(d,-1),old=await data('get',before);
  if(d>start&&(!old||old.live||old.people.some(p=>!p.sets||!Array.isArray(p.cores)||p.abilityFailed||p.sets.some(t=>t.gear?.some(g=>!g.detail))))){
