@@ -55,6 +55,12 @@ input::file-selector-button{background:white;border:1px solid var(--line);border
 #preview{scroll-margin-top:12px}
 @media(min-width:801px){#jump{display:none}}
 @media(max-width:800px){#tools{margin-top:0}}
+#mode label:last-child{grid-column:1/-1}
+#weekNav{margin-top:12px;padding:10px;border-radius:13px;background:#f6f6fd}
+#weekRange{text-align:center;flex:1;font-size:14px}
+#weekNav .row{gap:4px}#weekNav .row button{width:40px;flex:none;font-size:20px;padding:3px}
+#loadWeek{margin-top:10px;color:var(--accent);font-size:14px}
+#weekProgress{color:var(--accent);font-size:13px}
 </style>
 <main>
 <header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#28273e"/><rect x="8" y="19" width="5" height="9" rx="2" fill="#ffc649"/><rect x="16" y="13" width="5" height="15" rx="2" fill="#fc86ad"/><rect x="24" y="8" width="5" height="20" rx="2" fill="#fff"/></svg><h1>챌린저스 성장판</h1></div><a href="../">← 0429 홈</a></header>
@@ -82,7 +88,9 @@ input::file-selector-button{background:white;border:1px solid var(--line);border
 <button id="refresh" disabled>두 캐릭터 기록 조회</button>
 <div role="status" id="msg"></div><button id="jump" hidden>미리보기 확인 ↓</button><div id="xpNote" role="status"></div>
 </div>
-<div class="step"><h2><span class="num">3</span>이미지 저장</h2><fieldset id="mode" disabled><legend class="sr">저장할 이미지</legend><label><input type="radio" name="output" value="shorts" checked><span>숏츠 요약</span></label><label><input type="radio" name="output" value=""><span>전체 성장표</span></label><label><input type="radio" name="output" value="0" ><span>오똑 장비</span></label><label><input type="radio" name="output" value="1" ><span>츠죠 장비</span></label></fieldset>
+<div class="step"><h2><span class="num">3</span>이미지 저장</h2><fieldset id="mode" disabled><legend class="sr">저장할 이미지</legend><label><input type="radio" name="output" value="shorts" checked><span>숏츠 요약</span></label><label><input type="radio" name="output" value=""><span>전체 성장표</span></label><label><input type="radio" name="output" value="0" ><span>오똑 장비</span></label><label><input type="radio" name="output" value="1" ><span>츠죠 장비</span></label><label><input type="radio" name="output" value="week"><span>주간 성장 그래프 · 목–수</span></label></fieldset>
+<div id="weekNav" hidden><div class="row"><button id="backWeek" aria-label="지난주">‹</button><strong id="weekRange"></strong><button id="nextWeek" aria-label="다음 주">›</button></div>
+<small id="weekNote"></small><button id="loadWeek">주간 기록 불러오기</button><div id="weekProgress" role="status"></div></div>
 <button id="save" disabled>PNG 저장</button>
 <small id="saveHint">기록을 조회하면 PNG로 저장할 수 있어요.</small></div>
 </section>
@@ -717,7 +725,7 @@ const styleButtons=names.map((_,i)=>$('look'+i));
 const mode=$('mode');
 Object.defineProperty(mode,'value',{get:()=>mode.querySelector(':checked').value});
 const costRefresh=$('costRefresh');
-const styleLocks=[$("xpFix"),costRefresh,mode,...tierInputs,...styleButtons,...[0,1].flatMap(i=>[$('file'+i),$('reset'+i),$('prefer'+i)])];
+const styleLocks=[$('loadWeek'),$('backWeek'),$('nextWeek'),$("xpFix"),costRefresh,mode,...tierInputs,...styleButtons,...[0,1].flatMap(i=>[$('file'+i),$('reset'+i),$('prefer'+i)])];
 const lookKey=(d,i)=>'look-'+d+'-'+names[i];
 const sourceTime=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'});
 async function refreshLook(i){
@@ -960,14 +968,16 @@ function usageText(){
 }
 $('jump').onclick=()=>$('preview').scrollIntoView({block:'start'});
 function updateSave(){
- $('jump').hidden=!active;
+ weeklyControls();
+ const weekly=mode.value==='week',hasData=weekly?week?.valid.length>0:!!active;
+ $('jump').hidden=!hasData;
  const i=Number(mode.value);
- const ok=mode.value==='shorts'||mode.value===''||changes(viewPerson(active?.people[i],i),viewPerson(prior?.people[i],i)).length>0;
- save.disabled=!active||!ok;
- save.textContent='PNG 저장';
- $('saveHint').hidden=!!active&&ok;
- $('saveHint').textContent=!active?'기록을 조회하면 PNG로 저장할 수 있어요.':'전날과 비교해 저장할 장비 변화가 없어요.';
- $('previewState').textContent=mode.querySelector(':checked + span').textContent;
+ const ok=weekly||mode.value==='shorts'||mode.value===''||changes(viewPerson(active?.people[i],i),viewPerson(prior?.people[i],i)).length>0;
+ save.disabled=!hasData||!ok;
+ save.textContent=weekly?'주간 그래프 PNG 저장':'PNG 저장';
+ $('saveHint').hidden=hasData&&ok;
+ $('saveHint').textContent=!hasData?'기록을 조회하면 PNG로 저장할 수 있어요.':'전날과 비교해 저장할 장비 변화가 없어요.';
+ $('previewState').textContent=weekly?'주간 성장 그래프':mode.querySelector(':checked + span').textContent;
 
 }
 mode.onchange=()=>{draw();updateSave()};
@@ -1281,8 +1291,130 @@ function shorts(d){
  active.live||prior.live?'조회 시점 기준 · 마감 전 기록 포함':active.closed&&prior.closed?'전날 대비 · 전투력은 일별 조회 최고치 기준':'마감 확인 전 · 저장된 기록 기준';
  center(note,mid,1574,33,'#d2d2e8',891,600);
 }
+// Week one starts on Thursday, 2026-12-17. Date-only arithmetic avoids local DST.
+let week;
+const mmdd=date=>date.slice(5).replace('-','.');
+function weekDates(date){
+ const startDay=shift(date,-((new Date(date).getUTCDay()+3)%7));
+ return Array.from({length:7},(_,j)=>shift(startDay,j))
+}
+function makeWeek(days,records){
+ const index=(Date.parse(days[0])-Date.parse(start))/604800000;
+ const rows=records.map((record,j)=>{
+  if(!record?.people||days[j]>today())return null;
+  const pair=names.map((_,i)=>xpPreview(record,days[j],i));
+  return pair.every(p=>p&&Number.isFinite(p.level)&&Number.isFinite(p.power))?pair:null
+ });
+ const valid=rows.flatMap((p,j)=>p?[j]:[]);
+ const first=valid[0],last=valid.at(-1);
+ return {days,index,rows,first,last,valid,records,
+  provisional:valid.some(j=>!records[j].closed),
+  range:mmdd(days[0])+' (목) – '+mmdd(days[6])+' (수)',
+  series:key=>names.map((_,i)=>rows.map(row=>row?row[i][key]-rows[first][i][key]:null))}
+}
+function weekTargets(){
+ return week.days.filter((d,j)=>d<=today()&&(!week.rows[j]||(!week.records[j]?.closed&&d<today()))&&(d===today()||Date.now()>=closeTime(d)))
+}
+function weeklyControls(){
+ const w=week;
+ $('weekNav').hidden=mode.value!=='week';
+ if(mode.value!=='week'||!w)return;
+ $('weekRange').textContent=(w.index+1)+'주차 · '+w.range;
+ $('backWeek').disabled=w.index===0;
+ $('nextWeek').disabled=w.days[6]>=today();
+ const targets=weekTargets();
+ $('loadWeek').hidden=!targets.length;
+ $('loadWeek').textContent='미조회·미마감 기록 불러오기 ('+targets.length+'일)';
+ $('weekNote').textContent=w.valid.length+'일 기록됨 · '+(w.valid.length?mmdd(w.days[w.first])+' 기준 누적 변화예요.':'목요일부터 수요일까지의 기록을 불러오세요.')+' 기록 없는 날은 선을 잇지 않아요.';
+}
+function weekChart(){
+ const w=week;if(!w)return;
+ const ink='#202137',gray='#62647c',white='#fff',gold='#ffcc4a',pink='#ff86b4';
+ const center=(t,x,y,s,color,width,weight=750)=>txt(t,x,y,s,color,width,'center',weight);
+ const bg=c.createLinearGradient(0,0,0,1920);
+ bg.addColorStop(0,'#292647');bg.addColorStop(1,'#15162e');
+ box(0,0,1080,1920,bg,0);
+ const startNo=w.index*7+1;
+ txt('챌린저스  '+(w.index+1)+'주차',57,145,72,white,622,'left',850);
+ txt(startNo+'–'+(startNo+6)+'일차',952,149,42,gold,290,'right',810);
+ txt(w.range,62,228,42,'#ecebff',650);
+ txt(w.valid.length+' / 7일 기록',952,228,36,'#d3d1eb',295,'right');
+ const has=w.valid.length>0;
+ const marker=(x,y,i,r,color)=>{
+  c.beginPath();
+  if(i){c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);c.closePath()}
+  else c.arc(x,y,r,0,2*Math.PI);
+  c.fillStyle=color;c.fill();
+ };
+ names.forEach((_,i)=>{
+  const x=52+462*i;
+  box(x,290,442,172,i?'#ffe7f1':'#fff2cc',30);
+  marker(x+44,345,i,15,i?'#df367c':'#e09000');
+  txt(i?'츠죠':'오똑',x+73,345,46,ink,144,'left',860);
+  txt(names[i],x+30,409,34,gray,221);
+  c.save();c.beginPath();c.roundRect(x,290,442,172,30);c.clip();
+  c.translate(x+321-878,268);drawCharacter(i,0);c.restore();
+ });
+ function plot(key,title,y){
+  const values=w.series(key),level=key==='level';
+  box(52,y,904,500,white,35);
+  txt(title,91,y+61,45,ink,535,'left',840);
+  txt(has?mmdd(w.days[w.first])+' 대비':'기록 대기',914,y+61,33,gray,233,'right',700);
+  values.forEach((line,i)=>{
+   const v=line[w.last],x=277+452*i;
+   const label=!has?'—':w.valid.length===1?'기준일':delta(v)+(level?'레벨':'');
+   center(label,x,y+135,52,i?'#b12562':'#905200',405,850);
+   const format=p=>level?'Lv.'+p.level+'  '+(Number.isFinite(p.rate)?p.rate.toFixed(2)+'%':'—'):count(p.power);
+   center(has?mmdd(w.days[w.last])+'  '+format(w.rows[w.last][i]):'조회 전',x,y+193,32,gray,406,650);
+  });
+  box(503,y+109,2,98,'#e6e7f0',0);
+  const numbers=values.flat().filter(Number.isFinite);
+  const low=Math.min(0,...numbers),high=Math.max(0,...numbers);
+  const raw=(high-low)/3||1,base=10**Math.floor(Math.log10(raw));
+  let step=Math.max(1,Math.ceil(base*[1,2,2.5,5,10].find(k=>k*base>=raw)));
+  
+  const lo=Math.floor(low/step),hi=Math.max(lo+1,Math.ceil(high/step));
+  const X=j=>225+j*112,Y=v=>y+402-151*(v/step-lo)/(hi-lo);
+  for(let k=lo;k<=hi;k++){
+   const v=k*step,py=Y(v);
+   
+   box(209,py,709,k===0?4:2,k===0?'#c8cbdd':'#e7e9f2',0);
+   const label=Math.abs(v)>=10000&&v%10000===0?(v/10000).toLocaleString('ko-KR')+'만':v.toLocaleString('ko-KR');
+   txt(label,190,py,29,gray,122,'right',650)
+  }
+  for(let j=0;j<7;j++){
+   const x=X(j);
+   center((startNo+j)+'일차',x,y+445,30,w.rows[j]?ink:'#a5a8ba',101);
+   if(!w.rows[j]){center(w.days[j]>today()?'·':'–',x,y+326,38,'#a5a8ba',60)}
+  }
+  c.save();c.lineCap='round';c.lineJoin='round';
+  const strokes=['#dc8900','#df387e'];
+  values.forEach((line,i)=>{
+   c.strokeStyle=strokes[i];c.lineWidth=i?7:10;
+   c.setLineDash(i?[15,12]:[]);c.beginPath();
+   line.forEach((v,j)=>{
+    if(v===null)return;
+    if(j&&line[j-1]!==null)c.lineTo(X(j),Y(v));else c.moveTo(X(j),Y(v))
+   });
+   c.stroke()
+  });
+  values.forEach((line,i)=>line.forEach((v,j)=>{
+   if(v===null)return;
+   const overlap=values[1-i][j]===v;
+   marker(X(j),Y(v),i,i&&overlap?10:i?16:15,strokes[i])
+  }));
+  c.restore()
+ }
+ plot('power','최고 전투력 변화',492);
+ plot('level','누적 레벨 상승',1018);
+ const note=!has?'날짜별 기록을 불러오면 그래프가 표시돼요':w.valid.length===1?'하루 더 기록하면 변화량을 볼 수 있어요':
+  w.provisional?'마감 전 기록 포함 · 전투력은 일별 조회 최고치 기준':'전투력은 일별 조회 최고치 기준';
+ center(note,504,1581,33,'#dddff6',902,640)
+}
+
 function draw(){
  const d=day.value;
+ if(mode.value==='week')return weekChart();
  if(mode.value==='shorts')return shorts(d);
  if(mode.value!==''){
   const i=Number(mode.value),a=viewPerson(active?.people[i],i),b=viewPerson(prior?.people[i],i);
@@ -1314,8 +1446,11 @@ async function show(d,note='',force=false){
  costRefresh.disabled=true;mode.disabled=true;$('cost0').disabled=$('cost1').disabled=true;const v=++version;const last=today();d=d>=start&&d<=last&&Number.isFinite(Date.parse(d))&&shift(d,0)===d?d:last;
  day.disabled=true;
  save.disabled=true;$('prev').disabled=d<=start;$('next').disabled=d>=last;
- const [a,b,dates,medals]=await Promise.all([data('get',d),data('get',shift(d,-1)),data('getAllKeys'),medalsUntil(d).catch(()=>[]),ready]);
+ const days=weekDates(d);
+ const [records,dates,medals]=await Promise.all([Promise.all([shift(days[0],-1),...days].map(t=>t>=start&&t<=last?data('get',t):null)),data('getAllKeys'),medalsUntil(d).catch(()=>[]),ready]);
+ const idx=days.indexOf(d),a=records[idx+1],b=records[idx];
  if(v!==version)return;
+ week=makeWeek(days,records.slice(1));$('weekProgress').textContent='';
  shownMedals=medals;
  tierInputs.forEach((el,i)=>{
   const event=promotionOn(d,i);
@@ -1607,6 +1742,34 @@ refresh.onclick=async()=>{
  }catch(err){note='갱신 실패 · '+err.message+' / '}
  finally{locks.forEach(el=>el.disabled=false);keyState();await show(d,note,true)}
 };
+function changeWeek(direction){
+ if(mode.disabled||refresh.disabled||!week)return;
+ const target=shift(day.value,7*direction);
+ show(target>today()?today():target)
+}
+$('backWeek').onclick=()=>changeWeek(-1);
+$('nextWeek').onclick=()=>changeWeek(1);
+$('loadWeek').onclick=async()=>{
+ if(mode.disabled||refresh.disabled)return;
+ const keys=names.map((_,i)=>getKey(i)),missing=keys.findIndex(k=>!k);
+ if(missing>=0){needKey(missing);return}
+ const targets=weekTargets(),selected=day.value,ids={},current=today();
+ const locks=[...selectors,...styleLocks,remember,forget,$('key0'),$('key1'),day,$('prev'),$('next'),refresh,save];
+ locks.forEach(el=>el.disabled=true);++version;
+ let done=0,report='';
+ try{
+  for(const d of targets){
+   if(keys.some((key,i)=>key!==getKey(i)))throw Error('연결 상태가 변경됐어요.');
+   $('weekProgress').textContent=mmdd(d)+' 조회 중 · '+(done+1)+' / '+targets.length;
+   await snapshot(d,keys,ids,current,false);done++
+  }
+ }catch(err){report=' · '+mmdd(targets[done])+' '+err.message}
+ finally{
+  locks.forEach(el=>el.disabled=false);
+  await show(selected);
+  $('weekProgress').textContent=done+'일 불러옴'+report
+ }
+};
 save.onclick=()=>{
  const output=document.createElement('canvas'),preview=c;
  output.width=1296;output.height=2304;
@@ -1616,7 +1779,7 @@ save.onclick=()=>{
   draw();
  }finally{c=preview}
  const a=document.createElement('a');
- a.download='챌린저스_'+day.value+(mode.value==='shorts'?'_숏츠요약':mode.value===''?'':'_'+names[Number(mode.value)]+'_장비변화')+'.png';a.href=output.toDataURL('image/png');a.click()
+ a.download=mode.value==='week'?'챌린저스_'+(week.index+1)+'주차_'+week.days[0]+'_'+week.days[6]+'.png':'챌린저스_'+day.value+(mode.value==='shorts'?'_숏츠요약':mode.value===''?'':'_'+names[Number(mode.value)]+'_장비변화')+'.png';a.href=output.toDataURL('image/png');a.click()
 };
 Promise.all(names.map(async(n,i)=>{try{const blob=await record('get',null,'challenger-art-'+n);if(blob)manual[i]=await customArt(blob)}catch{}})).then(()=>show(new URLSearchParams(location.search).get('day')?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0]||day.value||today())).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
 </script></html>
