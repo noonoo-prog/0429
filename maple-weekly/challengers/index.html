@@ -1056,7 +1056,7 @@ function card(i,y,a,b){
  if(d)txt(d,x,y+350,32,color,w,'left',730);
  });
  box(72,y+385,686,19,'#edeef2',10);if(a?.rate>0)box(72,y+385,686*Math.min(1,a.rate/100),19,bright,10);
- txt('EXP  '+(a?a.rate.toFixed(2)+'%':'—'),1008,y+395,32,color,224,'right');
+ txt('EXP  '+(a?.estimatedXp?'약 50%':a?a.rate.toFixed(2)+'%':'—'),1008,y+395,32,color,224,'right');
  const list=a?.symbols||[],diff=changes(a,b);
  function title(t,h,n){box(72,y+h-4,936,2,'#edeef2',1);box(72,y+h+22,8,32,bright,4);txt(t,94,y+h+39,37,'#252737',480,'left',780);txt(n,1008,y+h+39,30,color,480,'right')}
  title('심볼 성장',425,a?'장착 '+list.length+'개':'');
@@ -1071,6 +1071,15 @@ function card(i,y,a,b){
  drawCost(a,i,y+844)
 }
 let version=0,active,prior;
+// Dec 19 end-of-day estimate, for display only. Never persist it or use it in API comparisons.
+function xpPreview(record,date,i){
+ const p=viewPerson(record?.people?.[i],i);
+ if(!p||date!=='2026-12-19'||!record.live||p.xpClosed)return p;
+ if(p.level<272||(+p.level===272&&(!Number.isFinite(p.rate)||p.rate<50))){
+  return {...p,level:272,rate:50,estimatedXp:true}
+ }
+ return p
+}
 function draw(){
  const d=day.value;
  if(mode.value!==''){
@@ -1081,7 +1090,7 @@ function draw(){
  box(0,0,1080,1920,'#f6f7fa',0);box(30,36,57,7,'#f5bb30',0);box(87,36,57,7,'#fc609e',0);
  txt('챌린저스 '+(1+(Date.parse(d)-Date.parse(start))/86400000)+'일차',35,97,62,'#1d2030',610,'left',850);
  txt(d.replaceAll('-','.')+' · '+'일월화수목금토'[new Date(d).getUTCDay()]+'요일',1044,100,35,'#54565c',405,'right');
- for(let i=0;i<2;i++)card(i,146+i*887,viewPerson(active?.people[i],i),viewPerson(prior?.people[i],i));
+ for(let i=0;i<2;i++)card(i,146+i*887,xpPreview(active,d,i),xpPreview(prior,shift(d,-1),i));
 }
 function reveal(id){$('tools').open=true;$(id).open=true}
 function needKey(i){$('keys').open=true;$('key'+i).focus()}
@@ -1121,6 +1130,8 @@ async function show(d,note='',force=false){
  $('xpFix').textContent=waitingDay===d?'경험치 조회 예약 취소':(1+(Date.parse(d)-Date.parse(start))/86400000)+'일차 레벨·경험치만 복구'+(Date.now()<closeTime(d)?' 예약':'');
  draw();
  msg.textContent=note+(a?'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b?.live?' · 전날 임시 기록과 비교':''):'저장된 기록이 없어요.');
+ const estimated=names.filter((n,i)=>xpPreview(a,d,i)?.estimatedXp);
+ if(estimated.length)msg.textContent+=' · '+estimated.join(', ')+' 경험치 추정값 표시 중. 추가 설정에서 마감 기록을 복구할 수 있어요.';
  const looks=await Promise.all(names.map((_,i)=>record('get',null,lookKey(d,i)).catch(()=>null)));
  if(v!==version)return;
  const lookPeople=names.map((_,i)=>looks[i]&&(looks[i].time>(a?.time||0)||!avatarURL(a?.people[i]?.pic))?{pic:looks[i].pic,lookTime:looks[i].time}:{pic:a?.people[i]?.pic,lookTime:a?.time});
