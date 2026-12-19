@@ -1,8 +1,8 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>챌린저스 · 0429</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>*{box-sizing:border-box}
-:root{--ink:#24263d;--gray:#626a81;--line:#e4e6ef;--accent:#5745d7;--tint:#f0eeff}
-body{margin:0;background:#f4f5fa;color:var(--ink);font:15px/1.52 'Pretendard Variable','Malgun Gothic','Noto Sans CJK KR',sans-serif;letter-spacing:-.024em;word-break:keep-all}
+:root{--ink:#203349;--gray:#506579;--line:#dce6ed;--accent:#25628a;--tint:#e7f4fc}
+body{margin:0;background:linear-gradient(155deg,#e7f3fb,#f5f8fa 65%);min-height:100vh;color:var(--ink);font:15px/1.52 'Pretendard Variable','Malgun Gothic','Noto Sans CJK KR',sans-serif;letter-spacing:-.024em;word-break:keep-all}
 main{max-width:986px;margin:auto;padding:24px 24px 32px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:20px 30px;align-items:start}
 header,.brand,.previewTitle,h2,summary,.device,.row,.choice{display:flex;align-items:center;gap:10px}
 header,footer{grid-column:1/-1}header,.previewTitle{justify-content:space-between}
@@ -17,15 +17,15 @@ h1,h2,p,h4{margin:0}h1{font-size:23px;letter-spacing:-.05em}h2,summary{font-size
 summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
 summary:after{content:"";width:7px;height:7px;margin:0 4px 3px 2px;border-right:2px solid #8990a5;border-bottom:2px solid #8990a5;transform:rotate(45deg)}
 details[open]>summary:after{transform:rotate(225deg);margin-top:6px}
-input,select,button{font:inherit;letter-spacing:inherit;border:1px solid #d9ddea;border-radius:11px;color:inherit;background:white;min-width:0;width:100%;padding:10px 12px;min-height:44px}
+input,select,button{font:inherit;letter-spacing:inherit;border:1px solid #d2e0eb;border-radius:11px;color:inherit;background:white;min-width:0;width:100%;padding:10px 12px;min-height:44px}
 button,select{cursor:pointer;font-weight:680}button:hover:not(:disabled),select:hover:not(:disabled){border-color:var(--accent)}
 button:disabled,select:disabled{opacity:.54;cursor:default}
-:focus-visible,#mode input:focus-visible+span{outline:3px solid #ac9ffe;outline-offset:2px}
+:focus-visible,#mode input:focus-visible+span{outline:3px solid #80c6ef;outline-offset:2px}
 label{display:block;margin:12px 0 5px;font-size:14px;font-weight:680}
 p,small,#msg,#xpNote{display:block;font-size:13px;color:var(--gray);line-height:1.6;margin:8px 0 0;overflow-wrap:anywhere}
 #msg:empty,#vaultNote:empty,#xpNote:empty{display:none}
 #firstUse{display:inline;color:var(--accent);border:0;min-height:0;width:auto;padding:0;font-weight:750}
-#methods,#mode{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#f1f2f8;padding:4px;border:0;border-radius:12px;margin:14px 0 0;min-width:0}
+#methods,#mode{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#eef4f8;padding:4px;border:0;border-radius:12px;margin:14px 0 0;min-width:0}
 #methods button,#mode span{display:grid;place-items:center;min-height:38px;font-size:14px;color:var(--gray);padding:6px 2px;background:none;border:0;border-radius:9px;font-weight:690}
 #methods [aria-pressed=true],#mode input:checked+span{color:var(--accent);background:white;box-shadow:0 1px 5px #20244019}
 #mode{grid-template-columns:repeat(4,1fr)}#mode label{cursor:pointer;margin:0}
@@ -33,21 +33,21 @@ p,small,#msg,#xpNote{display:block;font-size:13px;color:var(--gray);line-height:
 #unlock,#refresh,#save{border:0;color:white;background:var(--accent);margin-top:10px;min-height:46px}
 #unlock{margin:10px 0 0!important}#refresh,#lockKeys{background:var(--ink);color:white}#lockKeys{margin-top:12px}
 #refresh:hover:not(:disabled),#unlock:hover:not(:disabled),#save:hover:not(:disabled){filter:brightness(1.13)}
-#save:disabled{opacity:1;color:#727992;background:#eff0f6}
+#save:disabled{opacity:1;color:#607386;background:#edf3f7}
 .date{margin-top:14px;gap:7px}.date button{flex:0 0 44px;font-size:25px;line-height:1;padding:4px}#day{text-align:center;font-size:15px}
 .device{margin-top:14px;gap:6px}.device label{margin:0;font-size:13px}.device button{width:auto;margin-left:auto;font-size:12px;padding:5px;min-height:36px}
 input[type=checkbox]{width:17px;height:17px;margin:0;vertical-align:middle;min-height:0;accent-color:var(--accent)}
 #tools{margin-top:16px}#tools h2{padding:18px 0}#tools summary{justify-content:space-between;padding:14px 0;font-size:15px}
 #tools details[open]{padding-bottom:16px}#tools .help summary{color:var(--gray);font-size:13px}
 .usage{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;align-items:center;text-align:center}
-.person{padding:14px;background:#f7f8fc;border-radius:14px;margin:8px 0}
+.person{padding:14px;background:#f2f7fa;border-radius:14px;margin:8px 0}
 .looks{margin-top:10px}.looks button,.person input,.person button{font-size:13px;padding:7px}
 input::file-selector-button{background:white;border:1px solid var(--line);border-radius:7px;padding:6px;color:var(--ink);cursor:pointer}
 #mesoBody p,#coreSummary{white-space:pre-line}#mesoBody input,h4,#costRefresh,#confirmPass{margin-top:10px}
 .previewTitle{margin:0 5px 12px}.previewTitle h2{font-size:16px}.previewTitle span{font-size:13px;color:var(--gray);font-weight:650}
 .previewTitle span:before{content:'9:16';margin-right:9px;font-size:12px;color:var(--accent);font-weight:800}
 #sheet{width:100%;display:block;height:auto;border-radius:17px}
-#preview{position:sticky;top:12px}
+#preview{position:sticky;top:12px}#sheet{box-shadow:0 10px 35px #213e5910;border-color:#d5e4ee}
 [hidden]{display:none!important}
 @media(max-width:800px){main{max-width:550px;padding:16px 12px;grid-template-columns:100%;gap:16px}aside{display:contents}#tools{grid-row:4;margin:0}#preview{position:static}.panel{padding:0 16px}h1{font-size:20px}input,select{font-size:16px}#keys,.step{padding:16px 0}#mode span{font-size:13px}}
 @media(max-width:390px){#mode{grid-template-columns:1fr 1fr}#day{font-size:13px;padding:6px}.device{flex-wrap:wrap}.panel{padding:0 13px}}
@@ -56,14 +56,14 @@ input::file-selector-button{background:white;border:1px solid var(--line);border
 @media(min-width:801px){#jump{display:none}}
 @media(max-width:800px){#tools{margin-top:0}}
 #mode label:last-child{grid-column:1/-1}
-#weekNav{margin-top:12px;padding:10px;border-radius:13px;background:#f6f6fd}
+#weekNav{margin-top:12px;padding:10px;border-radius:13px;background:#f1f7fb}
 #weekRange{text-align:center;flex:1;font-size:14px}
 #weekNav .row{gap:4px}#weekNav .row button{width:40px;flex:none;font-size:20px;padding:3px}
 #loadWeek{margin-top:10px;color:var(--accent);font-size:14px}
 #weekProgress{color:var(--accent);font-size:13px}
 </style>
 <main>
-<header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#28273e"/><rect x="8" y="19" width="5" height="9" rx="2" fill="#ffc649"/><rect x="16" y="13" width="5" height="15" rx="2" fill="#fc86ad"/><rect x="24" y="8" width="5" height="20" rx="2" fill="#fff"/></svg><h1>챌린저스 성장판</h1></div><a href="../">← 0429 홈</a></header>
+<header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#203349"/><rect x="8" y="19" width="5" height="9" rx="2" fill="#ffc649"/><rect x="16" y="13" width="5" height="15" rx="2" fill="#fc86ad"/><rect x="24" y="8" width="5" height="20" rx="2" fill="#fff"/></svg><h1>챌린저스 성장판</h1></div><a href="../">← 0429 홈</a></header>
 <aside>
 <section class="panel workflow">
 <details id="keys" open><summary><span class="num">1</span>캐릭터 연결<span id="keyState"></span></summary>
@@ -1096,8 +1096,8 @@ function drawCost(person,i,y){
 }
 function gearSheet(entries,i,name,empty,a,b){
  const n=entries.length,cols=n>8?2:1,rows=Math.ceil(n/cols),h=Math.min(306,Math.floor(1652/Math.max(rows,1)));
- const color=i?'#ad275e':'#905300',accent=i?'#f778a5':'#f1b338';
- box(0,0,1080,1920,'#f5f6fa',0);
+ const color=paper.tone[i],accent=paper.accent[i];
+ sky(true);
  box(48,42,68,10,accent,5);
  txt('장비 변화',48,116,66,'#1e2433',390,'left',850);
  txt(name,1032,111,44,color,550,'right',780);
@@ -1162,7 +1162,7 @@ function tierBadge(i,x,y,right=false){
  c.restore()
 }
 function card(i,y,a,b){
- const color=i?'#bb3066':'#955405',bright=i?'#fa72a2':'#f5b939',pale=i?'#ffedf4':'#fff4d8',line=i?'#f1d7e2':'#ebdfc6';
+ const color=paper.tone[i],bright=paper.accent[i],pale=paper.light[i],line=paper.rule;
  box(30,y,1020,867,'white',34,line);box(48,y+7,984,207,pale,24);
  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
  c.beginPath();c.roundRect(58,y+38,145,145,14);c.clip();
@@ -1225,34 +1225,69 @@ function xpPreview(record,date,i){
  p.power=highPower(date,i,record.people[i]);
  return !record.closed&&date==='2026-12-19'&&rate!=null?{...p,level:272,rate}:p
 }
+// Shared canvas palette and pixel sky for the vertical exports.
+const paper={ink:'#203349',muted:'#506579',rule:'#dde8ee',
+ tone:['#924b0b','#ae295b'],line:['#d78209','#d83d79'],
+ light:['#fff3d1','#ffe9ef'],accent:['#ffbf38','#f877a1']};
+function sky(compact=false){
+ const wash=c.createLinearGradient(0,0,0,1920);
+ wash.addColorStop(0,'#d6efff');wash.addColorStop(.59,'#f4faff');wash.addColorStop(1,'#dfedf9');
+ box(0,0,1080,1920,wash,0);
+ if(compact)return;
+ const cloud=(x,y,u,fill)=>{
+  c.fillStyle=fill;
+  for(const [dx,dy,w] of [[6,0,6],[4,1,10],[3,2,12],[1,3,17],[0,4,20],[2,5,16]])
+   c.fillRect(x+dx*u,y+dy*u,w*u,u+1);
+ };
+ const star=(x,y,u,tint)=>{
+  c.fillStyle=tint;
+  for(const [dx,dy,w,h] of [[-2,0,5,1],[0,-2,1,5],[-1,-1,3,3]])c.fillRect(x+dx*u,y+dy*u,w*u,h*u)
+ };
+ cloud(-108,-11,13,'#ffffffa6');cloud(825,30,15,'#ffffffba');
+ star(765,79,7,'#fff');star(807,56,4,'#fff');
+ cloud(-154,1648,22,'#ffffffcf');cloud(785,1662,25,'#ffffffc2');
+ star(731,1716,6,'#fff');star(326,1653,5,'#fff');
+ // Stepped distant hills kept below the data, behind the Shorts caption area.
+ for(let k=0;k<2;k++){
+  c.fillStyle=k?'#b1d6e5':'#c9e3f2';
+  for(let x=0;x<1080;x+=20){
+   const y=20*Math.round(90+k*3-2*Math.cos(x/132+k*2)-1.3*Math.sin(x/61+k*4));
+   c.fillRect(x,y,21,1920-y)
+  }
+ }
+}
+function reportTitle(title,left,right){
+ sky();
+ txt(title,56,138,77,paper.ink,890,'left',860);
+ txt(left,60,226,41,paper.muted,590,'left',700);
+ txt(right,953,226,36,paper.muted,305,'right',680)
+}
+function surface(x,y,w,h,r,fill='#fff'){
+ box(x,y+7,w,h,'#abcadd48',r);
+ box(x,y,w,h,fill,r)
+}
+function legendMark(x,y,i,r,color){
+ c.beginPath();
+ if(i){c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);c.closePath()}
+ else c.arc(x,y,r,0,2*Math.PI);
+ c.fillStyle=color;c.fill()
+}
 // A single comparison table keeps both players on the same baseline on mobile.
 function shorts(d){
  const prev=shift(d,-1),dayNo=1+(Date.parse(d)-Date.parse(start))/86400000;
- const ink='#202038',gray='#616478',white='#fff',mid=504;
+ const {ink,muted:gray,tone:tones}=paper,white='#fff',mid=504;
  const todayRows=names.map((_,i)=>xpPreview(active,d,i));
  const before=names.map((_,i)=>xpPreview(prior,prev,i));
  const compare=todayRows.every(Boolean)&&before.every(Boolean);
  const center=(s,x,y,size,color,w,weight=760)=>txt(s,x,y,size,color,w,'center',weight);
- const colors=['#ffcb48','#ff86b4'],tones=['#915100','#ad2459'];
- const bg=c.createLinearGradient(0,0,0,1920);
- bg.addColorStop(0,'#262544');bg.addColorStop(1,'#15162e');
- box(0,0,1080,1920,bg,0);
- function spark(x,y,u,tint){
-  c.fillStyle=tint;
-  for(const [dx,dy,w,h] of [[-2,0,5,1],[0,-2,1,5],[-1,-1,3,3]])c.fillRect(x+dx*u,y+dy*u,w*u,h*u)
- }
- for(const [x,y,s] of [[903,139,7],[961,106,3],[110,1650,4],[860,1713,6],[1005,531,4],[56,65,3],[740,1790,3],[265,1730,3]])spark(x,y,s,'#747499');
- txt('챌린저스',61,155,73,white,323,'left',850);
- txt(dayNo+'일차',352,155,73,colors[0],292,'left',870);
- txt(d.replaceAll('-','.'),930,239,35,'#d1d2e8',243,'right',650);
- txt(compare?'어제보다 얼마나 컸을까?':dayNo===1?'두 자매의 첫날 기록':'오늘의 성장 기록',64,237,45,'#ededff',622,'left',710);
- c.save();c.beginPath();c.roundRect(52,310,904,1200,42);c.clip();
- box(52,310,904,1200,white,0);
+ reportTitle('챌린저스 '+dayNo+'일차',compare?'어제보다 얼마나 컸을까?':dayNo===1?'두 자매의 첫날 기록':'오늘의 성장 기록',d.replaceAll('-','.'));
+ surface(52,291,904,1236,38);
+ c.save();c.beginPath();c.roundRect(52,291,904,1236,38);c.clip();
  const powerLabel=compare?'최고 전투력 변화':'최고 전투력';
  function rowLabel(label,y){
-  box(96,y-1,816,2,'#e7e8ef',0);
+  box(96,y-1,816,3,paper.rule,0);
   box(mid-176,y-26,352,52,white,0);
-  center(label,mid,y,39,gray,331,740)
+  center(label,mid,y,40,gray,331,760)
  }
  rowLabel(powerLabel,744);
  rowLabel('레벨 · 경험치',998);
@@ -1260,17 +1295,15 @@ function shorts(d){
  rowLabel('장비 변화',1377);
  names.forEach((name,i)=>{
   const x=278+452*i,base=x-226,a=todayRows[i],b=before[i],tone=tones[i];
-  box(base,310,452,375,i?'#ffe7f1':'#fff2cc',0);
-  box(base,310,452,13,colors[i],0);
-  center(i?'츠죠':'오똑',x,382,63,ink,355,860);
-  center(name,x,443,36,tone,394,720);
-  spark(x-139,549,5,colors[i]);spark(x+129,603,4,colors[i]);
-  c.save();c.translate(x-878,467);drawCharacter(i,0);c.restore();
+  box(base,291,452,389,paper.light[i],0);
+  center(i?'츠죠':'오똑',x,358,64,ink,355,860);
+  center(name,x,422,38,tone,398,720);
+  c.save();c.translate(x-878,466);drawCharacter(i,0);c.restore();
   const diff=compare?a.power-b.power:null;
   const big=!a?'—':!compare?count(a.power):diff===0?'변동 없음':delta(diff);
   center(big,x,841,diff===0?54:77,diff<0?'#345eb7':diff===0?gray:tone,403,880);
   const sub=compare?'최고 '+count(a.power):!a?'조회 전':dayNo===1?'첫날 기록':'전날 기록 없음';
-  center(sub,x,920,39,ink,399,680);
+  center(sub,x,920,39,gray,399,680);
   const xp=p=>'Lv.'+p.level+'  '+(Number.isFinite(p.rate)?p.rate.toFixed(2)+'%':'—');
   center(a?xp(a):'—',x,1074,48,ink,405,820);
   if(compare&&Number.isFinite(a.rate)&&Number.isFinite(b.rate)){
@@ -1286,11 +1319,11 @@ function shorts(d){
   const gear=compare&&a.gear&&b.gear?changes(a,b).length:null;
   center(gear===null?'—':gear+'건',x,1451,49,gear?tone:gray,389,810);
  });
- for(const [y,h] of [[794,142],[1046,119],[1278,50],[1424,51]])box(mid-1,y,2,h,'#e8e8ef',0);
+ for(const [y,h] of [[794,142],[1046,119],[1278,50],[1424,51]])box(mid-1,y,2,h,paper.rule,0);
  c.restore();
  const note=!active?'기록을 조회하면 두 캐릭터의 수치가 표시돼요':!compare?(dayNo===1?'첫날 기록 · 내일부터 전날과 비교해요':'전날 기록이 없어 변화량은 표시하지 않아요'):
  active.live||prior.live?'조회 시점 기준 · 마감 전 기록 포함':active.closed&&prior.closed?'전날 대비 · 전투력은 일별 조회 최고치 기준':'마감 확인 전 · 저장된 기록 기준';
- center(note,mid,1574,33,'#d2d2e8',891,600);
+ center(note,mid,1590,34,gray,900,650);
 }
 // Week one starts on Thursday, 2026-12-17. Date-only arithmetic avoids local DST.
 let week;
@@ -1330,47 +1363,34 @@ function weeklyControls(){
 }
 function weekChart(){
  const w=week;if(!w)return;
- const ink='#202137',gray='#62647c',white='#fff',gold='#ffcc4a',pink='#ff86b4';
+ const {ink,muted:gray}=paper;
  const center=(t,x,y,s,color,width,weight=750)=>txt(t,x,y,s,color,width,'center',weight);
- const bg=c.createLinearGradient(0,0,0,1920);
- bg.addColorStop(0,'#292647');bg.addColorStop(1,'#15162e');
- box(0,0,1080,1920,bg,0);
- const startNo=w.index*7+1;
- txt('챌린저스  '+(w.index+1)+'주차',57,145,72,white,622,'left',850);
- txt(startNo+'–'+(startNo+6)+'일차',952,149,42,gold,290,'right',810);
- txt(w.range,62,228,42,'#ecebff',650);
- txt(w.valid.length+' / 7일 기록',952,228,36,'#d3d1eb',295,'right');
- const has=w.valid.length>0;
- const marker=(x,y,i,r,color)=>{
-  c.beginPath();
-  if(i){c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);c.closePath()}
-  else c.arc(x,y,r,0,2*Math.PI);
-  c.fillStyle=color;c.fill();
- };
+ const startNo=w.index*7+1,has=w.valid.length>0;
+ reportTitle('챌린저스 '+(w.index+1)+'주차',w.range,startNo+'–'+(startNo+6)+'일차');
  names.forEach((_,i)=>{
   const x=52+462*i;
-  box(x,290,442,172,i?'#ffe7f1':'#fff2cc',30);
-  marker(x+44,345,i,15,i?'#df367c':'#e09000');
-  txt(i?'츠죠':'오똑',x+73,345,46,ink,144,'left',860);
-  txt(names[i],x+30,409,34,gray,221);
-  c.save();c.beginPath();c.roundRect(x,290,442,172,30);c.clip();
-  c.translate(x+321-878,268);drawCharacter(i,0);c.restore();
+  surface(x,289,442,207,30,paper.light[i]);
+  legendMark(x+48,354,i,15,paper.line[i]);
+  txt(i?'츠죠':'오똑',x+78,353,51,ink,147,'left',860);
+  txt(names[i],x+28,420,35,paper.tone[i],185,'left',720);
+  c.save();c.beginPath();c.roundRect(x,289,442,207,30);c.clip();
+  c.translate(x+342-878,282);drawCharacter(i,0);c.restore()
  });
  function plot(key,title,y){
   const values=w.series(key),level=key==='level';
-  box(52,y,904,500,white,35);
+  surface(52,y,904,500,32);
   txt(title,91,y+61,45,ink,535,'left',840);
-  txt(has?mmdd(w.days[w.last])+' 기준':'기록 대기',914,y+61,33,gray,233,'right',700);
+  txt(has?mmdd(w.days[w.last])+' 기준':'기록 대기',914,y+61,35,gray,245,'right',700);
   values.forEach((line,i)=>{
    const v=line[w.last],x=277+452*i;
    const label=!has?'—':level?'Lv.'+v:count(v);
-   center(label,x,y+131,level?59:62,i?'#b12562':'#905200',405,860);
+   center(label,x,y+133,level?60:63,paper.tone[i],403,860);
    const p=w.rows[w.last]?.[i];
    const detail=!has?'조회 전':level?(Number.isFinite(p.rate)?'EXP '+p.rate.toFixed(2)+'%':''):
     w.valid.length===1?'첫 기록':mmdd(w.days[w.first])+' 대비 '+delta(v-line[w.first]);
-   center(detail,x,y+191,32,gray,408,650);
+   center(detail,x,y+193,34,gray,408,660);
   });
-  box(503,y+109,2,98,'#e6e7f0',0);
+  box(503,y+109,2,98,paper.rule,0);
   if(!has){
    center('기록을 불러오면 그래프가 표시돼요',504,y+335,37,gray,800);
    return
@@ -1379,9 +1399,11 @@ function weekChart(){
   const numbers=values.flat().filter(Number.isFinite);
   const low=Math.min(...numbers),high=Math.max(...numbers);
   const minStep=level?1:high>=1000000?10000:1;
-  const raw=Math.max(minStep,(high-low)/3);
+  const raw=Math.max(minStep,(high-low)/4);
   const base=10**Math.floor(Math.log10(raw));
-  const step=Math.ceil(base*[1,2,2.5,5,10].find(k=>k*base>=raw));
+  // Use up to five readable ticks, avoiding a blank band above the data.
+  const candidates=[1,2,2.5,5,10,20].map(k=>Math.ceil(k*base));
+  const step=candidates.find(s=>s>=raw&&Math.ceil(high/s)-Math.floor(low/s)<=4);
   let lo=Math.floor(low/step),hi=Math.ceil(high/step);
   if(hi-lo<2){
    lo=Math.max(level?1:0,Math.floor((high+low)/(2*step))-1);
@@ -1390,17 +1412,17 @@ function weekChart(){
   const X=j=>250+j*107,Y=v=>y+397-151*(v/step-lo)/(hi-lo);
   for(let k=lo;k<=hi;k++){
    const v=k*step,py=Y(v);
-   box(236,py,679,2,'#e4e6ef',0);
+   box(236,py,679,3,paper.rule,0);
    const label=level?'Lv.'+v:step>=10000&&v>=10000?(v/10000).toLocaleString('ko-KR')+'만':v.toLocaleString('ko-KR');
    txt(label,214,py,32,gray,151,'right',690)
   }
   for(let j=0;j<7;j++){
    const x=X(j);
-   center((startNo+j)+'일차',x,y+445,30,w.rows[j]?ink:'#a5a8ba',101);
+   center((startNo+j)+'일차',x,y+450,31,w.rows[j]?ink:'#778596',101);
    if(!w.rows[j]){center(w.days[j]>today()?'·':'–',x,y+326,38,'#a5a8ba',60)}
   }
   c.save();c.lineCap='round';c.lineJoin='round';
-  const strokes=['#dc8900','#df387e'];
+  const strokes=paper.line;
   values.forEach((line,i)=>{
    c.strokeStyle=strokes[i];c.lineWidth=i?7:10;
    c.setLineDash(i?[15,12]:[]);c.beginPath();
@@ -1413,15 +1435,15 @@ function weekChart(){
   values.forEach((line,i)=>line.forEach((v,j)=>{
    if(v===null)return;
    const overlap=values[1-i][j]===v;
-   marker(X(j),Y(v),i,i&&overlap?10:i?16:15,strokes[i])
+   legendMark(X(j),Y(v),i,i&&overlap?10:i?16:15,strokes[i])
   }));
   c.restore()
  }
- plot('power','일별 최고 전투력',492);
- plot('level','일별 레벨',1018);
+ plot('power','일별 최고 전투력',523);
+ plot('level','일별 레벨',1050);
  const note=!has?'날짜별 기록을 불러오면 그래프가 표시돼요':w.valid.length===1?'첫 기록 · 다음 기록부터 선으로 이어져요':
   w.provisional?'마감 전 기록 포함 · 전투력은 일별 조회 최고치 기준':'전투력은 일별 조회 최고치 기준';
- center(note,504,1581,33,'#dddff6',902,640)
+ center(note,504,1607,33,gray,902,650)
 }
 
 function draw(){
@@ -1433,7 +1455,7 @@ function draw(){
   gearSheet(changes(a,b),i,names[i],a?.gear&&b?.gear?'변경 없음':'비교할 장비 기록이 없어요',a,b);
   return
  }
- box(0,0,1080,1920,'#f6f7fa',0);box(30,36,57,7,'#f5bb30',0);box(87,36,57,7,'#fc609e',0);
+ sky(true);box(30,36,57,7,'#f5bb30',0);box(87,36,57,7,'#fc609e',0);
  txt('챌린저스 '+(1+(Date.parse(d)-Date.parse(start))/86400000)+'일차',35,97,62,'#1d2030',610,'left',850);
  txt(d.replaceAll('-','.')+' · '+'일월화수목금토'[new Date(d).getUTCDay()]+'요일',1044,100,35,'#54565c',405,'right');
  for(let i=0;i<2;i++)card(i,146+i*887,xpPreview(active,d,i),xpPreview(prior,shift(d,-1),i));
