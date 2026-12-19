@@ -25,7 +25,7 @@ aside{position:static;padding:23px;border:1px solid #e7e8ef}canvas{display:block
 <small id="local" role="status">개인 컴퓨터에서만 사용해 주세요. 갱신 성공 후 저장돼요.</small>
 <details open><summary>보스용 프리셋</summary><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small></details>
 <button id="refresh" disabled>선택일 갱신</button><small>선택한 번호끼리 전날과 비교해요. 전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
-<div role="status" id="msg"></div><div class="row looks"><button id="look0">오똑 코디 갱신</button><button id="look1">츠탁 코디 갱신</button></div><small id="sources" aria-live="polite"></small>
+<button id="xpFix" hidden></button><small id="xpNote" role="status"></small><div role="status" id="msg"></div><div class="row looks"><button id="look0">오똑 코디 갱신</button><button id="look1">츠탁 코디 갱신</button></div><small id="sources" aria-live="polite"></small>
 <details id="tiers" open><summary>챌린저스 등급</summary>
 <p id="tierStatus" style="white-space:pre-line;margin:6px 0" aria-live="polite"></p>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0">
@@ -356,6 +356,7 @@ async function spending(date,key,name,e,stored=[]){
  })
 }
 async function snapshot(d,keys,ids,current,withCosts=true){
+ if(d<current&&Date.now()<closeTime(d))throw Error('전날 기록은 새벽 2시부터 조회할 수 있어요.');
  let people=[];
  for(const [index,n] of names.entries()){
  const key=keys[index];
@@ -582,7 +583,7 @@ function artStatus(){
 const styleButtons=names.map((_,i)=>$('look'+i));
 const mode=$('mode');
 const costRefresh=$('costRefresh');
-const styleLocks=[costRefresh,mode,...tierInputs,...styleButtons,...[0,1].flatMap(i=>[$('file'+i),$('reset'+i),$('prefer'+i)])];
+const styleLocks=[$("xpFix"),costRefresh,mode,...tierInputs,...styleButtons,...[0,1].flatMap(i=>[$('file'+i),$('reset'+i),$('prefer'+i)])];
 const lookKey=(d,i)=>'look-'+d+'-'+names[i];
 const sourceTime=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'});
 async function refreshLook(i){
@@ -1101,6 +1102,9 @@ async function show(d,note='',force=false){
  displayCosts();usageText();
  costRefresh.textContent=(d===start?'1일차 ':'')+'강화 메소만 다시 조회';
  costRefresh.disabled=!a;
+ $('xpFix').hidden=!a||d>=today();
+ $('xpFix').disabled=false;
+ $('xpFix').textContent=waitingDay===d?'경험치 조회 예약 취소':(1+(Date.parse(d)-Date.parse(start))/86400000)+'일차 레벨·경험치만 복구'+(Date.now()<closeTime(d)?' 예약':'');
  draw();
  msg.textContent=note+(a?'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b?.live?' · 전날 임시 기록과 비교':''):'저장된 기록이 없어요.');
  const looks=await Promise.all(names.map((_,i)=>record('get',null,lookKey(d,i)).catch(()=>null)));
@@ -1221,6 +1225,59 @@ costRefresh.onclick=async()=>{
   $('mesos').open=true;await show(d,report.join(' · ')+' · ')
  }
 };
+const closeTime=d=>Date.parse(shift(d,1)+'T02:00:00+09:00');
+let waitingDay='',xpTimer;
+const xpNote=$('xpNote');
+async function repairXp(d){
+ if(refresh.disabled){xpTimer=setTimeout(()=>repairXp(d),3000);return}
+ waitingDay='';
+ const keys=names.map((_,i)=>$('key'+i).value.trim());
+ const locks=[...styleLocks,day,list,$('prev'),$('next'),refresh,save,...selectors];
+ locks.forEach(el=>el.disabled=true);
+ xpNote.textContent=d+' 마감 경험치 조회 중…';
+ try{
+  const results=await Promise.allSettled(names.map(async(name,i)=>{
+   if(!keys[i])throw Error('API 키 필요');
+   const {ocid}=await api('id',{character_name:name},keys[i]);
+   if(!ocid)throw Error('캐릭터 조회 실패');
+   const b=await api('character/basic',{ocid,date:d},keys[i]);
+   const level=Number(b.character_level),rate=Number(b.character_exp_rate);
+   if(b.character_name!==name||(!b.date||new Date(Date.parse(b.date)+32400000).toISOString().slice(0,10)!==d)||!Number.isInteger(level)||level<1||b.character_exp==null||!String(b.character_exp_rate??'').trim()||!(rate>=0&&rate<=100))throw Error('마감 기록 미제공');
+   return {level,rate,exp:b.character_exp}
+  }));
+  const base=await db,report=[];
+  await new Promise((ok,no)=>{
+   const tx=base.transaction('days','readwrite'),st=tx.objectStore('days'),req=st.get(d);
+   req.onsuccess=()=>{
+    const rec=req.result;
+    if(!rec?.people){tx.abort();return}
+    results.forEach(({value:v,reason},i)=>{
+     const p=rec.people[i],name=names[i];
+     if(!v){report.push(name+' '+reason.message);return}
+     if(v.level<p.level||v.level===p.level&&v.rate<p.rate){report.push(name+' 기존 수치 유지');return}
+     Object.assign(p,v,{xpClosed:true});
+     report.push(name+' Lv.'+v.level+' '+v.rate.toFixed(2)+'%')
+    });
+    st.put(rec,d)
+   };
+   tx.oncomplete=ok;tx.onabort=()=>no(Error('저장 기록을 확인해 주세요.'))
+  });
+  xpNote.textContent=d+' · '+report.join(' / ')
+ }catch(err){xpNote.textContent='경험치 복구 실패 · '+err.message}
+ finally{locks.forEach(el=>el.disabled=false);await show(day.value)}
+}
+$('xpFix').onclick=()=>{
+ const d=day.value;
+ if(waitingDay){
+  clearTimeout(xpTimer);waitingDay='';xpNote.textContent='조회 예약을 취소했어요.';show(d);return
+ }
+ if(!$('key0').value.trim()&&!$('key1').value.trim()){xpNote.textContent='저장된 API 키를 확인해 주세요.';return}
+ const delay=closeTime(d)-Date.now();
+ if(delay<=0)return repairXp(d);
+ waitingDay=d;xpNote.textContent=d+' 마감 기록을 새벽 2시 1분에 한 번 조회해요. 이 탭을 열어 두세요.';
+ $('xpFix').textContent='경험치 조회 예약 취소';
+ xpTimer=setTimeout(()=>repairXp(d),delay+60000)
+};
 refresh.onclick=async()=>{
  const keys=names.map((_,i)=>$('key'+i).value.trim()),d=day.value,current=today(),ids={};
  const missing=keys.findIndex(k=>!k);
@@ -1249,5 +1306,5 @@ save.onclick=()=>{
  const a=document.createElement('a');
  a.download='챌린저스_'+day.value+(mode.value===''?'':'_'+names[Number(mode.value)]+'_장비변화')+'.png';a.href=output.toDataURL('image/png');a.click()
 };
-Promise.all(names.map(async(n,i)=>{try{const blob=await record('get',null,'challenger-art-'+n);if(blob)manual[i]=await customArt(blob)}catch{}})).then(()=>show(promotions.find(p=>p.date===new URLSearchParams(location.search).get('day'))?.date||day.value||today())).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
+Promise.all(names.map(async(n,i)=>{try{const blob=await record('get',null,'challenger-art-'+n);if(blob)manual[i]=await customArt(blob)}catch{}})).then(()=>show(new URLSearchParams(location.search).get('day')?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0]||day.value||today())).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
 </script></html>
