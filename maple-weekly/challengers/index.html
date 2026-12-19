@@ -538,42 +538,33 @@ let sprites=[];
 const artCache=new WeakMap();
 function portrait(im){
  const crop=bounds(im);if(!crop)return;
- const scale=Math.min(crop.scale,280/(crop.right-crop.left+1),264/(crop.bottom-crop.top+1));
+ const scale=crop.scale;
  const cached=artCache.get(im);
  if(cached?.scale===scale)return cached.canvas;
  const canvas=document.createElement('canvas');canvas.width=canvas.height=288;
  const ctx=canvas.getContext('2d');
  ctx.imageSmoothingEnabled=false;
- ctx.drawImage(im,Math.round(Math.max(4-(crop.left*scale),Math.min(144-crop.cx*scale,284-(crop.right+1)*scale))),Math.round(272-(crop.bottom+1)*scale),Math.round((im.naturalWidth||im.width)*scale),Math.round((im.naturalHeight||im.height)*scale));
+ const {cx,cy}=eyePoint(im,crop);
+ ctx.drawImage(im,144-cx*scale,148-cy*scale,(im.naturalWidth||im.width)*scale,(im.naturalHeight||im.height)*scale);
  artCache.set(im,{scale,canvas});return canvas
 }
-// Both cards share one eye position and one zoom, even with asymmetric weapons.
+// Align the eyes in a fixed viewport. Equipment never affects the zoom.
+function eyePoint(im,b){
+ return im.naturalWidth?{cx:im.naturalWidth/2-8,cy:im.naturalHeight/2+11}:b
+}
 function characterLayout(){
- const frames=sprites.map(({im})=>{
+ return sprites.map(({im})=>{
   const b=bounds(im);if(!b)return;
-  const {left,top,right,bottom}=b,unit=3.2/b.scale;
-  // Official standing sprites share a fixed eye midpoint (82,101 in a 180px frame).
-  const cx=im.naturalWidth?im.naturalWidth/2-8:b.cx;
-  const cy=im.naturalHeight?im.naturalHeight/2+11:(b.cy??b.foot-35*unit);
-  const dx=Math.max(left,Math.min(right,cx))-left;
-  const dy=Math.max(top,Math.min(bottom,cy))-top;
-  return {im,left,top,w:right-left+1,h:bottom-top+1,dx,dy,unit}
- });
- const extent=f=>Math.max(0,...frames.filter(Boolean).map(r=>f(r)/r.unit));
- const l=extent(r=>r.dx),r=extent(r=>r.w-r.dx),t=extent(r=>r.dy),b=extent(r=>r.h-r.dy);
- const zoom=Math.min(frames.some(f=>f&&!f.im.naturalWidth)?1.5:2.3,270/(l+r),198/(t+b));
- const eyeX=Math.max(743+l*zoom,Math.min(878,1013-r*zoom));
- const eyeY=Math.max(12+t*zoom,Math.min(92,210-b*zoom));
- return frames.map(frame=>{
-  if(!frame)return;
-  const scale=zoom/frame.unit;
-  return {...frame,scale,x:eyeX-frame.dx*scale,y:eyeY-frame.dy*scale}
+  const {left,top,right,bottom}=b,{cx,cy}=eyePoint(im,b);
+  const dx=cx-left,dy=cy-top,scale=1.85*b.scale/3.2;
+  return {im,left,top,w:right-left+1,h:bottom-top+1,dx,dy,scale,x:878-dx*scale,y:110-dy*scale}
  })
 }
 function drawCharacter(i,y){
  const frame=characterLayout()[i];if(!frame)return;
  const {im,left,top,w,h,x,scale}=frame;
  c.save();c.imageSmoothingEnabled=false;
+ c.beginPath();c.roundRect(743,y+7,270,207,14);c.clip();
  c.drawImage(im,left,top,w,h,x,y+frame.y,w*scale,h*scale);c.restore()
 }
 // Standing Maple sprites use the same pixel grid in two different export frames.
