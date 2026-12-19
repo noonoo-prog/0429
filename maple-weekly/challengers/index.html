@@ -164,7 +164,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 </details><details id="outfits"><summary>캐릭터 코디와 이미지</summary><div class="person"><strong>오똑 · 불독드레스업</strong><small id="info0"></small><div class="row looks"><button id="look0">코디 갱신</button><button id="png0" disabled>캐릭터 저장</button></div><label for="file0">직접 올리기</label><input type="file" id="file0" accept="image/png,image/webp"><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 올린 이미지 우선 사용</label><button id="reset0" hidden>올린 이미지 삭제</button></div><div class="person"><strong>츠죠 · 츠탁</strong><small id="info1"></small><div class="row looks"><button id="look1">코디 갱신</button><button id="png1" disabled>캐릭터 저장</button></div><label for="file1">직접 올리기</label><input type="file" id="file1" accept="image/png,image/webp"><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 올린 이미지 우선 사용</label><button id="reset1" hidden>올린 이미지 삭제</button></div>
 <small>투명 PNG·WebP를 올리면 두 캐릭터의 크기와 위치를 자동으로 맞춰요. 코디를 갱신하면 게임 이미지로 돌아가요. 등록한 파일은 유지돼요.</small></details>
 <details><summary>장비·어빌리티 프리셋</summary><p>게임에서 보스용으로 쓰는 번호를 고르세요. 전날의 같은 번호와 비교해요.</p><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small><small>전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
-<details class="help"><summary>장비 옵션 계산 방법</summary><small id="compareHelp">테두리는 윗잠, 아래 띠는 에디 등급이에요. 윗잠과 에디의 주스탯%와 올스탯%를 합산해요. 무기·보조·엠블렘은 공/마%만 합산해요.<br>모자·상의·하의·신발·어깨·망토는 제외해요. 추옵은 주스탯 + 공·마 × 4 + 올스탯% × 10으로 환산해요.</small></details></details>
+<details class="help"><summary>장비 옵션 계산 방법</summary><small id="compareHelp">테두리는 윗잠, 아래 띠는 에디 등급이에요. 윗잠과 에디의 주스탯%와 올스탯%를 합산해요. 무기·보조무기·엠블렘이 바뀌면 왼쪽에 전날, 오른쪽에 선택일의 잠재옵션을 표시해요. 방무는 줄별로 구분하고, 보공과 직업별 공격력·마력은 윗잠과 에디를 합산해요. 고정 수치는 +로 표시해요.<br>모자·상의·하의·신발·어깨·망토는 제외해요. 추옵은 주스탯 + 공·마 × 4 + 올스탯% × 10으로 환산해요.</small></details></details>
 <details id="mesos"><summary>마감 기록 · 강화 메소 · 솔 에르다</summary><p id="noClose">기록을 먼저 조회하면 마감과 비용을 확인할 수 있어요.</p><div id="repair"><button id="xpFix" hidden></button><small>선택일의 경험치와 장비를 함께 불러와요. 다음 날 새벽 2시 전에는 예약할 수 있어요.</small></div>
 <button id="costRefresh" disabled>강화 메소만 다시 조회</button>
 <small>스타포스와 잠재 재설정 비용이에요. 실패한 시도도 포함해요.</small>
@@ -931,7 +931,7 @@ const skippedSlots=new Set(['모자','상의','하의','한벌옷','신발','어
 const shortSlot=s=>({'포켓 아이템':'포켓','어깨장식':'어깨','기계 심장':'하트','얼굴장식':'얼장','눈장식':'눈장','안드로이드':'안드'}[s]||s);
 const family=s=>/^반지[1-4]$/.test(s)?'반지':/^펜던트[12]?$/.test(s)?'펜던트':s;
 function gearOf(p){
- return (p?.gear||[]).filter(g=>!skippedSlots.has(g.slot?.replace(/\s/g,""))).map(g=>({...g,slot:({'펜던트1':'펜던트','포켓아이템':'포켓 아이템','기계심장':'기계 심장','한벌옷':'상의','배지':'뱃지'}[g.slot]||g.slot)}))
+ return (p?.gear||[]).filter(g=>!skippedSlots.has(g.slot?.replace(/\s/g,""))).map(g=>({...g,slot:({'보조 무기':'보조무기','펜던트1':'펜던트','포켓아이템':'포켓 아이템','기계심장':'기계 심장','한벌옷':'상의','배지':'뱃지'}[g.slot]||g.slot)}))
 }
 const statLabels={str:'힘',dex:'덱스',int:'인트',luk:'럭',attack_power:'공',magic_power:'마',all_stat:'올스탯',boss_damage:'보공',damage:'데미지',max_hp:'HP',max_mp:'MP',armor:'방어',speed:'이속',jump:'점프',equipment_level_decrease:'착감'};
 function statDiff(old,now){
@@ -1063,9 +1063,76 @@ const gradeColors={
  '레전드리':['#94d632','#f6fce9'],'유니크':['#f6c420','#fffbeb'],
  '에픽':['#ab70f3','#faf5ff'],'레어':['#56b9ec','#eff9ff']
 };
+const weaponSlots=['무기','보조무기','엠블렘'];
+function weaponStats(item,job){
+ const stat=/아크메이지|불독|비숍|마법사/.test(job||'')?'마력':'공격력';
+ const lines=[...(item?.lines||[]),...(item?.extraLines||[])].filter(Boolean);
+ if(!lines.length)return {stat,values:['—','—','—']};
+ const ignore=[];let boss=0,percent=0,flat=0;
+ for(const raw of lines){
+  const s=String(raw).replace(/\s+/g,'').replace(/：/g,':');
+  const m=s.match(/^(?:(?:몬스터)?방어율무시|방무):?\+?(\d+(?:\.\d+)?)%$/);
+  if(m){ignore.push(Number(m[1]));continue}
+  const b=s.match(/^(?:보스(?:몬스터)?공격시(?:데미지|대미지)(?:증가)?|보공):?\+?(\d+(?:\.\d+)?)%$/);
+  if(b){boss+=Number(b[1]);continue}
+  const p=s.match(/^(공격력|마력):?\+?(\d+(?:\.\d+)?)(%)?$/);
+  if(p&&p[1]===stat){if(p[3])percent+=Number(p[2]);else flat+=Number(p[2])}
+ }
+ const pct=n=>Number(n.toFixed(2))+'%';
+ const attack=[percent?pct(percent):'',flat?'+'+flat:''].filter(Boolean).join(' / ')||'0%';
+ // Keep independent ignore-defense lines distinct, including duplicate values.
+ return {stat,values:[ignore.sort((a,b)=>b-a).map(pct).join('·')||'0%',pct(boss),attack]}
+}
+function weaponComparison(e,a,b){
+ const prev=weaponStats(e.o,b?.job||a?.job),next=weaponStats(e.g,a?.job||b?.job);
+ return ['방무','보공',prev.stat===next.stat?next.stat:'공/마'].map((key,j)=>({
+  key,left:prev.values[j],right:next.values[j],
+  changed:prev.values[j]!==next.values[j]||j===2&&prev.stat!==next.stat
+ }))
+}
+function weaponMini(e,x,y,a,b,w,color){
+ const rows=weaponComparison(e,a,b);
+ rows.forEach(({key,left,right,changed},j)=>{
+  const cy=y+42+30*j;
+  const edge=(w-76)/2;
+  txt(left,x+edge/2,cy,27,paper.muted,edge-3,'center',650);
+  txt(key==='공격력'&&w<380?'공격':key,x+w/2,cy,24,paper.muted,72,'center',700);
+  txt(right,x+w-edge/2,cy,27,changed?color:paper.ink,edge-3,'center',changed?850:700)
+ })
+}
+function weaponRow(e,x,y,w,h,a,b,color){
+ const compact=w<600,rows=weaponComparison(e,a,b);
+ const header=Math.min(65,h*.24);
+ const summary=e.parts.slice(0,2).map(([kind,l,r])=>r==='변경'?kind+' 변경':kind+' '+l+'→'+r).join(' · ');
+ const caption=summary?(e.kind.startsWith('교체')?'교체 · ':'')+summary:e.kind;
+ txt(e.slot,x+w*.035,y+header*.55,compact?29:38,paper.ink,w*.25,'left',840);
+ txt(caption,x+w*.96,y+header*.55,compact?24:32,color,w*.66,'right',720);
+ box(x+w*.035,y+header,w*.93,2,paper.rule,0);
+ const cy=y+header+(h-header)/2,dy=(h-header)/3.65;
+ const left=x+w*.32,right=x+w*.68;
+ for(const [item,px] of [[e.o,x+w*.127],[e.g,x+w*.873]]){
+  if(!item)continue;
+  const size=Math.min(w*.154,(h-header)*.62);
+  const [edge,bg]=gradeColors[item.pot]||['#dfe4eb','#f8f9fb'];
+  const iconY=cy-(item.stars?dy*.28:0);
+  box(px-size/2,iconY-size/2,size,size,bg,12,edge);
+  if(!item.icon||!pic(item.icon,px-size*.38,iconY-size*.38,size*.76))
+   txt(item.name||item.slot,px,iconY,24,paper.muted,size*.92,'center');
+  if(gradeColors[item.extra])box(px-size*.32,iconY+size*.5-6,size*.64,8,gradeColors[item.extra][0],4);
+  if(item.stars)txt('★'+item.stars,px,cy+dy*1.22,Math.min(dy*.62,32),'#865000',size+12,'center')
+ }
+ rows.forEach(({key,left:l,right:r,changed},j)=>{
+  const py=cy+(j-1)*dy,sz=Math.min(compact?30:44,dy*.74);
+  if(changed)box(x+w*.565,py-dy*.44,w*.23,dy*.88,'#f5f4f6',10);
+  txt(l,left,py,sz,paper.muted,w*.225,'center',660);
+  txt(compact&&key==='공격력'?'공격':key,x+w*.5,py,Math.min(sz*.82,34),paper.muted,w*.115,'center',720);
+  txt(r,right,py,sz,changed?color:paper.ink,w*.225,'center',changed?860:700)
+ })
+}
+
 function potential(g,job){
  const mage=/아크메이지|불독|비숍|마법사/.test(job||'');
- const weapon=['무기','보조무기','엠블렘'].includes(g.slot);
+ const weapon=weaponSlots.includes(g.slot);
  const stat=weapon?(mage?'마력':'공격력'):(mage?'INT':'DEX');
  const label=stat==='공격력'?'공':stat==='마력'?'마':stat;
  let total=0,known=false;
@@ -1099,7 +1166,7 @@ function equipTile(g,job,x,y,w,h,mini){
  if(star)txt(star,center,y-2-(pct?Math.min(h*.18,size*.63):0),size,'#9a5800',textW,'center',800);
  if(pct)txt(pct,center,y-2+(star?Math.min(h*.18,size*.63):0),size,'#20273a',textW,'center',810)
 }
-function miniChange(e,x,y,a,b){
+function miniChange(e,x,y,a,b,w,color){
  const first=e.parts[0],slot=shortSlot(family(e.slot));
  let label=e.kind;
  if(first){
@@ -1109,6 +1176,13 @@ function miniChange(e,x,y,a,b){
   else if(what!=='스타포스')label+=' '+old+'→'+now;
   if(e.kind.startsWith('교체'))label='교체 · '+label
  }
+ if(weaponSlots.includes(e.slot)){
+  const item=e.g||e.o;
+  const icon=item.icon&&pic(item.icon,x+2,y-4,32);
+  txt(slot+' · '+label,x+w/2+(icon?17:0),y+12,28,'#30374b',w-(icon?37:5),'center',740);
+  return weaponMini(e,x,y,a,b,w,color)
+ }
+ x+=(w-300)/2;
  txt(slot+' · '+label,x+150,y+12,28,'#30374b',295,'center',740);
  equipTile(e.o,b?.job,x+65,y+75,132,86,true);
  equipTile(e.g,a?.job,x+235,y+75,132,86,true);
@@ -1176,10 +1250,13 @@ function gearSheet(entries,i,name,empty,a,b){
  txt(name,1032,111,44,color,550,'right',780);
  tierBadge(i,1032-Math.ceil(c.measureText(name).width)-14,110,true);
  if(!n){txt(empty,540,920,42,'#697184',880,'center');return}
+ const weapons=entries.some(e=>weaponSlots.includes(e.slot));
+ if(weapons)txt('잠재옵션   전날 → 선택일',48,166,26,paper.muted,650);
  const width=cols===1?984:482;
  entries.forEach((e,k)=>{
-  const x=48+(k%cols)*502,y=180+Math.floor(k/cols)*h,H=h-14;
+  const x=48+(k%cols)*502,y=(weapons?195:180)+Math.floor(k/cols)*h,H=h-14;
   box(x,y,width,H,'#fff',22);
+  if(weaponSlots.includes(e.slot))return weaponRow(e,x,y,width,H,a,b,color);
   const lx=x+width*(cols===1?.46:.27),rx=x+width*(cols===1?.85:.73);
   const top=cols===1?0:Math.min(53,H*.32),cy=y+(H+top)/2;
   const title=shortSlot(family(e.slot));
@@ -1196,7 +1273,7 @@ function gearSheet(entries,i,name,empty,a,b){
   }
   moveArrow((lx+rx)/2,cy-caption/2,cols===1?44:24,'#9ca4b4')
  })
- drawCost(a,i,180+h*rows+23)
+ drawCost(a,i,(weapons?195:180)+h*rows+23)
 }
 function tierBadge(i,x,y,right=false){
  const m=shownMedals[i];
@@ -1285,7 +1362,8 @@ function card(i,y,a,b){
  const gap=a&&b&&(!a.gear||!b.gear)?'장비':'';
  title('장비 변화',641,gap?gap+' 미확인':diff.length>3?'총 '+diff.length+'건 · 3건 표시':b?diff.length+'건':'');
  if(!diff.length)txt(!a?'—':gap?'비교할 프리셋 기록 부족':b?'변경 없음':day.value===start?'첫날 기준 기록':'전날 기록 없음',540,y+766,30,'#62697c',900,'center');
- diff.slice(0,3).forEach((entry,j)=>miniChange(entry,72+j*318,y+704,a,b))
+ const shown=diff.slice(0,3),stride=shown.some(e=>weaponSlots.includes(e.slot))?954/Math.max(2,shown.length):318;
+ shown.forEach((entry,j)=>miniChange(entry,72+j*stride,y+704,a,b,stride-18,color));
  drawCost(a,i,y+844)
 }
 let version=0,active,prior;
