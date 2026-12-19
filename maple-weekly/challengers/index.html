@@ -723,6 +723,7 @@ function artStatus(){
 }
 const styleButtons=names.map((_,i)=>$('look'+i));
 const mode=$('mode');
+if(new URLSearchParams(location.search).get('view')==='week')mode.querySelector('[value=week]').checked=true;
 Object.defineProperty(mode,'value',{get:()=>mode.querySelector(':checked').value});
 const costRefresh=$('costRefresh');
 const styleLocks=[$('loadWeek'),$('backWeek'),$('nextWeek'),$("xpFix"),costRefresh,mode,...tierInputs,...styleButtons,...[0,1].flatMap(i=>[$('file'+i),$('reset'+i),$('prefer'+i)])];
@@ -1310,7 +1311,7 @@ function makeWeek(days,records){
  return {days,index,rows,first,last,valid,records,
   provisional:valid.some(j=>!records[j].closed),
   range:mmdd(days[0])+' (목) – '+mmdd(days[6])+' (수)',
-  series:key=>names.map((_,i)=>rows.map(row=>row?row[i][key]-rows[first][i][key]:null))}
+  series:key=>names.map((_,i)=>rows.map(row=>row?row[i][key]:null))}
 }
 function weekTargets(){
  return week.days.filter((d,j)=>d<=today()&&(!week.rows[j]||(!week.records[j]?.closed&&d<today()))&&(d===today()||Date.now()>=closeTime(d)))
@@ -1325,7 +1326,7 @@ function weeklyControls(){
  const targets=weekTargets();
  $('loadWeek').hidden=!targets.length;
  $('loadWeek').textContent='미조회·미마감 기록 불러오기 ('+targets.length+'일)';
- $('weekNote').textContent=w.valid.length+'일 기록됨 · '+(w.valid.length?mmdd(w.days[w.first])+' 기준 누적 변화예요.':'목요일부터 수요일까지의 기록을 불러오세요.')+' 기록 없는 날은 선을 잇지 않아요.';
+ $('weekNote').textContent=w.valid.length+'일 기록됨 · '+(w.valid.length?mmdd(w.days[w.last])+'까지의 일별 최고 전투력과 레벨이에요.':'목요일부터 수요일까지의 기록을 불러오세요.')+' 기록 없는 날은 선을 잇지 않아요.';
 }
 function weekChart(){
  const w=week;if(!w)return;
@@ -1359,28 +1360,39 @@ function weekChart(){
   const values=w.series(key),level=key==='level';
   box(52,y,904,500,white,35);
   txt(title,91,y+61,45,ink,535,'left',840);
-  txt(has?mmdd(w.days[w.first])+' 대비':'기록 대기',914,y+61,33,gray,233,'right',700);
+  txt(has?mmdd(w.days[w.last])+' 기준':'기록 대기',914,y+61,33,gray,233,'right',700);
   values.forEach((line,i)=>{
    const v=line[w.last],x=277+452*i;
-   const label=!has?'—':w.valid.length===1?'기준일':delta(v)+(level?'레벨':'');
-   center(label,x,y+135,52,i?'#b12562':'#905200',405,850);
-   const format=p=>level?'Lv.'+p.level+'  '+(Number.isFinite(p.rate)?p.rate.toFixed(2)+'%':'—'):count(p.power);
-   center(has?mmdd(w.days[w.last])+'  '+format(w.rows[w.last][i]):'조회 전',x,y+193,32,gray,406,650);
+   const label=!has?'—':level?'Lv.'+v:count(v);
+   center(label,x,y+131,level?59:62,i?'#b12562':'#905200',405,860);
+   const p=w.rows[w.last]?.[i];
+   const detail=!has?'조회 전':level?(Number.isFinite(p.rate)?'EXP '+p.rate.toFixed(2)+'%':''):
+    w.valid.length===1?'첫 기록':mmdd(w.days[w.first])+' 대비 '+delta(v-line[w.first]);
+   center(detail,x,y+191,32,gray,408,650);
   });
   box(503,y+109,2,98,'#e6e7f0',0);
+  if(!has){
+   center('기록을 불러오면 그래프가 표시돼요',504,y+335,37,gray,800);
+   return
+  }
+  // Scale both players against the same actual values. Keep flat weeks visible.
   const numbers=values.flat().filter(Number.isFinite);
-  const low=Math.min(0,...numbers),high=Math.max(0,...numbers);
-  const raw=(high-low)/3||1,base=10**Math.floor(Math.log10(raw));
-  let step=Math.max(1,Math.ceil(base*[1,2,2.5,5,10].find(k=>k*base>=raw)));
-  
-  const lo=Math.floor(low/step),hi=Math.max(lo+1,Math.ceil(high/step));
-  const X=j=>225+j*112,Y=v=>y+402-151*(v/step-lo)/(hi-lo);
+  const low=Math.min(...numbers),high=Math.max(...numbers);
+  const minStep=level?1:high>=1000000?10000:1;
+  const raw=Math.max(minStep,(high-low)/3);
+  const base=10**Math.floor(Math.log10(raw));
+  const step=Math.ceil(base*[1,2,2.5,5,10].find(k=>k*base>=raw));
+  let lo=Math.floor(low/step),hi=Math.ceil(high/step);
+  if(hi-lo<2){
+   lo=Math.max(level?1:0,Math.floor((high+low)/(2*step))-1);
+   hi=Math.max(hi,lo+2)
+  }
+  const X=j=>250+j*107,Y=v=>y+397-151*(v/step-lo)/(hi-lo);
   for(let k=lo;k<=hi;k++){
    const v=k*step,py=Y(v);
-   
-   box(209,py,709,k===0?4:2,k===0?'#c8cbdd':'#e7e9f2',0);
-   const label=Math.abs(v)>=10000&&v%10000===0?(v/10000).toLocaleString('ko-KR')+'만':v.toLocaleString('ko-KR');
-   txt(label,190,py,29,gray,122,'right',650)
+   box(236,py,679,2,'#e4e6ef',0);
+   const label=level?'Lv.'+v:step>=10000&&v>=10000?(v/10000).toLocaleString('ko-KR')+'만':v.toLocaleString('ko-KR');
+   txt(label,214,py,32,gray,151,'right',690)
   }
   for(let j=0;j<7;j++){
    const x=X(j);
@@ -1405,9 +1417,9 @@ function weekChart(){
   }));
   c.restore()
  }
- plot('power','최고 전투력 변화',492);
- plot('level','누적 레벨 상승',1018);
- const note=!has?'날짜별 기록을 불러오면 그래프가 표시돼요':w.valid.length===1?'하루 더 기록하면 변화량을 볼 수 있어요':
+ plot('power','일별 최고 전투력',492);
+ plot('level','일별 레벨',1018);
+ const note=!has?'날짜별 기록을 불러오면 그래프가 표시돼요':w.valid.length===1?'첫 기록 · 다음 기록부터 선으로 이어져요':
   w.provisional?'마감 전 기록 포함 · 전투력은 일별 조회 최고치 기준':'전투력은 일별 조회 최고치 기준';
  center(note,504,1581,33,'#dddff6',902,640)
 }
