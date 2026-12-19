@@ -19,6 +19,7 @@ aside details{margin:0;border:0;padding:0}aside summary{display:flex;align-items
 <main><aside><header><a href="../">← 0429</a><h1>챌린저스</h1><span id="dayCount"></span></header>
 <div class="row date"><button id="prev" aria-label="전날">‹</button><select id="day" aria-label="기록 날짜" disabled></select><button id="next" aria-label="다음 날">›</button></div>
 <button id="refresh" disabled>두 캐릭터 기록 갱신</button>
+<small>전투력은 이 브라우저에서 확인한 당일 최고치예요. 경험치와 장비는 다음 날 오전 2시 이후 갱신하면 마감 기록으로 바뀌어요.</small>
 <div role="status" id="msg"></div>
 <fieldset id="mode" disabled><legend>저장할 이미지</legend><label><input type="radio" name="output" value="" checked><span>전체 성장표</span></label><label><input type="radio" name="output" value="0" ><span>오똑 장비</span></label><label><input type="radio" name="output" value="1" ><span>츠죠 장비</span></label></fieldset>
 <button id="save" disabled>PNG 저장</button>
@@ -48,7 +49,7 @@ aside details{margin:0;border:0;padding:0}aside summary{display:flex;align-items
 <small>코디를 갱신하면 게임 이미지로 돌아가요. 등록한 파일은 유지돼요.</small></details>
 <details><summary>장비 비교 설정</summary><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small><small>선택한 번호끼리 전날과 비교해요. 전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
 <small id="compareHelp">테두리는 윗잠, 아래 띠는 에디 등급이에요. 윗잠과 에디의 주스탯%와 올스탯%를 합산해요. 무기·보조·엠블렘은 공/마%만 합산해요.<br>모자·상의·하의·신발·어깨·망토는 제외해요. 추옵은 주스탯 + 공·마 × 4 + 올스탯% × 10으로 환산해요.</small></details>
-<details id="mesos"><summary>경험치 복구 · 강화 메소 · 솔 에르다</summary><div id="repair"><button id="xpFix" hidden></button><small>레벨과 경험치만 다시 받아요. 새벽 2시 전에는 예약할 수 있어요.</small></div>
+<details id="mesos"><summary>마감 기록 · 강화 메소 · 솔 에르다</summary><div id="repair"><button id="xpFix" hidden></button><small>선택일의 경험치와 장비를 함께 불러와요. 다음 날 새벽 2시 전에는 예약할 수 있어요.</small></div>
 <button id="costRefresh" disabled>강화 메소만 다시 조회</button>
 <small>스타포스와 잠재 재설정 비용이에요. 실패한 시도도 포함해요.</small>
 <div id="mesoBody"></div>
@@ -92,10 +93,11 @@ async function api(path,params,key){
  if(!r.ok)throw Error(r.status===429?'조회 한도를 넘었어요. 잠시 후 다시 시도해 주세요.':r.status===403||r.status===401?'API 키와 사용 권한을 확인해 주세요.':'넥슨 조회 실패 ('+r.status+') '+path);
  return r.json()
 }
-function peakFor(person,previous){
- const peak=previous?.peak||previous;
- const best=peak&&peak.power>person.power?peak:person;
- return {...person,peak:{power:best.power}}
+// Highs visible in the saved Dec 19 growth sheet. Never cap a higher observation.
+const observedPower={'2026-12-19':{'불독드레스업':15367367,'츠탁':17581262}};
+function highPower(d,i,...samples){
+ const values=samples.flatMap(p=>[p?.power,p?.peak?.power]).map(Number).filter(Number.isFinite);
+ return Math.max(observedPower[d]?.[names[i]]||0,...values)
 }
 const toItem=i=>({level:Number(i.item_base_option?.base_equipment_level)||Number(i.item_level)||null,slot:i.item_equipment_slot||i.equipment_slot||i.item_equipment_part,name:i.item_name,icon:i.item_icon,stars:Number(i.starforce),pot:i.potential_option_grade,extra:i.additional_potential_option_grade,
  detail:1,scroll:i.scroll_upgrade==null?null:Number(i.scroll_upgrade),ring:i.special_ring_level==null?null:Number(i.special_ring_level),
@@ -257,8 +259,10 @@ async function saveSnapshot(d,people,live){
    if(p.spend===undefined)p.spend=prev?.spend;
     if(!avatarURL(p.pic)&&avatarURL(prev?.pic))p.pic=prev.pic;
    p.medal=bestMedal(p.medal,recordedMedal(prev));
-   return peakFor(p,prev)
-  }),live,time:Date.now()},d);
+   const peak={power:highPower(d,i,p,prev)};
+   // A slow live response must not overwrite a completed closing snapshot.
+   return {...(live&&r.result?.closed?prev:p),peak}
+  }),live:live&&!r.result?.closed,closed:!live||!!r.result?.closed,time:Date.now()},d);
   tx.oncomplete=()=>ok();tx.onabort=()=>no(Error('성장 기록을 저장하지 못했어요.'))
  })
 }
@@ -379,11 +383,18 @@ async function snapshot(d,keys,ids,current,withCosts=true){
  const ability=await read("ability").catch(()=>null);
  const power=s.final_stat?.find(x=>x.stat_name==='전투력')?.stat_value;
  if(!b.character_level||power==null||!Number.isFinite(Number(power))||!Array.isArray(a.symbol)||!Array.isArray(e.item_equipment))throw Error('조회 데이터가 불완전해요.');
+ if(d!==current){
+  const matches=row=>row?.date&&Number.isFinite(Date.parse(row.date))&&new Date(Date.parse(row.date)+32400000).toISOString().slice(0,10)===d;
+  if(![b,s,e].every(matches)||b.character_name!==n||b.character_exp==null||
+     !String(b.character_exp_rate??'').trim()||!(Number(b.character_exp_rate)>=0&&Number(b.character_exp_rate)<=100))
+   throw Error('마감 날짜 또는 경험치 확인 실패 · 기존 기록 유지');
+ }
  const cores=b.character_level<260?[]:await read('hexamatrix').then(x=>x.character_hexa_core_equipment??null).catch(()=>null);
  const spend=withCosts?await spending(d,key,n,e).catch(()=>null):undefined;
  people.push({world:b.world_name,medal:equipmentMedal(e,b.world_name),spend,cores,job:b.character_class,level:b.character_level,exp:b.character_exp,rate:Number(b.character_exp_rate),pic:b.character_image,power:Number(power),symbols:a.symbol.map(i=>({name:i.symbol_name,lv:i.symbol_level,icon:i.symbol_icon})),sets:presets(e,ability),abilityFailed:!ability})
  }catch(err){throw Error(n+' · '+err.message)}
  }
+ if(d===current&&today()!==d)throw Error('날짜가 바뀌었어요. 다시 조회해 주세요.');
  await saveSnapshot(d,people,d===current)
 }
 const canvas=$('sheet'),pics=new Map();
@@ -541,11 +552,18 @@ function drawCharacter(i,y){
  const crop=bounds(im);if(!crop)return;
  // Fit the visible sprite in the 185px header, including asymmetric weapons.
  const {left,top,right,bottom}=crop,w=right-left+1,h=bottom-top+1;
- const scale=Math.min(258/w,165/h,2*crop.scale/3.2);
- const dw=Math.round(w*scale),dh=Math.round(h*scale);
+ // The native sprites have the same face pixel size. Fit the pair together.
+ const zoom=Math.min(2,...sprites.map(item=>{
+  const b=bounds(item?.im);
+  return b?Math.min(258/(b.right-b.left+1),172/(b.bottom-b.top+1))*3.2/b.scale:Infinity
+ }));
+ const scale=zoom*crop.scale/3.2;
+ const dw=w*scale,dh=h*scale;
  const x=Math.max(749,Math.min(1007-dw,Math.round(878-(crop.cx-left)*scale)));
  c.save();c.imageSmoothingEnabled=false;
- c.drawImage(im,left,top,w,h,x,y+Math.round((221-dh)/2),dw,dh);c.restore()
+ const center=im.naturalHeight?im.naturalHeight*.58:(top+bottom+1)/2;
+ const offset=Math.max(24,Math.min(197-dh,Math.round(97-(center-top)*scale)));
+ c.drawImage(im,left,top,w,h,x,y+offset,dw,dh);c.restore()
 }
 async function customArt(blob){
  const im=await createImageBitmap(blob);
@@ -1038,7 +1056,7 @@ function card(i,y,a,b){
  tierBadge(i,badgeX,y+88);
  txt(roles[i],228,y+147,32,color);
  drawCharacter(i,y);
- const metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],null,['전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
+ const metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],null,['최고 전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
  const col=[70,311,691],width=[200,338,318];
  metrics.forEach((metric,j)=>{
  const x=col[j],w=width[j];
@@ -1087,7 +1105,9 @@ const dayThreeRates={'불독드레스업':59.27,'츠탁':54.19};
 function xpPreview(record,date,i){
  const p=viewPerson(record?.people?.[i],i);
  const rate=dayThreeRates[names[i]];
- return p&&date==='2026-12-19'&&rate!=null?{...p,level:272,rate}:p
+ if(!p)return;
+ p.power=highPower(date,i,record.people[i]);
+ return !record.closed&&date==='2026-12-19'&&rate!=null?{...p,level:272,rate}:p
 }
 function draw(){
  const d=day.value;
@@ -1140,13 +1160,13 @@ async function show(d,note='',force=false){
  costRefresh.textContent=(d===start?'1일차 ':'')+'강화 메소만 다시 조회';
  $('dayCount').textContent=(1+(Date.parse(d)-Date.parse(start))/86400000)+'일차';
  costRefresh.disabled=!a;
- $('xpFix').hidden=!a||d>=today()||d==='2026-12-19';
+ $('xpFix').hidden=!a||d>today();
  $('repair').hidden=$('xpFix').hidden;
  $('xpFix').disabled=false;
- $('xpFix').textContent=waitingDay===d?'경험치 조회 예약 취소':(1+(Date.parse(d)-Date.parse(start))/86400000)+'일차 레벨·경험치만 복구'+(Date.now()<closeTime(d)?' 예약':'');
+ $('xpFix').textContent=waitingDay?waitingDay+' 마감 조회 예약 취소':(1+(Date.parse(d)-Date.parse(start))/86400000)+'일차 경험치·장비 마감 조회'+(Date.now()<closeTime(d)?' 예약':'');
  draw();
- msg.textContent=note+(a?'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b?.live?' · 전날 임시 기록과 비교':''):'저장된 기록이 없어요.');
- if(a&&d==='2026-12-19')msg.textContent+=' · 3일차 경험치는 직접 확인한 수치로 표시해요.';
+ msg.textContent=note+(a?(a.closed?'마감 기록 · ':a.live?'임시 기록 · ':'마감 재확인 필요 · ')+'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b&&!b.closed?' · 전날 마감 전 기록과 비교':''):'저장된 기록이 없어요.');
+ if(a&&!a.closed&&d==='2026-12-19')msg.textContent+=' · 3일차 경험치는 직접 확인한 수치로 표시해요.';
  const looks=await Promise.all(names.map((_,i)=>record('get',null,lookKey(d,i)).catch(()=>null)));
  if(v!==version)return;
  const lookPeople=names.map((_,i)=>looks[i]&&(looks[i].time>(a?.time||0)||!avatarURL(a?.people[i]?.pic))?{pic:looks[i].pic,lookTime:looks[i].time}:{pic:a?.people[i]?.pic,lookTime:a?.time});
@@ -1216,7 +1236,7 @@ function vaultUI(){
  keyState();
 }
 function lockKeys(){
- if(waitingDay){clearTimeout(xpTimer);waitingDay='';xpNote.textContent='잠금으로 경험치 조회 예약을 취소했어요.'}
+ if(waitingDay){clearTimeout(xpTimer);waitingDay='';xpNote.textContent='잠금으로 마감 조회 예약을 취소했어요.'}
  sessionKeys=null;pass.value=$('confirmPass').value='';
  $('key0').value=$('key1').value='';
  notice.textContent='잠겼어요.';vaultUI();$('keys').open=true;
@@ -1353,36 +1373,13 @@ async function repairXp(d){
  const keys=names.map((_,i)=>getKey(i));
  const locks=[...styleLocks,day,$('prev'),$('next'),refresh,save,...selectors];
  locks.forEach(el=>el.disabled=true);
- xpNote.textContent=d+' 마감 경험치 조회 중…';
+ xpNote.textContent=d+' 마감 경험치·장비 조회 중…';
  try{
-  const results=await Promise.allSettled(names.map(async(name,i)=>{
-   if(!keys[i])throw Error('API 키 필요');
-   const {ocid}=await api('id',{character_name:name},keys[i]);
-   if(!ocid)throw Error('캐릭터 조회 실패');
-   const b=await api('character/basic',{ocid,date:d},keys[i]);
-   const level=Number(b.character_level),rate=Number(b.character_exp_rate);
-   if(b.character_name!==name||(!b.date||new Date(Date.parse(b.date)+32400000).toISOString().slice(0,10)!==d)||!Number.isInteger(level)||level<1||b.character_exp==null||!String(b.character_exp_rate??'').trim()||!(rate>=0&&rate<=100))throw Error('마감 기록 미제공');
-   return {level,rate,exp:b.character_exp}
-  }));
-  const base=await db,report=[];
-  await new Promise((ok,no)=>{
-   const tx=base.transaction('days','readwrite'),st=tx.objectStore('days'),req=st.get(d);
-   req.onsuccess=()=>{
-    const rec=req.result;
-    if(!rec?.people){tx.abort();return}
-    results.forEach(({value:v,reason},i)=>{
-     const p=rec.people[i],name=names[i];
-     if(!v){report.push(name+' '+reason.message);return}
-     if(v.level<p.level||v.level===p.level&&v.rate<p.rate){report.push(name+' 기존 수치 유지');return}
-     Object.assign(p,v,{xpClosed:true});
-     report.push(name+' Lv.'+v.level+' '+v.rate.toFixed(2)+'%')
-    });
-    st.put(rec,d)
-   };
-   tx.oncomplete=ok;tx.onabort=()=>no(Error('저장 기록을 확인해 주세요.'))
-  });
-  xpNote.textContent=d+' · '+report.join(' / ')
- }catch(err){xpNote.textContent='경험치 복구 실패 · '+err.message}
+  if(keys.some(k=>!k))throw Error('두 캐릭터의 API 키를 확인해 주세요.');
+  if(d>=today())throw Error('아직 마감 전이에요.');
+  await snapshot(d,keys,{},today(),false);
+  xpNote.textContent=d+' 경험치·장비 마감 기록 반영 완료'
+ }catch(err){xpNote.textContent='마감 조회 실패 · '+err.message}
  finally{locks.forEach(el=>el.disabled=false);await show(day.value)}
 }
 $('xpFix').onclick=()=>{
@@ -1390,11 +1387,11 @@ $('xpFix').onclick=()=>{
  if(waitingDay){
   clearTimeout(xpTimer);waitingDay='';xpNote.textContent='조회 예약을 취소했어요.';show(d);return
  }
- if(!getKey(0)&&!getKey(1)){needKey(0);xpNote.textContent='저장된 API 키를 확인해 주세요.';return}
+ if(!getKey(0)||!getKey(1)){needKey(getKey(0)?1:0);xpNote.textContent='두 캐릭터의 API 키를 확인해 주세요.';return}
  const delay=closeTime(d)-Date.now();
  if(delay<=0)return repairXp(d);
  waitingDay=d;xpNote.textContent=d+' 마감 기록을 새벽 2시 1분에 한 번 조회해요. 이 탭을 열어 두세요.';
- $('xpFix').textContent='경험치 조회 예약 취소';
+ $('xpFix').textContent='마감 조회 예약 취소';
  xpTimer=setTimeout(()=>repairXp(d),delay+60000)
 };
 refresh.onclick=async()=>{
@@ -1407,7 +1404,7 @@ refresh.onclick=async()=>{
  msg.textContent='두 캐릭터 조회 중…';await snapshot(d,keys,ids,current);$('keys').open=false;
  if(!sessionKeys&&remember.checked)try{await keep(keys)}catch{localNote.textContent='성장 기록은 저장했지만 API 키 저장에 실패했어요.'}
  const before=shift(d,-1),old=await data('get',before);
- if(d>start&&(!old||old.live||old.people.some(p=>!p.sets||!Array.isArray(p.cores)||p.abilityFailed||p.sets.some(t=>t.gear?.some(g=>!g.detail))))){
+ if(d>start&&Date.now()>=closeTime(before)&&(!old?.closed||old.people.some(p=>!p.sets||!Array.isArray(p.cores)||p.abilityFailed||p.sets.some(t=>t.gear?.some(g=>!g.detail))))){
  msg.textContent='전날 기록 확인 중…';
  try{await snapshot(before,keys,ids,current,false)}catch(err){note='전날 조회 실패 · '+err.message+' / '}
  }
