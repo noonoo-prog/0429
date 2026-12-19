@@ -176,14 +176,15 @@ function recordedMedal(p){
  ]))
 }
 const promotions=[
- {name:'불독드레스업',date:'2026-12-17',rank:2},
+ {name:'불독드레스업',date:'2026-12-17',rank:1},
+ {name:'불독드레스업',date:'2026-12-18',rank:2},
  {name:'츠탁',date:'2026-12-17',rank:0},
  {name:'츠탁',date:'2026-12-18',rank:1}
 ];
 const promotionOn=(d,i)=>promotions.find(p=>p.name===names[i]&&p.date===d);
 const latestPromotion=(name,d)=>promotions.filter(p=>p.name===name&&p.date<=d).at(-1);
 // Only the confirmed day supersedes older local guesses. Later edits are still possible.
-const tierKey=(d,i)=>'challengers-s5-tier-'+names[i]+'-'+d+(promotionOn(d,i)?'-confirmed':'');
+const tierKey=(d,i)=>'challengers-s5-tier-'+names[i]+'-'+d+(promotionOn(d,i)?'-confirmed'+(names[i]==='불독드레스업'?'-'+promotionOn(d,i).rank:''):'');
 function chosenTier(d,i){
  try{
   const v=localStorage.getItem(tierKey(d,i));
