@@ -46,7 +46,7 @@ aside details{margin:0;border:0;padding:0}aside summary{display:flex;align-items
 <label style="margin:0">츠탁<select id="tier1" disabled></select></label></div>
 <small>승급한 날에 등급을 고르면 이후 기록에도 적용돼요. 자동을 선택하면 그날의 수동 설정이 해제돼요.</small></div>
 <div class="person"><strong>오똑 · 불독드레스업</strong><small id="info0"></small><div class="row looks"><button id="look0">코디 갱신</button><button id="png0" disabled>캐릭터 저장</button></div><label for="file0">직접 올리기</label><input type="file" id="file0" accept="image/png,image/webp"><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 올린 이미지 우선 사용</label><button id="reset0" hidden>올린 이미지 삭제</button></div><div class="person"><strong>츠죠 · 츠탁</strong><small id="info1"></small><div class="row looks"><button id="look1">코디 갱신</button><button id="png1" disabled>캐릭터 저장</button></div><label for="file1">직접 올리기</label><input type="file" id="file1" accept="image/png,image/webp"><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 올린 이미지 우선 사용</label><button id="reset1" hidden>올린 이미지 삭제</button></div>
-<small>코디를 갱신하면 게임 이미지로 돌아가요. 등록한 파일은 유지돼요.</small></details>
+<small>투명 PNG·WebP를 올리면 두 캐릭터의 크기와 위치를 자동으로 맞춰요. 코디를 갱신하면 게임 이미지로 돌아가요. 등록한 파일은 유지돼요.</small></details>
 <details><summary>장비 비교 설정</summary><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small><small>선택한 번호끼리 전날과 비교해요. 전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
 <small id="compareHelp">테두리는 윗잠, 아래 띠는 에디 등급이에요. 윗잠과 에디의 주스탯%와 올스탯%를 합산해요. 무기·보조·엠블렘은 공/마%만 합산해요.<br>모자·상의·하의·신발·어깨·망토는 제외해요. 추옵은 주스탯 + 공·마 × 4 + 올스탯% × 10으로 환산해요.</small></details>
 <details id="mesos"><summary>마감 기록 · 강화 메소 · 솔 에르다</summary><div id="repair"><button id="xpFix" hidden></button><small>선택일의 경험치와 장비를 함께 불러와요. 다음 날 새벽 2시 전에는 예약할 수 있어요.</small></div>
@@ -561,7 +561,7 @@ function characterLayout(){
  });
  const extent=f=>Math.max(0,...frames.filter(Boolean).map(r=>f(r)/r.unit));
  const l=extent(r=>r.dx),r=extent(r=>r.w-r.dx),t=extent(r=>r.dy),b=extent(r=>r.h-r.dy);
- const zoom=Math.min(2.3,270/(l+r),198/(t+b));
+ const zoom=Math.min(frames.some(f=>f&&!f.im.naturalWidth)?1.5:2.3,270/(l+r),198/(t+b));
  const eyeX=Math.max(743+l*zoom,Math.min(878,1013-r*zoom));
  const eyeY=Math.max(12+t*zoom,Math.min(92,210-b*zoom));
  return frames.map(frame=>{
@@ -576,6 +576,52 @@ function drawCharacter(i,y){
  c.save();c.imageSmoothingEnabled=false;
  c.drawImage(im,left,top,w,h,x,y+frame.y,w*scale,h*scale);c.restore()
 }
+// Standing Maple sprites use the same pixel grid in two different export frames.
+// Keep eye coordinates in source pixels, independent of costumes and transparent padding.
+function uploadAnchor(pixels,w,h){
+ const body=bodyCenter(pixels,w,h);
+ const opaque=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&pixels[4*(Math.floor(y)*w+Math.floor(x))+3]>=140;
+ if(w===h){
+  for(const [size,x,y] of [[180,82,101],[96,44,47]]){
+   const unit=w/size,cx=x*unit,cy=y*unit;
+   if(body.height/unit<47||body.height/unit>120)continue;
+   if(![-7,0,7].every(dx=>opaque(cx+dx*unit,cy))||!opaque(cx,cy+8*unit))continue;
+   if(![-5,0,5].some(dx=>opaque(cx+dx*unit,cy+29*unit)))continue;
+   if(Math.abs(body.foot-cy-39*unit)>16*unit)continue;
+   return {cx,cy,scale:3.2/unit,face:true}
+  }
+ }
+ // For trimmed or padded files, compare both eyes with the cheeks at several scales.
+ const light=(x,y)=>{const k=(Math.floor(y)*w+Math.floor(x))*4;return (pixels[k]+2*pixels[k+1]+pixels[k+2])/4};
+ let best=null,score=0;
+ const base=body.height/74;
+ for(let n=0;n<=20;n++){
+  const u=base*(.65+.035*n),step=Math.max(1,u*.65);
+  const x0=Math.max(13*u,body.cx-21*u),x1=Math.min(w-13*u,body.cx+21*u);
+  const y0=Math.max(7*u,body.foot-54*u),y1=Math.min(h-10*u,body.foot-22*u);
+  for(let y=y0;y<y1;y+=step)for(let x=x0;x<x1;x+=step){
+   if(!opaque(x,y)||!opaque(x,y+7*u))continue;
+   const at=(i,j)=>light(x+i*u,y+j*u);
+   let value=0;
+   for(const sign of [-1,1]){
+    if(!opaque(x+sign*8*u,y)||!opaque(x+sign*8*u,y+4*u)){value=0;break}
+    const eye=(at(sign*6,-2)+at(sign*8,-2)+at(sign*7,-1)+at(sign*8,0))/4;
+    const cheek=(at(sign*7,4)+at(sign*9,5)+at(sign*5,4))/3;
+    const contrast=cheek-eye;
+    if(contrast<38){value=0;break}
+    value+=contrast+.3*(at(sign*2,1)-eye)+.2*(at(sign*7,-5)-eye);
+   }
+   value-=4*Math.abs((body.foot-y)/u-39)+Math.abs((body.cx-x)/u);
+   if(value>score){score=value;best={cx:x,cy:y,scale:3.2/u,face:true}}
+  }
+ }
+ if(score>200){
+  const unit=3.2/best.scale,nearest=Math.round(unit);
+  if(nearest>=1&&Math.abs(unit-nearest)<.12*nearest)best.scale=3.2/nearest;
+  return best
+ }
+ return {cx:body.cx-4*base,cy:body.foot-39*base,scale:3.2/base,face:false}
+}
 async function customArt(blob){
  const im=await createImageBitmap(blob);
  if(!im.width||im.width*im.height>5000000)throw Error('크기');
@@ -588,13 +634,13 @@ async function customArt(blob){
   l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,j);b=Math.max(b,j)
  }
  if(!transparent||r<0)throw Error('투명 배경');
- spriteBounds.set(im,{...faceAnchor(pixels,im.width,im.height,bodyCenter(pixels,im.width,im.height),false),left:l,top:t,right:r,bottom:b});
+ spriteBounds.set(im,{...uploadAnchor(pixels,im.width,im.height),left:l,top:t,right:r,bottom:b});
  return im
 }
 const manual=[null,null];
 const preferFile=i=>manual[i]&&$('prefer'+i).checked;
 function initialSprite(i){
- if(manual[i])return {im:manual[i],label:'직접 등록한 PNG'};
+ if(manual[i])return {im:manual[i],label:bounds(manual[i]).face?'업로드 · 눈높이와 크기 자동 맞춤':'업로드 · 몸통 기준 자동 맞춤'};
  if(names[i]==='불독드레스업'&&firstRankingArt.naturalWidth)return {im:firstRankingArt,label:'공식 랭킹 이미지 · 2026.12.20'};
  if(names[i]==='츠탁'&&rankingArt.naturalWidth)return {im:rankingArt,label:'공식 랭킹 이미지 · 2026.12.18'};
  return {}
