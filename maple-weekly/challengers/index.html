@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>챌린저스 · 0429</title>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>오똑과 츠죠의 챌린저스 성장일기</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>*{box-sizing:border-box}
 :root{--ink:#25252B;--gray:#5F5E66;--line:#E5E4E7;--accent:#38373F;--tint:#F2F1F2}
@@ -51,9 +51,7 @@ input::file-selector-button{background:white;border:1px solid var(--line);border
 [hidden]{display:none!important}
 @media(max-width:800px){main{max-width:550px;padding:16px 12px;grid-template-columns:100%;gap:16px}aside{display:contents}#tools{grid-row:4;margin:0}#preview{position:static}.panel{padding:0 16px}h1{font-size:20px}input,select{font-size:16px}#keys,.step{padding:16px 0}#mode span{font-size:13px}}
 @media(max-width:390px){#mode{grid-template-columns:1fr 1fr}#day{font-size:13px;padding:6px}.device{flex-wrap:wrap}.panel{padding:0 13px}}
-#jump{color:var(--accent);background:transparent;border:none;font-size:14px;padding:0;min-height:36px}
 #preview{scroll-margin-top:12px}
-@media(min-width:801px){#jump{display:none}}
 @media(max-width:800px){#tools{margin-top:0}}
 #mode label:last-child{grid-column:1/-1}
 #weekNav{margin-top:12px;padding:10px;border-radius:13px;background:#F8F7F7}
@@ -61,38 +59,100 @@ input::file-selector-button{background:white;border:1px solid var(--line);border
 #weekNav .row{gap:4px}#weekNav .row button{width:40px;flex:none;font-size:20px;padding:3px}
 #loadWeek{margin-top:10px;color:var(--accent);font-size:14px}
 #weekProgress{color:var(--accent);font-size:13px}
+/* Keep the image controls beside the output on desktop and directly above it on phones. */
+main{max-width:1010px;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:22px 28px;padding-top:26px}
+header{padding:0 3px}.brand{gap:12px}.brand svg{width:42px;height:42px}
+.brand small{font-size:12px;line-height:1.25;margin:0 0 2px;font-weight:700;letter-spacing:.02em}
+h1{font-size:22px;line-height:1.25}header a{padding:8px}
+.panel{box-shadow:0 3px 12px #25252b04}
+.workflow .step{padding:18px 0}
+#keys{padding:18px 0}
+.num{font-size:13px;border-radius:8px;background:#f3f2f3}
+#keyState{display:flex;align-items:center;gap:6px;font-size:12px}
+#keyState:before{content:'';width:7px;height:7px;background:#aaa9b1;border-radius:50%}
+.ready #keyState:before{background:#338569}
+.ready #keyState{background:#f0f7f3;color:#28604d}
+#dayCount{background:#fff3d5;color:#814700}
+#methods{margin:13px 0 0}
+#vaultEntry label{margin-top:11px}
+#accessHint{font-size:13px;margin:9px 0 0}
+#firstUse{text-decoration:underline;text-underline-offset:3px}
+#refresh,#unlock{background:#292831;min-height:46px}
+#refresh.again,#lockKeys{background:white;border:1px solid #dddbdf;color:var(--ink)}
+#refresh.again:hover,#lockKeys:hover{background:#f7f6f6;filter:none}
+#msg{margin-top:9px;font-size:13px}
+#msg:empty{display:none}
+#mode{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;background:none;padding:0;margin-top:12px}
+#mode label{grid-column:span 2}
+#mode label:nth-last-child(-n+2){grid-column:span 3}
+#mode label span{border:1px solid #e4e3e7;border-radius:11px;background:white;min-height:43px;font-size:14px;display:flex;justify-content:center;align-items:center;gap:6px}
+#mode label span:hover{background:#f8f8f9}
+#mode input:checked+span{box-shadow:inset 0 0 0 1px #38373f;border-color:#38373f;background:#f6f5f5;color:#25252b;font-weight:800}
+#mode input[value="0"]+span:before,#mode input[value="1"]+span:before{content:'';width:9px;height:9px;border-radius:50%;background:#f5b942}
+#mode input[value="1"]+span:before{background:#f47fa6}
+#tools summary{font-weight:670}
+#preview{top:10px;padding:12px;background:white;border:1px solid var(--line);border-radius:22px;box-shadow:0 5px 24px #28222806}
+.previewTitle{margin:0 2px 12px;gap:8px}
+.previewTitle h2{font-size:16px}.previewTitle span{margin-right:auto;font-size:12px}
+.previewTitle span:before{display:none}
+#sheet{box-shadow:none;max-height:calc(100svh - 115px);width:auto;max-width:100%;margin:auto;aspect-ratio:9/16;border-radius:13px}
+#save,#expand{width:auto;min-height:40px;margin:0;border-radius:10px;display:flex;gap:6px;justify-content:center;align-items:center;font-size:14px}
+#save{background:#ffcf62;color:#3b2a11;padding:9px 14px;font-weight:800}
+#save:disabled{color:#77747d;background:#f2f1f3}
+#expand{border:1px solid var(--line);padding:8px 11px}
+#saveHint{text-align:center;font-size:12px;margin:9px 0 0}
+#full{padding:0;border:0;border-radius:16px;max-width:96vw;max-height:96dvh;background:#f3f3f5}
+#full::backdrop{background:#201f26b8}
+#full img{display:block;max-width:96vw;max-height:95dvh;object-fit:contain}
+#dismiss{position:absolute;top:8px;right:8px;min-height:38px;width:38px;border-radius:50%;padding:0;font-size:23px;background:#ffffffed}
+#weekProgress{margin-top:5px}
+@media(max-width:800px){
+ main{grid-template-columns:minmax(0,1fr);max-width:540px;gap:12px;padding:14px 12px 32px}
+ .brand{gap:9px}.brand svg{width:36px;height:36px}h1{font-size:19px}.brand small{font-size:11px}
+ #keys,.workflow .step{padding:13px 0}
+ #methods,.date,#mode{margin-top:10px}
+ #mode label span{font-size:13px;min-height:39px}
+ #preview{position:static;padding:10px;scroll-margin-top:5px}
+ #sheet{max-height:calc(100svh - 105px)}
+ .previewTitle{margin:0 0 9px;gap:6px}.previewTitle h2{font-size:14px}
+ #save,#expand{font-size:13px;padding:8px 10px}
+ #tools{grid-row:4}
+}
+@media(max-width:370px){.previewTitle span{display:none}#expand{margin-left:auto}#mode label span{font-size:12px}#day{padding:5px}header a{font-size:12px;padding:4px}}
+#backToModes{border:none;min-height:35px;padding:6px 0 0;font-size:13px;color:var(--gray)}
+@media(min-width:801px){#backToModes{display:none}}
+@media(max-width:800px){#sheet{max-height:calc(100svh - 122px)}#imageChoice{scroll-margin-top:8px}}
 </style>
 <main>
-<header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#25252B"/><rect x="8" y="19" width="5" height="9" rx="2" fill="#F5B942"/><rect x="16" y="13" width="5" height="15" rx="2" fill="#F47FA6"/><rect x="24" y="8" width="5" height="20" rx="2" fill="#fff"/></svg><h1>챌린저스 성장판</h1></div><a href="../">← 0429 홈</a></header>
+<header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#25252B"/><rect x="8" y="19" width="5" height="9" rx="2" fill="#F5B942"/><rect x="16" y="13" width="5" height="15" rx="2" fill="#F47FA6"/><rect x="24" y="8" width="5" height="20" rx="2" fill="#fff"/></svg><div><small>오똑과 츠죠의</small><h1>챌린저스 성장일기</h1></div></div><a href="../">← 0429 홈</a></header>
 <aside>
 <section class="panel workflow">
 <details id="keys" open><summary><span class="num">1</span>캐릭터 연결<span id="keyState"></span></summary>
 <div id="methods" class="choice"><button id="byPass">비밀번호로 연결</button><button id="manualToggle">API 키 직접 입력</button></div>
-<p id="accessHint">이미 등록했다면 비밀번호로 두 캐릭터를 불러오세요. 처음이라면 <button id="firstUse">API 키 직접 입력</button>을 선택하세요.</p>
+<p id="accessHint">처음이라면 <button id="firstUse">넥슨 API 키로 시작하기</button></p>
 <p id="vaultNote" role="status" style="font-size:13px"></p>
 <div id="vaultEntry"><label id="passLabel" for="vaultPass">보관함 비밀번호</label><input id="vaultPass" type="password" aria-label="보관함 비밀번호" autocomplete="off">
 <div id="confirmBox" hidden><input id="confirmPass" type="password" placeholder="비밀번호 확인" aria-label="비밀번호 확인" autocomplete="off"><small><a href="./">이미 등록했으면 비밀번호로 불러오기</a></small></div>
 </div>
 <button id="lockKeys" hidden>이 탭 잠그기</button>
 
-<div id="manualKeys" hidden><p>두 캐릭터의 키를 각각 붙여넣으세요.<br> <a href="https://openapi.nexon.com/" target="_blank" rel="noopener noreferrer">넥슨 Open API 열기 ↗</a></p><label for="key0"><span style="color:#966300">오똑</span> · 불독드레스업 API 키</label>
+<div id="manualKeys" hidden><p>두 캐릭터의 키를 각각 붙여넣으세요.  <a href="https://openapi.nexon.com/" target="_blank" rel="noopener noreferrer">넥슨 Open API 열기 ↗</a></p><label for="key0"><span style="color:#966300">오똑</span> · 불독드레스업 API 키</label>
 <input type="password" id="key0" autocomplete="off" placeholder="불독드레스업 키 붙여넣기">
 <label for="key1"><span style="color:#bd2868">츠죠</span> · 츠탁 API 키</label>
 <input type="password" id="key1" autocomplete="off" placeholder="츠탁 키 붙여넣기">
 <div class="device"><input type="checkbox" id="remember"><label for="remember">이 브라우저에 두 키 저장</label><button id="forget" hidden>기기 키 삭제</button></div>
 <small id="local" role="status">개인 컴퓨터에서만 사용해 주세요. 체크하면 갱신 성공 후 이 기기에 저장돼요.</small></div>
 <button id="unlock" style="margin:8px 0">비밀번호로 불러오기</button></details>
-<div class="step"><h2><span class="num">2</span>기록 조회<span id="dayCount"></span></h2>
+<div class="step"><h2><span class="num">2</span>기록 날짜<span id="dayCount"></span></h2>
 <div class="row date"><button id="prev" aria-label="전날">‹</button><select id="day" aria-label="기록 날짜" disabled></select><button id="next" aria-label="다음 날">›</button></div>
 
 <button id="refresh" disabled>두 캐릭터 기록 조회</button>
-<div role="status" id="msg"></div><button id="jump" hidden>미리보기 확인 ↓</button><div id="xpNote" role="status"></div>
+<div role="status" id="msg"></div><div id="xpNote" role="status"></div>
 </div>
-<div class="step"><h2><span class="num">3</span>이미지 저장</h2><fieldset id="mode" disabled><legend class="sr">저장할 이미지</legend><label><input type="radio" name="output" value="shorts" checked><span>숏츠 요약</span></label><label><input type="radio" name="output" value=""><span>전체 성장표</span></label><label><input type="radio" name="output" value="0" ><span>오똑 장비</span></label><label><input type="radio" name="output" value="1" ><span>츠죠 장비</span></label><label><input type="radio" name="output" value="week"><span>주간 성장 그래프 · 목–수</span></label></fieldset>
+<div class="step" id="imageChoice"><h2><span class="num">3</span>이미지 선택</h2><fieldset id="mode" disabled><legend class="sr">저장할 이미지</legend><label><input type="radio" name="output" value="shorts" checked><span>숏츠 요약</span></label><label><input type="radio" name="output" value="week"><span>주간 그래프</span></label><label><input type="radio" name="output" value=""><span>전체 성장표</span></label><label><input type="radio" name="output" value="0" ><span>오똑 장비</span></label><label><input type="radio" name="output" value="1" ><span>츠죠 장비</span></label></fieldset>
 <div id="weekNav" hidden><div class="row"><button id="backWeek" aria-label="지난주">‹</button><strong id="weekRange"></strong><button id="nextWeek" aria-label="다음 주">›</button></div>
 <small id="weekNote"></small><button id="loadWeek">주간 기록 불러오기</button><div id="weekProgress" role="status"></div></div>
-<button id="save" disabled>PNG 저장</button>
-<small id="saveHint">기록을 조회하면 PNG로 저장할 수 있어요.</small></div>
+</div>
 </section>
 <section id="tools" class="panel"><h2>세부 설정<span>선택 사항</span></h2>
 <details id="artPanel"><summary>챌린저스 등급</summary><div id="tiers">
@@ -113,7 +173,8 @@ input::file-selector-button{background:white;border:1px solid var(--line);border
 <details><summary>기록 기준과 저장 위치</summary><p>전투력은 이 브라우저에서 확인한 당일 최고치예요. 경험치와 장비는 다음 날 오전 2시 이후 다시 조회하면 마감 기록으로 바뀌어요.</p><p>날짜별 기록과 직접 올린 코디는 이 브라우저에 저장돼요. 보관함 비밀번호로는 API 키만 불러올 수 있어요.</p></details>
 </section>
 </aside>
-<section id="preview"><div class="previewTitle"><h2>미리보기</h2><span id="previewState">전체 성장표</span></div><canvas width="1080" height="1920" id="sheet" aria-label="오똑과 츠죠의 일별 성장표"></canvas></section>
+<section id="preview"><div class="previewTitle"><h2>미리보기</h2><span id="previewState">숏츠 요약</span><button id="expand" aria-label="미리보기 확대" title="크게 보기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="save" disabled>PNG 저장</button></div><canvas width="1080" height="1920" id="sheet" aria-label="오똑과 츠죠의 일별 성장표"></canvas><button id="backToModes" hidden>↑ 다른 이미지 선택</button><small id="saveHint">기록을 조회하면 PNG로 저장할 수 있어요.</small></section>
+<dialog id="full" aria-label="큰 화면 미리보기"><button id="dismiss" aria-label="닫기">×</button><img id="fullImage" alt="선택한 성장 이미지"></dialog>
 <footer>Data based on NEXON Open API</footer></main>
 <script>
 'use strict';
@@ -967,21 +1028,33 @@ function usageText(){
  return n+' · '+(!p?'선택일 갱신 필요':!coreTotal(p)?'HEXA 조회 필요 · 선택일 갱신':'솔 에르다 '+u[0].join(' / ')+'　조각 '+u[1].join(' / '))
  }).join('\n')
 }
-$('jump').onclick=()=>$('preview').scrollIntoView({block:'start'});
+$('expand').onclick=()=>{
+ $('fullImage').src=canvas.toDataURL('image/png');$('full').showModal()
+};
+$('dismiss').onclick=()=>$('full').close();
+$('full').onclick=e=>{if(e.target===$('full'))$('full').close()};
+$('full').onclose=()=>$('fullImage').removeAttribute('src');
+$('backToModes').onclick=()=>$('imageChoice').scrollIntoView({block:'start'});
+function mobilePreview(){
+ if(matchMedia('(max-width:800px)').matches&&!save.disabled)
+  $('preview').scrollIntoView({block:'start'})
+}
 function updateSave(){
+ refresh.classList.toggle('again',!!active);keyState();
  weeklyControls();
  const weekly=mode.value==='week',hasData=weekly?week?.valid.length>0:!!active;
- $('jump').hidden=!hasData;
  const i=Number(mode.value);
  const ok=weekly||mode.value==='shorts'||mode.value===''||changes(viewPerson(active?.people[i],i),viewPerson(prior?.people[i],i)).length>0;
  save.disabled=!hasData||!ok;
- save.textContent=weekly?'주간 그래프 PNG 저장':'PNG 저장';
+ save.textContent='PNG 저장';
+ $('backToModes').hidden=!hasData;
  $('saveHint').hidden=hasData&&ok;
  $('saveHint').textContent=!hasData?'기록을 조회하면 PNG로 저장할 수 있어요.':'전날과 비교해 저장할 장비 변화가 없어요.';
  $('previewState').textContent=weekly?'주간 성장 그래프':mode.querySelector(':checked + span').textContent;
 
 }
 mode.onchange=()=>{draw();updateSave()};
+
 function moveArrow(x,y,size,color='#949bad'){
  c.save();c.strokeStyle=color;c.lineWidth=size*.095;c.lineCap='round';c.lineJoin='round';
  c.beginPath();c.moveTo(x-size*.5,y);c.lineTo(x+size*.5,y);c.moveTo(x+size*.13,y-size*.36);c.lineTo(x+size*.5,y);c.lineTo(x+size*.13,y+size*.36);c.stroke();c.restore()
@@ -1249,7 +1322,26 @@ function legendMark(x,y,i,r,color){
  c.fillStyle=color;c.fill()
 }
 // A single comparison table keeps both players on the same baseline on mobile.
+function cover(d){
+ sheetBackground();
+ const center=(s,y,size,weight=800,color=paper.ink)=>txt(s,540,y,size,color,920,'center',weight);
+ const n=1+(Date.parse(d)-Date.parse(start))/86400000;
+ center(d.replaceAll('-','.')+'   /   '+n+'일차',195,42,700,paper.muted);
+ center('오똑과 츠죠의',336,77);
+ center('챌린저스 성장일기',452,98,870);
+ names.forEach((name,i)=>{
+  const x=298+484*i;
+  surface(x-228,607,456,694,46,paper.light[i]);
+  c.save();c.beginPath();c.roundRect(x-228,607,456,694,46);c.clip();
+  c.translate(x,880);c.scale(1.68,1.68);c.translate(-878,-110);drawCharacter(i,0);c.restore();
+  txt(i?'츠죠':'오똑',x,1144,75,paper.ink,410,'center',870);
+  txt(name,x,1231,44,paper.tone[i],400,'center',720)
+ });
+ center('선택한 날의 기록이 아직 없어요',1464,50,750);
+ center('날짜를 선택하고 두 캐릭터의 기록을 조회하세요.',1552,38,600,paper.muted)
+}
 function shorts(d){
+ if(!active)return cover(d);
  const prev=shift(d,-1),dayNo=1+(Date.parse(d)-Date.parse(start))/86400000;
  const {ink,muted:gray,tone:tones}=paper,white='#fff',mid=504;
  const todayRows=names.map((_,i)=>xpPreview(active,d,i));
@@ -1274,7 +1366,7 @@ function shorts(d){
   box(base,291,452,389,paper.light[i],0);
   center(i?'츠죠':'오똑',x,358,64,ink,355,860);
   center(name,x,422,38,tone,398,720);
-  c.save();c.translate(x-878,466);drawCharacter(i,0);c.restore();
+  c.save();c.translate(x,566);c.scale(1.1,1.1);c.translate(-878,-110);drawCharacter(i,0);c.restore();
   const diff=compare?a.power-b.power:null;
   const big=!a?'—':!compare?count(a.power):diff===0?'변동 없음':delta(diff);
   center(big,x,841,diff===0?54:77,diff<0?'#345eb7':diff===0?gray:tone,403,880);
@@ -1446,9 +1538,11 @@ function keyState(){
  const count=names.filter((_,i)=>getKey(i)).length;
  $('keyState').textContent=sessionKeys?'잠금 해제됨':count===2?'키 입력 완료':count?'1개 입력됨':'연결 전';
  $('keys').classList.toggle('ready',count===2);
- refresh.textContent=count===2?'두 캐릭터 기록 조회':'먼저 캐릭터 연결하기';
+ refresh.hidden=!!ticket||(!sessionKeys&&$('manualKeys').hidden&&$('keys').open);
+ refresh.textContent=count<2&&!$('keys').open?'캐릭터 연결하기':active?'기록 다시 조회':'두 캐릭터 기록 조회';
 
 }
+$('keys').ontoggle=()=>{if(!refresh.disabled)keyState()};
 names.forEach((_,i)=>$('key'+i).addEventListener('input',keyState));
 const msg=$('msg'),save=$('save'),refresh=$('refresh');
 async function show(d,note='',force=false){
@@ -1490,7 +1584,7 @@ async function show(d,note='',force=false){
  $('xpFix').disabled=false;
  $('xpFix').textContent=waitingDay?waitingDay+' 마감 조회 예약 취소':(1+(Date.parse(d)-Date.parse(start))/86400000)+'일차 경험치·장비 마감 조회'+(Date.now()<closeTime(d)?' 예약':'');
  draw();
- msg.textContent=note+(a?(a.closed?'마감 기록 · ':a.live?'임시 기록 · ':'마감 재확인 필요 · ')+'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b&&!b.closed?' · 전날 마감 전 기록과 비교':''):'선택한 날짜에 저장된 기록이 없어요.');
+ msg.textContent=note+(a?(a.closed?'마감 기록 · ':a.live?'임시 기록 · ':'마감 재확인 필요 · ')+'마지막 갱신 '+new Date(a.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+(b&&!b.closed?' · 전날 마감 전 기록과 비교':''):'');
  if(a&&!a.closed&&d==='2026-12-19')msg.textContent+=' · 3일차 경험치는 직접 확인한 수치로 표시해요.';
  const looks=await Promise.all(names.map((_,i)=>record('get',null,lookKey(d,i)).catch(()=>null)));
  if(v!==version)return;
@@ -1750,7 +1844,7 @@ refresh.onclick=async()=>{
  try{await snapshot(before,keys,ids,current,false)}catch(err){note='전날 조회 실패 · '+err.message+' / '}
  }
  }catch(err){note='갱신 실패 · '+err.message+' / '}
- finally{locks.forEach(el=>el.disabled=false);keyState();await show(d,note,true)}
+ finally{locks.forEach(el=>el.disabled=false);keyState();await show(d,note,true);if(!note)mobilePreview()}
 };
 function changeWeek(direction){
  if(mode.disabled||refresh.disabled||!week)return;
@@ -1777,7 +1871,7 @@ $('loadWeek').onclick=async()=>{
  finally{
   locks.forEach(el=>el.disabled=false);
   await show(selected);
-  $('weekProgress').textContent=done+'일 불러옴'+report
+  $('weekProgress').textContent=done+'일 불러옴'+report;if(!report)mobilePreview()
  }
 };
 save.onclick=()=>{
