@@ -207,9 +207,12 @@ function profileAt(i,date){
 const jobLabel=job=>job==='아크메이지(불,독)'?'불독':job;
 function profileLabel(i,date){
  const p=profileAt(i,date);
- return i===0?p.name+'('+jobLabel(p.job)+')':p.name+' · '+p.job
+ return p.name+' · '+jobLabel(p.job)
 }
-const transferLabel=profileLabel(0,start)+' → '+profileLabel(0,changeDate);
+const transferLabel=[start,changeDate].map(date=>{
+ const p=profileAt(0,date);
+ return p.name+'('+jobLabel(p.job)+')'
+}).join(' → ');
 function crossesChange(i,from,to){return i===0&&from<changeDate&&to>=changeDate}
 function matchesCharacter(actual,current,date){
  return actual===current || (current===names[0]&&actual===storageNames[0]&&date>=start&&date<=changeDate);
