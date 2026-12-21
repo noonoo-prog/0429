@@ -176,7 +176,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 <div id="weekNav" hidden><div class="row"><button id="backWeek" aria-label="지난주">‹</button><strong id="weekRange"></strong><button id="nextWeek" aria-label="다음 주">›</button></div>
 <small id="weekNote"></small><button id="loadWeek">주간 기록 불러오기</button><div id="weeklyExtras" hidden>
 <div id="gearModes" role="group" aria-label="주간 장비 보기 방식"><button id="gearGrid" aria-pressed="true">성장 리포트</button><button id="gearList" aria-pressed="false">비교표</button></div>
-<label><input type="checkbox" id="changedOnly">달라진 장비만 보기</label><small id="gearHint">부위별 카드에서 왼쪽은 변경 전, 오른쪽은 변경 후예요. 변화가 있는 장비를 먼저 보여주며 강조 테두리로 구분해요. 아이콘 테두리는 잠재 등급이에요. 날짜별 코디가 없으면 등록 이미지나 날짜가 표시된 랭킹 코디를 사용해요. 도전자 세트는 교체할 때만 수치와 등급을 표시해요.</small><button id="savePair" disabled>두 사람 PNG 한 번에 저장 (ZIP)</button></div><div id="weekProgress" role="status"></div></div>
+<label><input type="checkbox" id="changedOnly">달라진 장비만 보기</label><small id="gearHint">부위별 카드에서 왼쪽은 변경 전, 오른쪽은 변경 후예요. 변화가 있는 장비를 먼저 보여주며 강조 테두리로 구분해요. 아이콘 테두리는 잠재 등급이에요. 날짜별 코디가 없으면 등록 이미지나 날짜가 표시된 랭킹 코디를 사용해요. 도전자 세트는 일반 장비로 교체한 경우에만 카드에 표시해요.</small><button id="savePair" disabled>두 사람 PNG 한 번에 저장 (ZIP)</button></div><div id="weekProgress" role="status"></div></div>
 </div>
 </section>
 <section id="tools" class="panel"><h2>세부 설정<span>선택 사항</span></h2>
@@ -1685,6 +1685,12 @@ function makeWeek(days,records){
 function weeklyIndex(){
  return mode.value==='week0'?0:mode.value==='week1'?1:-1
 }
+// Hide the default challenger set unless it is replaced by non-challenger gear.
+function weeklyReportVisible(e){
+ if(isChallengerGear(e.g))return false;
+ if(isChallengerGear(e.o))return !!e.g&&!e.stable&&e.kind.startsWith('교체');
+ return true
+}
 function weeklyGear(i,w=week){
  if(!w)return null;
  const now=today(),startDate=w.days[0],finished=w.days[6]<=now;
@@ -1695,7 +1701,7 @@ function weeklyGear(i,w=week){
  const a=j?read(j):null,endDate=j?w.days[j]:null;
  const ready=has(b)&&has(a),pending=!finished||!w.records[0]?.closed||!w.records[6]?.closed;
  const missing=!has(b)?'목요일 장비 기록이 필요해요':!has(a)?finished?'수요일 장비 기록이 필요해요':'목요일 이후 장비 기록을 기다리고 있어요':'';
- return {i,b,a,startDate,endDate,ready,pending,missing,entries:ready?changes(a,b,true):[]}
+ return {i,b,a,startDate,endDate,ready,pending,missing,entries:ready?changes(a,b,true).filter(weeklyReportVisible):[]}
 }
 function gearWeekLabel(r){
  return mmdd(r.startDate)+' (목) → '+(r.endDate?mmdd(r.endDate)+' ('+'일월화수목금토'[new Date(r.endDate).getUTCDay()]+')':'다음 기록 대기')
@@ -1863,7 +1869,8 @@ function weeklyInventory(r,changed,only){
  // Include unreported slots in the full view without calling them upgrades.
  const remainder=sets.map((list,j)=>new Map(list.filter(g=>!used[j].has(g.slot)).map(g=>[g.slot,g])));
  for(const slot of new Set([...remainder[0].keys(),...remainder[1].keys()])){
-  all.push({slot,o:remainder[0].get(slot),g:remainder[1].get(slot),stable:true,parts:[]})
+  const entry={slot,o:remainder[0].get(slot),g:remainder[1].get(slot),stable:true,parts:[]};
+  if(weeklyReportVisible(entry))all.push(entry)
  }
  const ordered=[...changed,...all.filter(e=>e.stable)];
  const entries=only?changed:ordered;
@@ -1894,6 +1901,10 @@ function weeklyInventory(r,changed,only){
  box(42,475,996,73,tint,18);
  txt('변화 '+changed.length+'건',60,512,34,col,242,'left',850);
  txt('교체 '+replaced+'  ·  신규 '+added+'  ·  옵션 '+upgraded+'  ·  해제 '+removed,1018,512,28,ink,712,'right',710);
+ if(!entries.length){
+  txt('표시할 장비가 아직 없어요',540,1090,46,ink,950,'center',800);
+  txt('도전자 세트는 다른 장비로 교체할 때 표시해요.',540,1160,30,muted,950,'center',650)
+ }
  const rows=Math.ceil(entries.length/2),pitch=Math.min(153,Math.floor(1236/Math.max(1,rows)));
  const h=pitch-8,w=490;
  const gradeShort={'레전드리':'레전','유니크':'유니크','에픽':'에픽','레어':'레어','노멀':'노멀'};
@@ -2016,7 +2027,7 @@ function weeklyControls(){
  if(idx>=0){
   const r=weeklyGear(idx);
   $('loadWeek').textContent='주간 장비 조회 · '+targets.map(mmdd).join(' / ');
-  $('weekNote').textContent=(r.ready?gearWeekLabel(r)+(r.pending?' 중간 집계':' 마감 정산'):r.missing)+' · 프리셋 '+selected(idx)[0]+'번. 도전자 세트는 다른 장비로 교체한 경우만 변화로 표시해요.';
+  $('weekNote').textContent=(r.ready?gearWeekLabel(r)+(r.pending?' 중간 집계':' 마감 정산'):r.missing)+' · 프리셋 '+selected(idx)[0]+'번. 도전자 세트는 일반 장비로 교체할 때만 표시해요.';
   return
  }
  $('weekNote').textContent=w.valid.length+'일 기록됨 · '+(w.valid.length?mmdd(w.days[w.last])+'까지의 일별 최고 전투력과 레벨이에요.':'목요일부터 수요일까지의 기록을 불러오세요.')+' 기록 없는 날은 선을 잇지 않아요.';
