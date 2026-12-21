@@ -176,7 +176,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 </details><details id="outfits"><summary>캐릭터 코디와 이미지</summary><div class="person"><strong>오똑 · 콩똑</strong><small id="info0"></small><div class="row looks"><button id="look0">코디 갱신</button><button id="png0" disabled>캐릭터 저장</button></div><label for="file0">직접 올리기</label><input type="file" id="file0" accept="image/png,image/webp"><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 올린 이미지 우선 사용</label><button id="reset0" hidden>올린 이미지 삭제</button></div><div class="person"><strong>츠죠 · 츠탁</strong><small id="info1"></small><div class="row looks"><button id="look1">코디 갱신</button><button id="png1" disabled>캐릭터 저장</button></div><label for="file1">직접 올리기</label><input type="file" id="file1" accept="image/png,image/webp"><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 올린 이미지 우선 사용</label><button id="reset1" hidden>올린 이미지 삭제</button></div>
 <small>투명 PNG·WebP를 올리면 두 캐릭터의 크기와 위치를 자동으로 맞춰요. 코디를 갱신하면 게임 이미지로 돌아가요. 등록한 파일은 유지돼요.</small></details>
 <details><summary>장비·어빌리티 프리셋</summary><p>게임에서 보스용으로 쓰는 번호를 고르세요. 전날의 같은 번호와 비교해요.</p><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small><small>전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
-<details class="help"><summary>장비 옵션 계산 방법</summary><small id="compareHelp">테두리는 윗잠, 아래 띠는 에디 등급이에요. 윗잠과 에디의 주스탯%와 올스탯%를 합산해요. 무기·보조무기·엠블렘이 바뀌면 왼쪽에 전날, 오른쪽에 선택일의 잠재옵션을 표시해요. 방무는 줄별로 구분하고, 보공과 직업별 공격력·마력은 윗잠과 에디를 합산해요. 고정 수치는 +로 표시해요.<br>도전자 장비는 다른 장비로 교체했을 때만 표시해요. 모자·상의·하의·신발·어깨·망토도 이때만 표시해요. 추옵은 주스탯 + 공·마 × 4 + 올스탯% × 10으로 환산해요.</small></details></details>
+<details class="help"><summary>장비 옵션 계산 방법</summary><small id="compareHelp">테두리는 윗잠, 아래 띠는 에디 등급이에요. 윗잠과 에디의 주스탯%와 올스탯%를 합산해요. 일일 요약에서 엠블렘과 보조무기는 장비와 등급 변화만 간단히 보여줘요. 장비 상세에서 무기·보조무기·엠블렘이 바뀌면 왼쪽에 전날, 오른쪽에 선택일의 잠재옵션을 표시해요. 방무는 줄별로 구분하고, 보공과 직업별 공격력·마력은 윗잠과 에디를 합산해요. 고정 수치는 +로 표시해요.<br>도전자 장비는 다른 장비로 교체했을 때만 표시해요. 모자·상의·하의·신발·어깨·망토도 이때만 표시해요. 추옵은 주스탯 + 공·마 × 4 + 올스탯% × 10으로 환산해요.</small></details></details>
 <details id="mesos"><summary>마감 기록 · 강화 메소 · 솔 에르다</summary><p id="noClose">기록을 먼저 조회하면 마감과 비용을 확인할 수 있어요.</p><div id="repair"><button id="xpFix" hidden></button><small>선택일의 경험치와 장비를 함께 불러와요. 다음 날 새벽 2시 전에는 예약할 수 있어요.</small></div>
 <button id="costRefresh" disabled>강화 메소만 다시 조회</button>
 <small>스타포스와 잠재 재설정 비용이에요. 실패한 시도도 포함해요.</small>
@@ -1199,7 +1199,42 @@ function equipTile(g,job,x,y,w,h,mini){
  if(star)txt(star,center,y-2-(pct?Math.min(h*.18,size*.63):0),size,'#9a5800',textW,'center',800);
  if(pct)txt(pct,center,y-2+(star?Math.min(h*.18,size*.63):0),size,'#20273a',textW,'center',810)
 }
+// The daily card only needs the item transition and the relevant potential tier.
+function compactGearChange(e,x,y,w){
+ const {o,g,slot}=e;
+ const replaced=!!(o&&g&&o.name!==g.name);
+ const itemName=item=>slot==='엠블렘'&&item?.name?.includes('미트라')?'미트라 엠블렘':slot;
+ const extra=!!(o&&g&&o.pot===g.pot&&(o.extra!==g.extra||
+  (!replaced&&e.parts.some(p=>p[0]==='에디')&&!e.parts.some(p=>p[0]==='잠재'))));
+ const field=extra?'extra':'pot';
+ const from=o?.[field],to=g?.[field];
+ const same=!!(o&&g&&from===to);
+ let title=slot;
+ if(!o||!g)title+=' · '+(g?'신규':'해제');
+ else if(extra)title+=' · 에디';
+ else if(replaced&&itemName(o)!==itemName(g))title=itemName(o)+' → '+itemName(g);
+ else if(replaced)title+=' · 교체';
+ else if(!same)title+=' · 잠재';
+ if(same&&!replaced){
+  const kinds=[...new Set(e.parts.map(p=>p[0]))].join(' · ');
+  txt(slot,x+w/2,y+12,28,paper.ink,w-6,'center',760);
+  const icon=g.icon&&pic(g.icon,x+w/2-23,y+31,46);
+  txt((kinds||'옵션')+' 변경',x+w/2,y+(icon?98:74),28,paper.muted,w-10,'center',740);
+  return
+ }
+ txt(title,x+w/2,y+12,28,paper.ink,w-4,'center',760);
+ const width=(w-36)/2;
+ for(const [item,cx] of [[o,x+width/2],[g,x+w-width/2]]){
+  const grade=item?.[field];
+  const [edge,fill]=gradeColors[grade]||['#dfe4eb','#f8f9fb'];
+  box(cx-width/2,y+32,width,86,fill,13,edge);
+  const icon=item?.icon&&pic(item.icon,cx-21,y+36,42);
+  txt(item?(grade||'없음'):'—',cx,y+(icon?96:75),28,paper.ink,width-8,'center',800)
+ }
+ moveArrow(x+w/2,y+75,22)
+}
 function miniChange(e,x,y,a,b,w,color){
+ if(e.slot==='엠블렘'||e.slot==='보조무기')return compactGearChange(e,x,y,w);
  const first=e.parts[0],slot=shortSlot(family(e.slot));
  let label=e.kind;
  if(first){
