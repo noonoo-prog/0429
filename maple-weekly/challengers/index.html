@@ -185,7 +185,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0">
 <label style="margin:0"><span id="tierName0">콩똑</span><select id="tier0" disabled></select></label>
 <label style="margin:0">츠탁<select id="tier1" disabled></select></label></div>
-<small>승급한 날에 등급을 고르면 이후 기록에도 적용돼요. 자동을 선택하면 그날의 수동 설정이 해제돼요.</small></div>
+<small>자동 확인이 안 된 날은 등급 미확인으로 표시해요. 승급일에 직접 고른 등급은 다음 승급 전까지 이 브라우저에 적용돼요. 자동을 선택하면 그날의 수동 설정이 해제돼요.</small></div>
 </details><details id="outfits"><summary>캐릭터 코디와 이미지</summary><div class="person"><strong id="lookName0">오똑 · 콩똑</strong><small id="info0"></small><div class="row looks"><button id="look0">코디 갱신</button><button id="png0" disabled>캐릭터 저장</button></div><label for="file0">선택일 코디 직접 올리기</label><input type="file" id="file0" accept="image/png,image/webp"><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 선택일 올린 이미지 우선 사용</label><button id="reset0" hidden>선택일 이미지 삭제</button></div><div class="person"><strong>츠죠 · 츠탁</strong><small id="info1"></small><div class="row looks"><button id="look1">코디 갱신</button><button id="png1" disabled>캐릭터 저장</button></div><label for="file1">선택일 코디 직접 올리기</label><input type="file" id="file1" accept="image/png,image/webp"><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 선택일 올린 이미지 우선 사용</label><button id="reset1" hidden>선택일 이미지 삭제</button></div>
 <small>투명 PNG·WebP를 올리면 두 캐릭터의 크기와 위치를 자동으로 맞춰요. 코디를 갱신하면 게임 이미지로 돌아가요. 업로드한 코디는 선택한 날짜에만 저장돼요. 다른 날짜의 코디는 유지돼요.</small></details>
 <details><summary>장비·어빌리티 프리셋</summary><p>게임에서 보스용으로 쓰는 번호를 고르세요. 전날의 같은 번호와 비교해요.</p><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small><small>전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
@@ -341,7 +341,7 @@ function equipmentMedal(e,world){
   inspect(g.item_name,g.item_description,g.item_icon)
  }
  for(const t of [title,title?.title_preset_1,title?.title_preset_2,title?.title_preset_3]){
-  if(t)matches.push(rewardMedal(t.title_name,'칭호',world),rewardMedal(t.title_shape_name,'칭호',world))
+  if(t)matches.push(readMedal(t.title_name,t.title_description,t.title_icon),readMedal(t.title_shape_name,'',t.title_shape_icon),rewardMedal(t.title_name,'칭호',world),rewardMedal(t.title_shape_name,'칭호',world))
  }
  return bestMedal(...matches)
 }
@@ -383,35 +383,33 @@ const tierInputs=names.map((name,i)=>{
  return input
 });
 let shownMedals=[];
+function resolveTiers(d,rows){
+ const result=[null,null];
+ for(let date=start;date<=d;date=shift(date,1)){
+  names.forEach((_,i)=>{
+   const previous=result[i],event=promotionOn(date,i),choice=chosenTier(date,i);
+   const manual=choice!=='';
+   const medal=manual?{rank:Number(choice),source:'직접 선택'}:event?{rank:event.rank,source:'승급 기록'}:rows.get(date)?.[i];
+   if(!medal)return;
+   const lowerBound=!manual&&!event&&!!medal.source?.startsWith('도전자');
+   if(!event&&!manual&&previous&&(medal.rank<previous.rank||medal.rank===previous.rank&&(lowerBound||previous.manual)))return;
+   const up=date===d&&!lowerBound&&(previous?medal.rank>previous.rank:!!event&&medal.rank===event.rank);
+   result[i]={...medal,date,up,manual,lowerBound}
+  })
+ }
+ return result.map(m=>m&&({...m,unverified:m.lowerBound||(!m.manual&&m.date!==d)}))
+}
 async function medalsUntil(d){
  const base=await db;
  return new Promise((resolve,reject)=>{
-  // The confirmed promotion is available even without a local snapshot for that day.
-  const result=names.map((name,i)=>{
-   const event=latestPromotion(name,d);
-   if(!event||d<event.date)return null;
-   const choice=chosenTier(event.date,i);
-   const rank=choice===''?event.rank:Number(choice);
-   return {rank,date:event.date,up:d===event.date&&rank===event.rank,source:rank===event.rank?'승급 기록':'직접 선택'}
-  });
-  const tx=base.transaction('days'),request=tx.objectStore('days').openCursor(IDBKeyRange.bound(start,d),'next');
+  const rows=new Map(),tx=base.transaction('days');
+  const request=tx.objectStore('days').openCursor(IDBKeyRange.bound(start,d),'next');
   request.onsuccess=()=>{
-   const row=request.result;
-   if(!row)return;
-   names.forEach((_,i)=>{
-    const event=latestPromotion(names[i],d);
-    if(event&&d>=event.date&&row.key<=event.date)return;
-    const choice=chosenTier(row.key,i),previous=result[i];
-    const medal=choice===''?recordedMedal(row.value.people?.[i]):{rank:Number(choice),icon:'',source:'직접 선택'};
-    if(!medal)return;
-    if(choice===''&&event&&row.key<event.date&&medal.rank>=event.rank)return;
-    if(choice===''&&previous&&medal.rank<=previous.rank)return;
-    const up=row.key===d&&!!previous&&medal.rank>previous.rank;
-    result[i]={...medal,date:row.key,up}
-   });
+   const row=request.result;if(!row)return;
+   rows.set(row.key,names.map((_,i)=>recordedMedal(row.value.people?.[i])));
    row.continue()
   };
-  tx.oncomplete=()=>resolve(result);
+  tx.oncomplete=()=>resolve(resolveTiers(d,rows));
   tx.onabort=()=>reject(Error('훈장 기록을 불러오지 못했어요.'))
  })
 }
@@ -1454,7 +1452,7 @@ function gearSheet(entries,i,name,empty,a,b){
 }
 function tierBadge(i,x,y,right=false,withUp=true){
  const m=shownMedals[i];
- if(!m)return;
+ if(!m||m.unverified)return;
  const [,ink,accent]=tiers[m.rank];
  c.save();
  const iconSize=60;
@@ -1489,7 +1487,7 @@ function drawTierUp(left,y){
  txt('UP',left+32.5,y+1,28,'#fff',54,'center',850)
 }
 function shortsTier(i,x,y){
- const medal=shownMedals[i],tier=tiers[medal?.rank];
+ const medal=shownMedals[i],tier=medal?.unverified?null:tiers[medal?.rank];
  c.save();
  if(!tier){
   txt('등급 미확인',x,y,30,paper.muted,280,'center',700);
@@ -2241,13 +2239,14 @@ async function show(d,note='',force=false){
  tierInputs.forEach((el,i)=>{
   const event=promotionOn(d,i);
   el.options[0].text=event?'자동 · '+tiers[event.rank][0]:'자동';
-  el.value=chosenTier(d,i);el.disabled=!a
+  el.value=chosenTier(d,i);el.disabled=false
  });
  $('tierStatus').textContent=names.map((_,i)=>{
   const n=profileAt(i,d).name,medal=shownMedals[i];
   if(!medal)return n+' · '+(a?'훈장·칭호 미확인':'선택일 갱신 필요');
+  if(medal.unverified)return n+' · 등급 미확인 ('+mmdd(medal.date)+' '+tiers[medal.rank][0]+(medal.lowerBound?' 이상':' 기록')+')';
   const source=medal.source||'시즌5 훈장';
-  return n+' · '+tiers[medal.rank][0]+(['직접 선택','승급 기록'].includes(source)?'':' 이상')+' · '+source+(medal.date!==d?' ('+medal.date.slice(5).replace('-','.')+')':'')
+  return n+' · '+tiers[medal.rank][0]+' · '+source+(medal.date!==d?' ('+medal.date.slice(5).replace('-','.')+')':'')
  }).join('\n');
  await Promise.all(names.map((_,i)=>loadManualArt(d,i)));
  if(v!==version)return;
