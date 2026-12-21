@@ -1446,7 +1446,7 @@ function cover(d){
   c.save();c.beginPath();c.roundRect(x-228,607,456,694,46);c.clip();
   c.translate(x,880);c.scale(1.68,1.68);c.translate(-878,-110);drawCharacter(i,0);c.restore();
   txt(i?'츠죠':'오똑',x,1144,75,paper.ink,410,'center',870);
-  txt(name,x,1231,44,paper.tone[i],400,'center',720)
+  txt(name+' · '+roles[i],x,1231,44,paper.tone[i],400,'center',720)
  });
  center('선택한 날의 기록이 아직 없어요',1464,50,750);
  center('날짜를 선택하고 두 캐릭터의 기록을 조회하세요.',1552,38,600,paper.muted)
@@ -1459,49 +1459,60 @@ function shorts(d){
  const before=names.map((_,i)=>xpPreview(prior,prev,i));
  const compare=todayRows.every(Boolean)&&before.every(Boolean);
  const center=(s,x,y,size,color,w,weight=760)=>txt(s,x,y,size,color,w,'center',weight);
- reportTitle('챌린저스 '+dayNo+'일차',compare?'어제보다 얼마나 컸을까?':dayNo===1?'두 자매의 첫날 기록':'오늘의 성장 기록',d.replaceAll('-','.'));
- surface(52,291,904,1236,38);
- c.save();c.beginPath();c.roundRect(52,291,904,1236,38);c.clip();
- const powerLabel=compare?'최고 전투력 변화':'최고 전투력';
- function rowLabel(label,y){
-  box(96,y-1,816,3,paper.rule,0);
-  box(mid-176,y-26,352,52,white,0);
-  center(label,mid,y,40,gray,331,760)
- }
- rowLabel(powerLabel,744);
- rowLabel('레벨 · 경험치',998);
- rowLabel('심볼 성장',1225);
- rowLabel('장비 변화',1377);
+ sheetBackground();
+ // Keep the right edge clear of the Shorts controls.
+ txt('챌린저스 '+dayNo+'일차',55,150,76,ink,655,'left',880);
+ txt(d.replaceAll('-','.'),952,158,35,gray,255,'right',680);
+ txt(compare?'어제보다 얼마나 컸을까?':dayNo===1?'두 자매의 첫날 기록':'오늘의 성장 기록',58,235,40,gray,740,'left',680);
+ const columns=[273,735];
+ const validPower=p=>Number.isFinite(p?.power)&&p.power>0;
  names.forEach((name,i)=>{
-  const x=278+452*i,base=x-226,a=todayRows[i],b=before[i],tone=tones[i];
-  box(base,291,452,389,paper.light[i],0);
-  center(i?'츠죠':'오똑',x,358,64,ink,355,860);
-  center(name,x,422,38,tone,398,720);
-  c.save();c.translate(x,566);c.scale(1.1,1.1);c.translate(-878,-110);drawCharacter(i,0);c.restore();
-  const diff=compare?a.power-b.power:null;
-  const big=!a?'—':!compare?count(a.power):diff===0?'변동 없음':delta(diff);
-  center(big,x,841,diff===0?54:77,diff<0?'#345eb7':diff===0?gray:tone,403,880);
-  const sub=compare?'최고 '+count(a.power):!a?'조회 전':dayNo===1?'첫날 기록':'전날 기록 없음';
-  center(sub,x,920,39,gray,399,680);
+  const x=columns[i],a=todayRows[i],b=before[i],tone=tones[i],tint=paper.light[i];
+  surface(x-221,298,442,671,40);
+  c.save();c.beginPath();c.roundRect(x-221,298,442,671,40);c.clip();
+  box(x-221,298,442,388,tint,0);
+  center(i?'츠죠':'오똑',x,364,58,ink,370,870);
+  center(name+' · '+roles[i],x,427,40,tone,380,760);
+  c.save();c.translate(x,559);c.scale(1.02,1.02);c.translate(-878,-110);drawCharacter(i,0);c.restore();
+  box(x-121,674,242,58,white,29);
+  center('최고 전투력',x,705,34,tone,216,780);
+  const diff=validPower(a)&&validPower(b)?a.power-b.power:null;
+  center(validPower(a)?count(a.power):'—',x,793,73,ink,394,900);
+  const sub=diff===null?(!validPower(a)?'기록 없음':dayNo===1?'첫날 기록':'전날 기록 없음'):diff===0?'변동 없음':delta(diff);
+  const down=diff<0,neutral=!diff;
+  box(x-175,852,350,79,neutral?'#F3F3F5':down?'#E8F1FF':tint,39);
+  center(sub,x,893,neutral?36:46,neutral?gray:down?'#345EB7':tone,320,820);
+  c.restore()
+ });
+ surface(52,995,904,536,38);
+ function rowLabel(label,y){
+  box(92,y-1,824,2,paper.rule,0);
+  box(mid-149,y-24,298,48,white,0);
+  center(label,mid,y,36,gray,273,740)
+ }
+ rowLabel('레벨 · 경험치',1055);
+ rowLabel('심볼 성장',1252);
+ rowLabel('장비 변화',1398);
+ for(const [y,h] of [[1103,102],[1300,48],[1443,48]])box(mid-1,y,2,h,paper.rule,0);
+ names.forEach((_,i)=>{
+  const x=columns[i],a=todayRows[i],b=before[i],tone=tones[i];
   const xp=p=>'Lv.'+p.level+'  '+(Number.isFinite(p.rate)?p.rate.toFixed(2)+'%':'—');
-  center(a?xp(a):'—',x,1074,48,ink,405,820);
-  if(compare&&Number.isFinite(a.rate)&&Number.isFinite(b.rate)){
+  center(a?xp(a):'—',x,1130,48,ink,395,820);
+  if(a&&b&&Number.isFinite(a.rate)&&Number.isFinite(b.rate)){
    const levels=a.level-b.level,pp=Math.round(a.rate*100)-Math.round(b.rate*100);
    const gain=levels?(levels>0?'+':'')+levels+'레벨':pp?(pp>0?'+':'')+(pp/100).toFixed(2)+'%p':'변동 없음';
-   center(gain,x,1143,42,(levels||pp)<0?'#345eb7':levels||pp?tone:gray,395,740)
-  }else center(a?'선택일 기준':'기록 조회 전',x,1143,35,gray,387);
+   center(gain,x,1191,39,(levels||pp)<0?'#345EB7':levels||pp?tone:gray,380,740)
+  }else center(a?'선택일 기준':'기록 조회 전',x,1191,34,gray,375);
   const old=new Map((b?.symbols||[]).map(s=>[s.name,s.lv]));
   const raised=a?.symbols?.filter(s=>s.lv>old.get(s.name)).length;
   const added=a?.symbols?.filter(s=>!old.has(s.name)).length;
-  const symbols=!compare||!a.symbols||!b.symbols?'—':!raised&&!added?'변화 없음':[raised?raised+'개 상승':'',added?added+'개 신규':''].filter(Boolean).join(' · ');
-  center(symbols,x,1301,46,raised||added?tone:gray,395,790);
-  const gear=compare&&a.gear&&b.gear?changes(a,b).length:null;
-  center(gear===null?'—':gear+'건',x,1451,49,gear?tone:gray,389,810);
+  const symbols=!a?.symbols||!b?.symbols?'—':!raised&&!added?'변화 없음':[raised?raised+'개 상승':'',added?added+'개 신규':''].filter(Boolean).join(' · ');
+  center(symbols,x,1323,45,raised||added?tone:gray,391,790);
+  const gear=a?.gear&&b?.gear?changes(a,b).length:null;
+  center(gear===null?'—':gear+'건',x,1467,48,gear?tone:gray,389,810)
  });
- for(const [y,h] of [[794,142],[1046,119],[1278,50],[1424,51]])box(mid-1,y,2,h,paper.rule,0);
- c.restore();
- const note=!active?'기록을 조회하면 두 캐릭터의 수치가 표시돼요':!compare?(dayNo===1?'첫날 기록 · 내일부터 전날과 비교해요':'전날 기록이 없어 변화량은 표시하지 않아요'):
- active.live||prior.live?'조회 시점 기준 · 마감 전 기록 포함':active.closed&&prior.closed?'전날 대비 · 전투력은 일별 조회 최고치 기준':'마감 확인 전 · 저장된 기록 기준';
+ const note=!compare?(dayNo===1?'첫날 기록 · 내일부터 전날과 비교해요':'전날 기록이 있는 항목만 비교해요'):
+ active.live||prior.live?'전날 대비 · 마감 전 기록 포함':active.closed&&prior.closed?'전날 대비 · 일별 최고 전투력 기준':'전날 대비 · 저장된 기록 기준';
  center(note,mid,1590,34,gray,900,650);
 }
 // Week one starts on Thursday, 2026-12-17. Date-only arithmetic avoids local DST.
