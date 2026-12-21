@@ -386,15 +386,17 @@ const tierInputs=names.map((name,i)=>{
  return input
 });
 let shownMedals=[];
-function resolveTiers(d,rows){
+const confirmedThrough='2026-12-22';
+function resolveTiers(d,rows=new Map()){
  const result=[null,null];
  for(let date=start;date<=d;date=shift(date,1)){
   names.forEach((_,i)=>{
    const previous=result[i],event=promotionOn(date,i),choice=chosenTier(date,i);
    const manual=choice!=='';
-   const medal=manual?{rank:Number(choice),source:'직접 선택'}:event?{rank:event.rank,source:'승급 기록'}:rows.get(date)?.[i];
+   const medal=manual?{rank:Number(choice),source:'직접 선택'}:event?{rank:event.rank,source:'승급 기록'}:date<=confirmedThrough?null:rows.get(date)?.[i];
    if(!medal)return;
    const lowerBound=!manual&&!event&&!!medal.source?.startsWith('도전자');
+   if(lowerBound&&(previous?.confirmed||previous?.manual))return;
    if(!event&&!manual&&previous&&(medal.rank<previous.rank||medal.rank===previous.rank&&(lowerBound||previous.manual||previous.confirmed)))return;
    const up=date===d&&!lowerBound&&(previous?medal.rank>previous.rank:!!event&&medal.rank===event.rank);
    result[i]={...medal,date,up,manual,lowerBound,confirmed:!!event?.confirmed}
@@ -403,6 +405,7 @@ function resolveTiers(d,rows){
  return result.map(m=>m&&({...m,unverified:m.lowerBound||(!m.manual&&!m.confirmed&&m.date!==d)}))
 }
 async function medalsUntil(d){
+ if(d<=confirmedThrough)return resolveTiers(d);
  const base=await db;
  return new Promise((resolve,reject)=>{
   const rows=new Map(),tx=base.transaction('days');
@@ -2234,7 +2237,7 @@ async function show(d,note='',force=false){
  day.disabled=true;
  save.disabled=true;$('prev').disabled=d<=start;$('next').disabled=d>=last;
  const days=weekDates(d);
- const [records,dates,medals]=await Promise.all([Promise.all([shift(days[0],-1),...days].map(t=>t>=start&&t<=last?data('get',t):null)),data('getAllKeys'),medalsUntil(d).catch(()=>[]),ready]);
+ const [records,dates,medals]=await Promise.all([Promise.all([shift(days[0],-1),...days].map(t=>t>=start&&t<=last?data('get',t):null)),data('getAllKeys'),medalsUntil(d).catch(()=>resolveTiers(d)),ready]);
  const idx=days.indexOf(d),a=records[idx+1],b=records[idx];
  if(v!==version)return;
  week=makeWeek(days,records.slice(1));$('weekProgress').textContent='';
