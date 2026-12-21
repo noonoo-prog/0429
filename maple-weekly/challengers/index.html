@@ -1937,9 +1937,8 @@ function weeklyInventory(r,changed,only){
    const caption=fallback?.rankDate?mmdd(fallback.rankDate)+' 랭킹 코디':item?.manual||fallback?.im?'직접 등록':'';
    if(caption)txt(caption,x+90,426,22,muted,144,'center',650)
   }else txt('코디 없음',x+90,351,25,muted,141,'center',650);
-  if(portraits[i]?.naturalWidth){c.save();c.beginPath();c.roundRect(x+372,263,92,92,13);c.clip();c.imageSmoothingEnabled=false;c.drawImage(portraits[i],x+372,263,92,92);c.restore()}
-  txt(after?'END · 변경 후':'START · 변경 전',x+185,283,26,after?col:muted,180,'left',780);
-  txt(mmdd(date)+' ('+'일월화수목금토'[new Date(date).getUTCDay()]+')',x+185,324,34,ink,180,'left',830);
+  txt(after?'END · 변경 후':'START · 변경 전',x+185,283,26,after?col:muted,277,'left',780);
+  txt(mmdd(date)+' ('+'일월화수목금토'[new Date(date).getUTCDay()]+')',x+185,324,34,ink,277,'left',830);
   txt(profile.name,x+185,370,42,col,277,'left',850);
   txt(jobLabel(profile.job)+' · '+sets[after?1:0].length+'개 착용',x+185,416,25,muted,277,'left',680)
  }
@@ -1989,15 +1988,20 @@ function weeklyGearSheet(i){
  const changed=r.entries.filter(e=>!e.stable),only=$('changedOnly').checked;
  const entries=only?changed:r.entries;
  sheetBackground();
- box(46,49,74,10,accent[i],5);
- txt((week.index+1)+'주차 장비 정산',44,121,62,ink,622,'left',880);
+ // One channel portrait beside the weekly title; endpoint cards contain only game outfits.
+ box(44,43,166,166,tint,22);
+ if(portraits[i]?.naturalWidth){
+  c.save();c.beginPath();c.roundRect(44,43,166,166,22);c.clip();
+  c.imageSmoothingEnabled=false;c.drawImage(portraits[i],44,43,166,166);c.restore()
+ }
+ txt((week.index+1)+'주차 장비 정산',233,78,62,ink,799,'left',880);
  const end=r.endDate||r.startDate,transition=crossesChange(i,r.startDate,end);
+ txt(gearWeekLabel(r),235,140,34,muted,455);
+ txt(r.ready?(r.pending?'중간 집계  ·  ':'')+'변화 '+changed.length+'건':'기록 대기',235,195,31,col,410,'left',780);
  if(transition){
-  txt('오똑 · '+mmdd(changeDate)+' (화) 자유전직',1032,79,32,col,520,'right',780);
-  txt(transferLabel,1032,129,31,ink,559,'right',720)
- }else txt((i?'츠죠':'오똑')+' · '+profileLabel(i,end),1032,121,36,col,530,'right',780);
- txt(gearWeekLabel(r),47,201,36,muted,590);
- txt(r.ready?(r.pending?'중간 집계  ·  ':'')+'변화 '+changed.length+'건':'기록 대기',1032,201,35,col,425,'right',780);
+  txt('오똑 · '+mmdd(changeDate)+' (화) 자유전직',1032,140,29,col,330,'right',780);
+  txt(transferLabel,1032,195,29,ink,365,'right',720)
+ }else txt((i?'츠죠':'오똑')+' · '+profileLabel(i,end),1032,195,34,col,365,'right',780);
  if(r.ready&&gridSelected()&&(!only||changed.length))return weeklyInventory(r,changed,only);
  if(!r.ready||!entries.length){
   txt(r.missing||'기간 중 장비 변화가 없어요',540,907,48,ink,956,'center',800);
