@@ -1343,13 +1343,7 @@ function tierBadge(i,x,y,right=false){
  }
  c.restore()
 }
-function roleLabel(i,person){
- if(i!==0)return roles[i];
- const job=person?.job?.replace(/\s/g,'')||'';
- if(/엔젤릭버스터|엔버/.test(job))return '엔버';
- if(/불[,ㆍ·]?독|아크메이지\(불/.test(job))return '불독';
- return job||roles[i];
-}
+// The profile shows the current job. Equipment comparisons use each day's recorded job.
 function card(i,y,a,b){
  const color=paper.tone[i],bright=paper.accent[i],pale=paper.light[i],line=paper.rule;
  box(30,y,1020,867,'white',34,line);box(48,y+7,984,207,pale,24);
@@ -1359,7 +1353,7 @@ function card(i,y,a,b){
  txt(names[i],226,y+89,53,'#212332',shownMedals[i]?330:514,'left',830);
  const badgeX=226+Math.min(330,Math.ceil(c.measureText(names[i]).width))+16;
  tierBadge(i,badgeX,y+88);
- txt(roleLabel(i,a),228,y+147,32,color);
+ txt(roles[i],228,y+147,32,color);
  drawCharacter(i,y);
  const metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],null,['최고 전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
  const col=[70,311,691],width=[200,338,318];
