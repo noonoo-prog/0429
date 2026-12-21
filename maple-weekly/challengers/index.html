@@ -1911,51 +1911,33 @@ function outfitPanel(i,date,y,after){
 }
 // Weekly equipment is an editorial progress report, not an inventory replica.
 // Use the actual face, not the centre of the padded image or weapon silhouette.
-const weeklyFaceCache=new WeakMap();
-function weeklyOutfitAnchor(im,b){
- const cached=weeklyFaceCache.get(im);if(cached)return cached;
- const unit=3.2/b.scale;
- const seed={cx:Number.isFinite(b.cx)?b.cx:eyePoint(im,b).cx,
-  cy:Number.isFinite(b.cy)?b.cy:Number.isFinite(b.foot)?b.foot-34*unit:eyePoint(im,b).cy};
- const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
- const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;
- const ctx=tmp.getContext('2d');ctx.drawImage(im,0,0);
- const p=ctx.getImageData(0,0,w,h).data;
- const light=(x,y)=>{x=Math.round(x);y=Math.round(y);if(x<0||x>=w||y<0||y>=h)return NaN;const j=4*(y*w+x);return p[j+3]>=150?(p[j]+2*p[j+1]+p[j+2])/4:NaN};
- let best=seed,score=0;
- const step=Math.max(1,unit*.5);
- for(let y=seed.cy-12*unit;y<=seed.cy+8*unit;y+=step){
-  for(let x=seed.cx-9*unit;x<=seed.cx+9*unit;x+=step){
-   const at=(dx,dy)=>light(x+dx*unit,y+dy*unit);
-   let value=0,valid=true;
-   for(const side of [-1,1]){
-    const eye=(at(side*6,-2)+at(side*8,-2)+at(side*7,-1)+at(side*8,0))/4;
-    const cheek=(at(side*7,4)+at(side*9,5)+at(side*5,4))/3;
-    if(!Number.isFinite(eye)||!Number.isFinite(cheek)||cheek-eye<28){valid=false;break}
-    value+=cheek-eye
-   }
-   if(!valid)continue;
-   value-=.9*Math.abs(x-seed.cx)/unit+.7*Math.abs(y-seed.cy)/unit;
-   if(value>score){score=value;best={cx:x,cy:y}}
+// Fit the complete opaque sprite into the outfit tile, with real pixel bounds.
+// Use one common normalized zoom for all available weekly endpoints.
+const weeklyOutfitTile={w:184,h:183,pad:9,maxZoom:2.15};
+function weeklyOutfitFit(b){
+ const w=b.right-b.left+1,h=b.bottom-b.top+1;
+ const unitScale=Number.isFinite(b.scale)&&b.scale>0?b.scale/3.2:1;
+ const fit=Math.min((weeklyOutfitTile.w-2*weeklyOutfitTile.pad)/(w*unitScale),(weeklyOutfitTile.h-2*weeklyOutfitTile.pad)/(h*unitScale));
+ return {w,h,unitScale,fit}
+}
+function weeklyOutfitFrame(b,zoom){
+ const {w,h,unitScale,fit}=weeklyOutfitFit(b);
+ const scale=Math.min(zoom,fit)*unitScale;
+ return {w,h,scale,x:(weeklyOutfitTile.w-w*scale)/2,y:(weeklyOutfitTile.h-h*scale)/2}
+}
+function weeklyOutfitImage(i,date){
+ return week.outfits?.get(i+'|'+date)?.im||initialSprite(i,date).im
+}
+function weeklyOutfitZoom(){
+ let zoom=weeklyOutfitTile.maxZoom;
+ names.forEach((_,i)=>{
+  const r=weeklyGear(i);if(!r?.ready)return;
+  for(const date of [r.startDate,r.endDate]){
+   const b=bounds(weeklyOutfitImage(i,date));
+   if(b)zoom=Math.min(zoom,weeklyOutfitFit(b).fit)
   }
- }
- const face=score>=85?best:seed;
- // Centre the visible character (head through shoes), not the eye alone.
- // Only measure the central body strip so side weapons cannot change zoom.
- const left=Math.max(0,Math.floor(face.cx-12*unit)),right=Math.min(w,Math.ceil(face.cx+12*unit));
- const minY=Math.max(0,Math.floor(face.cy-43*unit)),maxY=Math.min(h,Math.ceil(face.cy+48*unit));
- let top=h,bottom=-1;
- const threshold=Math.max(1,Math.ceil((right-left)*.18));
- for(let y=minY;y<maxY;y++){
-  let opaque=0;
-  for(let x=left;x<right;x++)if(p[4*(y*w+x)+3]>=150)opaque++;
-  if(opaque>=threshold){top=Math.min(top,y);bottom=Math.max(bottom,y+1)}
- }
- // A normal standing sprite has a compact central body; ignore tall effects.
- const bodySpan=bottom-top;
- const centerY=bodySpan>=32*unit&&bodySpan<=84*unit?(top+bottom)/2:face.cy+3*unit;
- const result={cx:face.cx,cy:centerY,scale:2.15/unit};
- weeklyFaceCache.set(im,result);return result
+ });
+ return zoom
 }
 function weeklyInventory(r,changed,only){
  const i=r.i,col=paper.tone[i],tint=paper.light[i],ink=paper.ink,muted=paper.muted;
@@ -1970,24 +1952,22 @@ function weeklyInventory(r,changed,only){
  }
  const ordered=[...changed,...all.filter(e=>e.stable)];
  const entries=only?changed:ordered;
+ const outfitZoom=weeklyOutfitZoom();
  function endpoint(date,x,after){
-  const profile=profileAt(i,date),item=week.outfits?.get(i+'|'+date);
-  const fallback=!item?.im?initialSprite(i,date):null,im=item?.im||fallback?.im,b=bounds(im);
+  const profile=profileAt(i,date),im=weeklyOutfitImage(i,date),b=bounds(im);
   box(x,251,476,207,'#FFFFFF',22,paper.rule);
-  box(x+12,263,157,183,after?tint:'#F2F2F5',15);
+  const tx=x+12,ty=263;
+  box(tx,ty,weeklyOutfitTile.w,weeklyOutfitTile.h,after?tint:'#F2F2F5',15);
   if(b){
-   const w=b.right-b.left+1,h=b.bottom-b.top+1;
-   const {scale,cx,cy}=weeklyOutfitAnchor(im,b);
+   const {w,h,scale,x:dx,y:dy}=weeklyOutfitFrame(b,outfitZoom);
+   // No clipping path: the entire opaque image fits with a safe inset.
    c.save();c.imageSmoothingEnabled=false;
-   // Use the entire outfit tile and centre the core body vertically.
-   // No source captions in the tile: both dates have identical usable space.
-   c.beginPath();c.roundRect(x+12,263,157,183,15);c.clip();
-   c.drawImage(im,b.left,b.top,w,h,Math.round(x+90.5-(cx-b.left)*scale),Math.round(354.5-(cy-b.top)*scale),w*scale,h*scale);c.restore();
-  }else txt('코디 없음',x+90,351,25,muted,141,'center',650);
-  txt(after?'END · 변경 후':'START · 변경 전',x+185,283,26,after?col:muted,277,'left',780);
-  txt(mmdd(date)+' ('+'일월화수목금토'[new Date(date).getUTCDay()]+')',x+185,324,34,ink,277,'left',830);
-  txt(profile.name,x+185,370,42,col,277,'left',850);
-  txt(jobLabel(profile.job)+' · '+sets[after?1:0].length+'개 착용',x+185,416,25,muted,277,'left',680)
+   c.drawImage(im,b.left,b.top,w,h,tx+dx,ty+dy,w*scale,h*scale);c.restore();
+  }else txt('코디 없음',tx+weeklyOutfitTile.w/2,354.5,25,muted,weeklyOutfitTile.w-16,'center',650);
+  txt(after?'END · 변경 후':'START · 변경 전',x+211,283,26,after?col:muted,253,'left',780);
+  txt(mmdd(date)+' ('+'일월화수목금토'[new Date(date).getUTCDay()]+')',x+211,324,34,ink,253,'left',830);
+  txt(profile.name,x+211,370,42,col,253,'left',850);
+  txt(jobLabel(profile.job)+' · '+sets[after?1:0].length+'개 착용',x+211,416,25,muted,253,'left',680)
  }
  endpoint(r.startDate,42,false);endpoint(r.endDate,562,true);
  moveArrow(540,352,31,col);
