@@ -1910,6 +1910,38 @@ function outfitPanel(i,date,y,after){
  if(caption)txt(caption,cx,tileY+201,24,col,260,'center',700)
 }
 // Weekly equipment is an editorial progress report, not an inventory replica.
+// Use the actual face, not the centre of the padded image or weapon silhouette.
+const weeklyFaceCache=new WeakMap();
+function weeklyOutfitAnchor(im,b){
+ const cached=weeklyFaceCache.get(im);if(cached)return cached;
+ const unit=3.2/b.scale;
+ const seed={cx:Number.isFinite(b.cx)?b.cx:eyePoint(im,b).cx,
+  cy:Number.isFinite(b.cy)?b.cy:Number.isFinite(b.foot)?b.foot-34*unit:eyePoint(im,b).cy};
+ const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+ const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;
+ const ctx=tmp.getContext('2d');ctx.drawImage(im,0,0);
+ const p=ctx.getImageData(0,0,w,h).data;
+ const light=(x,y)=>{x=Math.round(x);y=Math.round(y);if(x<0||x>=w||y<0||y>=h)return NaN;const j=4*(y*w+x);return p[j+3]>=150?(p[j]+2*p[j+1]+p[j+2])/4:NaN};
+ let best=seed,score=0;
+ const step=Math.max(1,unit*.5);
+ for(let y=seed.cy-12*unit;y<=seed.cy+8*unit;y+=step){
+  for(let x=seed.cx-9*unit;x<=seed.cx+9*unit;x+=step){
+   const at=(dx,dy)=>light(x+dx*unit,y+dy*unit);
+   let value=0,valid=true;
+   for(const side of [-1,1]){
+    const eye=(at(side*6,-2)+at(side*8,-2)+at(side*7,-1)+at(side*8,0))/4;
+    const cheek=(at(side*7,4)+at(side*9,5)+at(side*5,4))/3;
+    if(!Number.isFinite(eye)||!Number.isFinite(cheek)||cheek-eye<28){valid=false;break}
+    value+=cheek-eye
+   }
+   if(!valid)continue;
+   value-=.9*Math.abs(x-seed.cx)/unit+.7*Math.abs(y-seed.cy)/unit;
+   if(value>score){score=value;best={cx:x,cy:y}}
+  }
+ }
+ const result={...(score>=85?best:seed),scale:2.25/unit};
+ weeklyFaceCache.set(im,result);return result
+}
 function weeklyInventory(r,changed,only){
  const i=r.i,col=paper.tone[i],tint=paper.light[i],ink=paper.ink,muted=paper.muted;
  const sets=[gearOf(r.b),gearOf(r.a)];
@@ -1930,10 +1962,12 @@ function weeklyInventory(r,changed,only){
   box(x+12,263,157,183,after?tint:'#F2F2F5',15);
   if(b){
    const w=b.right-b.left+1,h=b.bottom-b.top+1;
-   const scale=2.25*b.scale/3.2,{cx,cy}=eyePoint(im,b);
+   const {scale,cx,cy}=weeklyOutfitAnchor(im,b);
    c.save();c.imageSmoothingEnabled=false;
-   c.beginPath();c.roundRect(x+12,263,157,183,15);c.clip();
-   c.drawImage(im,b.left,b.top,w,h,Math.round(x+90-(cx-b.left)*scale),Math.round(334-(cy-b.top)*scale),w*scale,h*scale);c.restore();
+   // Identical viewport and eye target for both dates and both characters.
+   // Reserve the same caption strip even when there is no caption.
+   c.beginPath();c.roundRect(x+12,263,157,151,15);c.clip();
+   c.drawImage(im,b.left,b.top,w,h,Math.round(x+90.5-(cx-b.left)*scale),Math.round(326-(cy-b.top)*scale),w*scale,h*scale);c.restore();
    const caption=fallback?.rankDate?mmdd(fallback.rankDate)+' 랭킹 코디':item?.manual||fallback?.im?'직접 등록':'';
    if(caption)txt(caption,x+90,426,22,muted,144,'center',650)
   }else txt('코디 없음',x+90,351,25,muted,141,'center',650);
@@ -1998,10 +2032,7 @@ function weeklyGearSheet(i){
  const end=r.endDate||r.startDate,transition=crossesChange(i,r.startDate,end);
  txt(gearWeekLabel(r),235,140,34,muted,455);
  txt(r.ready?(r.pending?'중간 집계  ·  ':'')+'변화 '+changed.length+'건':'기록 대기',235,195,31,col,410,'left',780);
- if(transition){
-  txt('오똑 · '+mmdd(changeDate)+' (화) 자유전직',1032,140,29,col,330,'right',780);
-  txt(transferLabel,1032,195,29,ink,365,'right',720)
- }else txt((i?'츠죠':'오똑')+' · '+profileLabel(i,end),1032,195,34,col,365,'right',780);
+
  if(r.ready&&gridSelected()&&(!only||changed.length))return weeklyInventory(r,changed,only);
  if(!r.ready||!entries.length){
   txt(r.missing||'기간 중 장비 변화가 없어요',540,907,48,ink,956,'center',800);
