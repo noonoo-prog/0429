@@ -353,8 +353,9 @@ function recordedMedal(p){
  ]))
 }
 const promotions=[
- {name:'콩똑',date:'2026-12-17',rank:1},
- {name:'콩똑',date:'2026-12-18',rank:2},
+ {name:'콩똑',date:'2026-12-17',rank:2,confirmed:true},
+ {name:'콩똑',date:'2026-12-20',rank:3,confirmed:true},
+ {name:'콩똑',date:'2026-12-22',rank:4,confirmed:true},
  {name:'츠탁',date:'2026-12-17',rank:0},
  {name:'츠탁',date:'2026-12-18',rank:1}
 ];
@@ -392,12 +393,12 @@ function resolveTiers(d,rows){
    const medal=manual?{rank:Number(choice),source:'직접 선택'}:event?{rank:event.rank,source:'승급 기록'}:rows.get(date)?.[i];
    if(!medal)return;
    const lowerBound=!manual&&!event&&!!medal.source?.startsWith('도전자');
-   if(!event&&!manual&&previous&&(medal.rank<previous.rank||medal.rank===previous.rank&&(lowerBound||previous.manual)))return;
+   if(!event&&!manual&&previous&&(medal.rank<previous.rank||medal.rank===previous.rank&&(lowerBound||previous.manual||previous.confirmed)))return;
    const up=date===d&&!lowerBound&&(previous?medal.rank>previous.rank:!!event&&medal.rank===event.rank);
-   result[i]={...medal,date,up,manual,lowerBound}
+   result[i]={...medal,date,up,manual,lowerBound,confirmed:!!event?.confirmed}
   })
  }
- return result.map(m=>m&&({...m,unverified:m.lowerBound||(!m.manual&&m.date!==d)}))
+ return result.map(m=>m&&({...m,unverified:m.lowerBound||(!m.manual&&!m.confirmed&&m.date!==d)}))
 }
 async function medalsUntil(d){
  const base=await db;
