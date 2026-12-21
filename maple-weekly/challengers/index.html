@@ -186,8 +186,8 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 <label style="margin:0"><span id="tierName0">콩똑</span><select id="tier0" disabled></select></label>
 <label style="margin:0">츠탁<select id="tier1" disabled></select></label></div>
 <small>승급한 날에 등급을 고르면 이후 기록에도 적용돼요. 자동을 선택하면 그날의 수동 설정이 해제돼요.</small></div>
-</details><details id="outfits"><summary>캐릭터 코디와 이미지</summary><div class="person"><strong id="lookName0">오똑 · 콩똑</strong><small id="info0"></small><div class="row looks"><button id="look0">코디 갱신</button><button id="png0" disabled>캐릭터 저장</button></div><label for="file0">직접 올리기</label><input type="file" id="file0" accept="image/png,image/webp"><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 올린 이미지 우선 사용</label><button id="reset0" hidden>올린 이미지 삭제</button></div><div class="person"><strong>츠죠 · 츠탁</strong><small id="info1"></small><div class="row looks"><button id="look1">코디 갱신</button><button id="png1" disabled>캐릭터 저장</button></div><label for="file1">직접 올리기</label><input type="file" id="file1" accept="image/png,image/webp"><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 올린 이미지 우선 사용</label><button id="reset1" hidden>올린 이미지 삭제</button></div>
-<small>투명 PNG·WebP를 올리면 두 캐릭터의 크기와 위치를 자동으로 맞춰요. 코디를 갱신하면 게임 이미지로 돌아가요. 등록한 파일은 유지돼요.</small></details>
+</details><details id="outfits"><summary>캐릭터 코디와 이미지</summary><div class="person"><strong id="lookName0">오똑 · 콩똑</strong><small id="info0"></small><div class="row looks"><button id="look0">코디 갱신</button><button id="png0" disabled>캐릭터 저장</button></div><label for="file0">선택일 코디 직접 올리기</label><input type="file" id="file0" accept="image/png,image/webp"><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 선택일 올린 이미지 우선 사용</label><button id="reset0" hidden>선택일 이미지 삭제</button></div><div class="person"><strong>츠죠 · 츠탁</strong><small id="info1"></small><div class="row looks"><button id="look1">코디 갱신</button><button id="png1" disabled>캐릭터 저장</button></div><label for="file1">선택일 코디 직접 올리기</label><input type="file" id="file1" accept="image/png,image/webp"><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 선택일 올린 이미지 우선 사용</label><button id="reset1" hidden>선택일 이미지 삭제</button></div>
+<small>투명 PNG·WebP를 올리면 두 캐릭터의 크기와 위치를 자동으로 맞춰요. 코디를 갱신하면 게임 이미지로 돌아가요. 업로드한 코디는 선택한 날짜에만 저장돼요. 다른 날짜의 코디는 유지돼요.</small></details>
 <details><summary>장비·어빌리티 프리셋</summary><p>게임에서 보스용으로 쓰는 번호를 고르세요. 전날의 같은 번호와 비교해요.</p><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small><small>전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
 <details class="help"><summary>장비 옵션 계산 방법</summary><small id="compareHelp">테두리는 윗잠, 아래 띠는 에디 등급이에요. 윗잠과 에디의 주스탯%와 올스탯%를 합산해요. 일일 요약에서 엠블렘과 보조무기는 장비와 등급 변화만 간단히 보여줘요. 장비 상세에서 무기·보조무기·엠블렘이 바뀌면 왼쪽에 전날, 오른쪽에 선택일의 잠재옵션을 표시해요. 방무는 줄별로 구분하고, 보공과 직업별 공격력·마력은 윗잠과 에디를 합산해요. 고정 수치는 +로 표시해요.<br>도전자 장비는 다른 장비로 교체했을 때만 표시해요. 모자·상의·하의·신발·어깨·망토도 이때만 표시해요. 추옵은 주스탯 + 공·마 × 4 + 올스탯% × 10으로 환산해요.</small></details></details>
 <details id="mesos"><summary>마감 기록 · 강화 메소 · 솔 에르다</summary><p id="noClose">기록을 먼저 조회하면 마감과 비용을 확인할 수 있어요.</p><div id="repair"><button id="xpFix" hidden></button><small>선택일의 경험치와 장비를 함께 불러와요. 다음 날 새벽 2시 전에는 예약할 수 있어요.</small></div>
@@ -798,38 +798,85 @@ async function customArt(blob){
  spriteBounds.set(im,{...uploadAnchor(pixels,im.width,im.height),left:l,top:t,right:r,bottom:b});
  return im
 }
-const manual=[null,null];
-const preferFile=i=>manual[i]&&$('prefer'+i).checked;
-function initialSprite(i){
- if(manual[i])return {im:manual[i],label:bounds(manual[i]).face?'업로드 · 눈높이와 크기 자동 맞춤':'업로드 · 몸통 기준 자동 맞춤'};
+// Manual outfits are scoped to a character and a calendar date.
+const manualByDate=new Map();
+const manualKey=(d,i)=>'challenger-art-day-'+d+'-'+storageNames[i];
+const manualFor=(d,i)=>manualByDate.get(manualKey(d,i));
+async function loadManualArt(d,i){
+ const id=manualKey(d,i);
+ try{
+  const saved=await record('get',null,id);
+  if(!saved?.blob){manualByDate.delete(id);return null}
+  const old=manualByDate.get(id),im=old?.im&&old.time===saved.time?old.im:await customArt(saved.blob);
+  const item={...saved,im};manualByDate.set(id,item);return item
+ }catch{manualByDate.delete(id);return null}
+}
+async function storeManualArt(d,i,blob,preferred,im){
+ const item={blob,preferred,time:Date.now()};
+ await record('put',item,manualKey(d,i));
+ manualByDate.set(manualKey(d,i),{...item,im:im||await customArt(blob)});
+}
+async function setManualPreference(d,i,preferred){
+ const item=await loadManualArt(d,i);
+ if(item)await storeManualArt(d,i,item.blob,preferred,item.im);
+}
+function manualSprite(d,i){
+ const item=manualFor(d,i);
+ return item?.preferred&&item.im?{im:item.im,manual:true,label:'직접 등록 · '+d}:null
+}
+function initialSprite(i,d){
+ const uploaded=manualSprite(d,i);if(uploaded)return uploaded;
  if(names[i]==='콩똑'&&firstRankingArt.naturalWidth)return {im:firstRankingArt,rankDate:'2026-12-20',label:'공식 랭킹 이미지 · 2026.12.20'};
  if(names[i]==='츠탁'&&rankingArt.naturalWidth)return {im:rankingArt,rankDate:'2026-12-18',label:'공식 랭킹 이미지 · 2026.12.18'};
  return {}
 }
+// Legacy global uploads have no historical date. Preserve them and migrate
+// the active upload to today only, without overwriting any dated upload.
+async function migrateManualArt(){
+ for(let i=0;i<2;i++){
+  const marker='manual-date-migrated-'+storageNames[i];
+  if(await record('get',null,marker))continue;
+  const d=today(),blob=await record('get',null,'challenger-art-'+storageNames[i]);
+  if(blob&&localStorage.getItem('manual-first-'+storageNames[i])==='1'&&!await record('get',null,manualKey(d,i))){
+   const im=await customArt(blob);await storeManualArt(d,i,blob,true,im)
+  }
+  await record('put',true,marker)
+ }
+}
 for(let i=0;i<2;i++){
- const file=$('file'+i),reset=$('reset'+i),png=$('png'+i),info=$('info'+i);
- const id='challenger-art-'+storageNames[i];
- const preference='manual-first-'+storageNames[i],prefer=$('prefer'+i);
- prefer.checked=localStorage.getItem(preference)==='1';
- prefer.onchange=()=>{localStorage.setItem(preference,prefer.checked?'1':'0');show(day.value)};
+ const file=$('file'+i),reset=$('reset'+i),png=$('png'+i),info=$('info'+i),prefer=$('prefer'+i);
+ prefer.onchange=async()=>{
+  const d=day.value,checked=prefer.checked;prefer.disabled=true;
+  try{await setManualPreference(d,i,checked);if(day.value===d)await show(d)}
+  catch{if(day.value===d){prefer.checked=!checked;info.textContent='코디 설정을 저장하지 못했어요.'}}
+  finally{prefer.disabled=false}
+ };
  file.onchange=async()=>{
-  const blob=file.files[0];if(!blob)return;
-  file.value='';
+  const d=day.value,blob=file.files[0];if(!blob||!d)return;
+  file.value='';file.disabled=true;
   try{
    if(!['image/png','image/webp'].includes(blob.type)||blob.size>5000000)throw Error();
    const copy=new Blob([await blob.arrayBuffer()],{type:blob.type});
-   const im=await customArt(copy);await record('put',copy,id);manual[i]=im;prefer.checked=true;localStorage.setItem(preference,'1');await show(day.value)
-  }catch{info.textContent='투명 PNG 또는 WebP를 사용해 주세요. 최대 5MB, 500만 픽셀이에요.'}
+   const im=await customArt(copy);await storeManualArt(d,i,copy,true,im);
+   if(day.value===d)await show(d)
+  }catch{if(day.value===d)info.textContent='투명 PNG 또는 WebP를 사용해 주세요. 최대 5MB, 500만 픽셀이에요.'}
+  finally{file.disabled=false}
  };
- reset.onclick=async()=>{await record('delete',null,id);manual[i]=null;prefer.checked=false;localStorage.removeItem(preference);await show(day.value)};
+ reset.onclick=async()=>{
+  const d=day.value;reset.disabled=true;
+  try{await record('delete',null,manualKey(d,i));manualByDate.delete(manualKey(d,i));if(day.value===d)await show(d)}
+  catch{if(day.value===d)info.textContent='선택일 코디를 삭제하지 못했어요.'}
+  finally{reset.disabled=false}
+ };
  png.onclick=()=>{const im=sprites[i]?.im;if(!im)return;const a=document.createElement('a');a.download=profileAt(i,day.value).name+'_'+day.value+'.png';a.href=portrait(im).toDataURL();a.click()}
 }
-function artStatus(){
-
+function artStatus(d=day.value){
  sprites.forEach((item,i)=>{
-  $('toggle'+i).hidden=!manual[i];
-  $('reset'+i).hidden=!manual[i];$('png'+i).disabled=!item?.im;
-  $('info'+i).textContent=item?.notice||item?.label||(manual[i]?'직접 등록한 이미지':item?.im?'게임 이미지':'');
+  const uploaded=manualFor(d,i);
+  $('toggle'+i).hidden=!uploaded;
+  $('prefer'+i).checked=!!uploaded?.preferred;
+  $('reset'+i).hidden=!uploaded;$('png'+i).disabled=!item?.im;
+  $('info'+i).textContent=item?.notice||item?.label||(uploaded?'선택일 직접 등록 이미지':item?.im?'게임 이미지':'');
  })
 }
 const styleButtons=names.map((_,i)=>$('look'+i));
@@ -860,8 +907,8 @@ async function refreshLook(i){
   if(!fresh.api)throw Error(fresh.reason||'이미지를 불러올 수 없어요.');
   if(v!==version)return;
   await record('put',{pic,time:Date.now()},lookKey(d,i));
+  await setManualPreference(d,i,false);
   $('prefer'+i).checked=false;
-  localStorage.removeItem('manual-first-'+storageNames[i]);
   note=names[i]+' 코디 갱신 완료 · '
  }catch(e){note=names[i]+' 코디 갱신 실패 · '+e.message+' · '}
  finally{
@@ -899,9 +946,9 @@ async function directAvatar(url){
  return {im,blob}
 }
 async function spriteFor(person,i,d,dates,{force=false,apiOnly=false,sameDayOnly=false}={}){
- if(!apiOnly&&!sameDayOnly&&preferFile(i))return initialSprite(i);
+ if(!apiOnly){await loadManualArt(d,i);const uploaded=manualSprite(d,i);if(uploaded)return uploaded;}
  const url=avatarURL(person?.pic)?.href||'';
- const backup=initialSprite(i);
+ const backup=initialSprite(i,d);
  let issue=url?'이미지 조회 실패':'이미지 주소 없음';
  const readCache=async date=>{
   try{
@@ -1733,7 +1780,9 @@ function loadWeeklyLooks(w,selectedDate,selectedLoads){
    const item={};
    looks.set(key,item);
    item.loading=(async()=>{
-    if(preferFile(i)){item.im=manual[i];item.manual=true;return}
+    await loadManualArt(date,i);
+    const uploaded=manualSprite(date,i);
+    if(uploaded){item.im=uploaded.im;item.manual=true;return}
     if(date===selectedDate&&selectedLoads?.[i]){
      const current=await selectedLoads[i];
      if(current?.api&&current.im){item.im=current.im;return}
@@ -1742,7 +1791,7 @@ function loadWeeklyLooks(w,selectedDate,selectedLoads){
     const look=await record('get',null,lookKey(date,i)).catch(()=>null);
     const source=lookSource(row,look,i);
     const result=await spriteFor(source,i,date,[],{sameDayOnly:true});
-    item.im=result.im
+    item.im=result.im;item.manual=!!result.manual
    })().catch(()=>{}).finally(()=>{item.loading=null;item.complete=true});
    tasks.push(item.loading)
   }
@@ -1842,7 +1891,7 @@ function outfitPanel(i,date,y,after){
  c.restore();
  txt(profile.name,cx,y+371,42,col,300,'center',830);
  txt(jobLabel(profile.job),cx,y+418,32,paper.muted,298,'center',680);
- const fallback=!item?.im?initialSprite(i):null;
+ const fallback=!item?.im?initialSprite(i,date):null;
  const im=item?.im||fallback?.im,b=bounds(im);
  const caption=fallback?.rankDate?mmdd(fallback.rankDate)+' 랭킹 코디':item?.manual||fallback?.im?'직접 등록':'';
  const tileY=y+455;
@@ -1876,19 +1925,21 @@ function weeklyInventory(r,changed,only){
  const entries=only?changed:ordered;
  function endpoint(date,x,after){
   const profile=profileAt(i,date),item=week.outfits?.get(i+'|'+date);
-  const fallback=!item?.im?initialSprite(i):null,im=item?.im||fallback?.im,b=bounds(im);
+  const fallback=!item?.im?initialSprite(i,date):null,im=item?.im||fallback?.im,b=bounds(im);
   box(x,251,476,207,'#FFFFFF',22,paper.rule);
   box(x+12,263,157,183,after?tint:'#F2F2F5',15);
   if(b){
    const w=b.right-b.left+1,h=b.bottom-b.top+1;
-   const scale=Math.min(137/w,139/h,2.45*b.scale/3.2),sw=Math.round(w*scale),sh=Math.round(h*scale);
+   const scale=2.25*b.scale/3.2,{cx,cy}=eyePoint(im,b);
    c.save();c.imageSmoothingEnabled=false;
-   c.drawImage(im,b.left,b.top,w,h,Math.round(x+90-sw/2),Math.round(337-sh/2),sw,sh);c.restore();
+   c.beginPath();c.roundRect(x+12,263,157,183,15);c.clip();
+   c.drawImage(im,b.left,b.top,w,h,Math.round(x+90-(cx-b.left)*scale),Math.round(334-(cy-b.top)*scale),w*scale,h*scale);c.restore();
    const caption=fallback?.rankDate?mmdd(fallback.rankDate)+' 랭킹 코디':item?.manual||fallback?.im?'직접 등록':'';
    if(caption)txt(caption,x+90,426,22,muted,144,'center',650)
   }else txt('코디 없음',x+90,351,25,muted,141,'center',650);
-  txt(after?'END · 변경 후':'START · 변경 전',x+185,283,26,after?col:muted,277,'left',780);
-  txt(mmdd(date)+' ('+'일월화수목금토'[new Date(date).getUTCDay()]+')',x+185,324,34,ink,277,'left',830);
+  if(portraits[i]?.naturalWidth){c.save();c.beginPath();c.roundRect(x+372,263,92,92,13);c.clip();c.imageSmoothingEnabled=false;c.drawImage(portraits[i],x+372,263,92,92);c.restore()}
+  txt(after?'END · 변경 후':'START · 변경 전',x+185,283,26,after?col:muted,180,'left',780);
+  txt(mmdd(date)+' ('+'일월화수목금토'[new Date(date).getUTCDay()]+')',x+185,324,34,ink,180,'left',830);
   txt(profile.name,x+185,370,42,col,277,'left',850);
   txt(jobLabel(profile.job)+' · '+sets[after?1:0].length+'개 착용',x+185,416,25,muted,277,'left',680)
  }
@@ -2171,7 +2222,9 @@ async function show(d,note='',force=false){
   const source=medal.source||'시즌5 훈장';
   return n+' · '+tiers[medal.rank][0]+(['직접 선택','승급 기록'].includes(source)?'':' 이상')+' · '+source+(medal.date!==d?' ('+medal.date.slice(5).replace('-','.')+')':'')
  }).join('\n');
- active=a;prior=b;sprites=names.map((_,i)=>initialSprite(i));artStatus();
+ await Promise.all(names.map((_,i)=>loadManualArt(d,i)));
+ if(v!==version)return;
+ active=a;prior=b;sprites=names.map((_,i)=>initialSprite(i,d));artStatus(d);
  const savedDays=new Set(dates),options=[];
  for(let date=last;date>=start;date=shift(date,-1)){
   const label=date.slice(5).replace('-','.')+' ('+'일월화수목금토'[new Date(date).getUTCDay()]+')';
@@ -2209,7 +2262,7 @@ async function show(d,note='',force=false){
  const loadCharacter=async(p,i)=>{
   let sprite;
   try{sprite=await spriteFor(p,i,d,dates,{force:force&&!!a})}
-  catch{const fallback=initialSprite(i);sprite={...fallback,notice:names[i]+' 이미지 조회 실패'+(fallback.label?' · '+fallback.label+' 사용':'')}}
+  catch{const fallback=initialSprite(i,d);sprite={...fallback,notice:names[i]+' 이미지 조회 실패'+(fallback.label?' · '+fallback.label+' 사용':'')}}
   if(v===version){sprites[i]=sprite;artStatus();draw()}
   return sprite
  };
@@ -2668,5 +2721,5 @@ save.onclick=()=>{
  const a=document.createElement('a');
  a.download=weeklyIndex()>=0?gearFilename(weeklyIndex()):mode.value==='week'?'챌린저스_'+(week.index+1)+'주차_'+week.days[0]+'_'+week.days[6]+'.png':'챌린저스_'+day.value+(mode.value==='shorts'?'_숏츠요약':mode.value===''?'':'_'+profileAt(Number(mode.value),day.value).name+'_장비변화')+'.png';a.href=renderPng(draw);a.click()
 };
-Promise.all(names.map(async(n,i)=>{try{const blob=await record('get',null,'challenger-art-'+storageNames[i]);if(blob)manual[i]=await customArt(blob)}catch{}})).then(()=>show(new URLSearchParams(location.search).get('day')?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0]||day.value||today())).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
+migrateManualArt().catch(()=>{}).then(()=>show(new URLSearchParams(location.search).get('day')?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0]||day.value||today())).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
 </script></html>
