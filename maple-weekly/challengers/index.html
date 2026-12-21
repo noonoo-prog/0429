@@ -176,7 +176,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 <div id="weekNav" hidden><div class="row"><button id="backWeek" aria-label="지난주">‹</button><strong id="weekRange"></strong><button id="nextWeek" aria-label="다음 주">›</button></div>
 <small id="weekNote"></small><button id="loadWeek">주간 기록 불러오기</button><div id="weeklyExtras" hidden>
 <div id="gearModes" role="group" aria-label="주간 장비 보기 방식"><button id="gearGrid" aria-pressed="true">성장 리포트</button><button id="gearList" aria-pressed="false">비교표</button></div>
-<label><input type="checkbox" id="changedOnly">달라진 장비만 보기</label><small id="gearHint">부위별 카드에서 왼쪽은 변경 전, 오른쪽은 변경 후예요. 변화가 있는 장비를 먼저 보여주며 강조 테두리로 구분해요. 아이콘 테두리는 잠재 등급이에요. 날짜별 코디가 없으면 등록 이미지나 날짜가 표시된 랭킹 코디를 사용해요. 도전자 세트는 일반 장비로 교체한 경우에만 카드에 표시해요.</small><button id="savePair" disabled>두 사람 PNG 한 번에 저장 (ZIP)</button></div><div id="weekProgress" role="status"></div></div>
+<label><input type="checkbox" id="changedOnly">달라진 장비만 보기</label><small id="gearHint">부위별 카드에서 왼쪽은 변경 전, 오른쪽은 변경 후예요. 변화가 있는 장비를 먼저 보여주며 강조 테두리로 구분해요. 아이콘 테두리는 잠재 등급이에요. 날짜별 코디가 없으면 등록 이미지나 랭킹 코디를 사용해요. 도전자 세트는 일반 장비로 교체한 경우에만 카드에 표시해요.</small><button id="savePair" disabled>두 사람 PNG 한 번에 저장 (ZIP)</button></div><div id="weekProgress" role="status"></div></div>
 </div>
 </section>
 <section id="tools" class="panel"><h2>세부 설정<span>선택 사항</span></h2>
@@ -1893,7 +1893,7 @@ function outfitPanel(i,date,y,after){
  txt(jobLabel(profile.job),cx,y+418,32,paper.muted,298,'center',680);
  const fallback=!item?.im?initialSprite(i,date):null;
  const im=item?.im||fallback?.im,b=bounds(im);
- const caption=fallback?.rankDate?mmdd(fallback.rankDate)+' 랭킹 코디':item?.manual||fallback?.im?'직접 등록':'';
+ const caption=fallback?.rankDate?'':item?.manual||fallback?.im?'직접 등록':'';
  const tileY=y+455;
  box(61,tileY,296,225,paper.light[i],23);
  if(!b){
@@ -1968,7 +1968,7 @@ function weeklyInventory(r,changed,only){
    // Reserve the same caption strip even when there is no caption.
    c.beginPath();c.roundRect(x+12,263,157,151,15);c.clip();
    c.drawImage(im,b.left,b.top,w,h,Math.round(x+90.5-(cx-b.left)*scale),Math.round(326-(cy-b.top)*scale),w*scale,h*scale);c.restore();
-   const caption=fallback?.rankDate?mmdd(fallback.rankDate)+' 랭킹 코디':item?.manual||fallback?.im?'직접 등록':'';
+   const caption=fallback?.rankDate?'':item?.manual||fallback?.im?'직접 등록':'';
    if(caption)txt(caption,x+90,426,22,muted,144,'center',650)
   }else txt('코디 없음',x+90,351,25,muted,141,'center',650);
   txt(after?'END · 변경 후':'START · 변경 전',x+185,283,26,after?col:muted,277,'left',780);
