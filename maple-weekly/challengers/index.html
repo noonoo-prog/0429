@@ -176,7 +176,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 <div id="weekNav" hidden><div class="row"><button id="backWeek" aria-label="지난주">‹</button><strong id="weekRange"></strong><button id="nextWeek" aria-label="다음 주">›</button></div>
 <small id="weekNote"></small><button id="loadWeek">주간 기록 불러오기</button><div id="weeklyExtras" hidden>
 <div id="gearModes" role="group" aria-label="주간 장비 보기 방식"><button id="gearGrid" aria-pressed="true">장비창</button><button id="gearList" aria-pressed="false">비교표</button></div>
-<label><input type="checkbox" id="changedOnly">달라진 장비만 보기</label><small id="gearHint">위는 변경 전, 아래는 변경 후예요. 날짜별 코디를 표시하며, 올린 이미지 우선 설정 시 두 칸에 같은 코디가 나와요. 테두리는 잠재 등급, 모서리 점은 달라진 장비예요. 도전자 세트는 교체할 때만 수치와 등급을 표시해요.</small><button id="savePair" disabled>두 사람 PNG 한 번에 저장 (ZIP)</button></div><div id="weekProgress" role="status"></div></div>
+<label><input type="checkbox" id="changedOnly">달라진 장비만 보기</label><small id="gearHint">위는 변경 전, 아래는 변경 후예요. 해당 날짜의 코디가 없으면 등록한 이미지나 날짜가 적힌 랭킹 코디를 보여줘요. 테두리는 잠재 등급, 모서리 점은 달라진 장비예요. 도전자 세트는 교체할 때만 수치와 등급을 표시해요.</small><button id="savePair" disabled>두 사람 PNG 한 번에 저장 (ZIP)</button></div><div id="weekProgress" role="status"></div></div>
 </div>
 </section>
 <section id="tools" class="panel"><h2>세부 설정<span>선택 사항</span></h2>
@@ -802,8 +802,8 @@ const manual=[null,null];
 const preferFile=i=>manual[i]&&$('prefer'+i).checked;
 function initialSprite(i){
  if(manual[i])return {im:manual[i],label:bounds(manual[i]).face?'업로드 · 눈높이와 크기 자동 맞춤':'업로드 · 몸통 기준 자동 맞춤'};
- if(names[i]==='콩똑'&&firstRankingArt.naturalWidth)return {im:firstRankingArt,label:'공식 랭킹 이미지 · 2026.12.20'};
- if(names[i]==='츠탁'&&rankingArt.naturalWidth)return {im:rankingArt,label:'공식 랭킹 이미지 · 2026.12.18'};
+ if(names[i]==='콩똑'&&firstRankingArt.naturalWidth)return {im:firstRankingArt,rankDate:'2026-12-20',label:'공식 랭킹 이미지 · 2026.12.20'};
+ if(names[i]==='츠탁'&&rankingArt.naturalWidth)return {im:rankingArt,rankDate:'2026-12-18',label:'공식 랭킹 이미지 · 2026.12.18'};
  return {}
 }
 for(let i=0;i<2;i++){
@@ -1722,7 +1722,7 @@ function loadWeeklyLooks(w,selectedDate,selectedLoads){
   for(const date of [r.startDate,r.endDate]){
    const key=i+'|'+date;
    const existing=looks.get(key);
-   if(existing?.im)continue;
+   if(existing?.im||existing?.complete)continue;
    if(existing?.loading){tasks.push(existing.loading);continue}
    const item={};
    looks.set(key,item);
@@ -1737,7 +1737,7 @@ function loadWeeklyLooks(w,selectedDate,selectedLoads){
     const source=lookSource(row,look,i);
     const result=await spriteFor(source,i,date,[],{sameDayOnly:true});
     item.im=result.im
-   })().catch(()=>{}).finally(()=>{item.loading=null});
+   })().catch(()=>{}).finally(()=>{item.loading=null;item.complete=true});
    tasks.push(item.loading)
   }
  });
@@ -1836,7 +1836,9 @@ function outfitPanel(i,date,y,after){
  c.restore();
  txt(profile.name,cx,y+371,42,col,300,'center',830);
  txt(jobLabel(profile.job),cx,y+418,32,paper.muted,298,'center',680);
- const im=item?.im,b=bounds(im);
+ const fallback=!item?.im?initialSprite(i):null;
+ const im=item?.im||fallback?.im,b=bounds(im);
+ const caption=fallback?.rankDate?mmdd(fallback.rankDate)+' 랭킹 코디':item?.manual||fallback?.im?'직접 등록':'';
  const tileY=y+455;
  box(61,tileY,296,225,paper.light[i],23);
  if(!b){
@@ -1844,13 +1846,13 @@ function outfitPanel(i,date,y,after){
   return
  }
  const w=b.right-b.left+1,h=b.bottom-b.top+1;
- const available=item.manual?170:203;
+ const available=caption?170:203;
  const scale=Math.min(w>0?276/w:1,available/h,2.45*b.scale/3.2);
  const sw=Math.round(w*scale),sh=Math.round(h*scale);
  c.save();c.imageSmoothingEnabled=false;
  c.drawImage(im,b.left,b.top,w,h,Math.round(cx-sw/2),tileY+11+Math.round((available-sh)/2),sw,sh);
  c.restore();
- if(item.manual)txt('직접 등록',cx,tileY+201,23,col,260,'center',700)
+ if(caption)txt(caption,cx,tileY+201,24,col,260,'center',700)
 }
 function weeklyInventory(r,changed,only){
  const i=r.i,col=paper.tone[i],spot=i?'#D72C6A':'#E56B15';
