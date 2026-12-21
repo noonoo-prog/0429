@@ -1404,13 +1404,13 @@ function gearSheet(entries,i,name,empty,a,b){
  })
  drawCost(a,i,(weapons?195:180)+h*rows+23)
 }
-function tierBadge(i,x,y,right=false){
+function tierBadge(i,x,y,right=false,withUp=true){
  const m=shownMedals[i];
  if(!m)return;
  const [,ink,accent]=tiers[m.rank];
  c.save();
  const iconSize=60;
- if(right)x-=iconSize+(m.up?72:0);
+ if(right)x-=iconSize+(withUp&&m.up?72:0);
  const art=tierArt[m.rank];
  if(art?.naturalWidth){
   const scale=c.getTransform().a,zoom=2*scale/1.2;
@@ -1433,11 +1433,28 @@ function tierBadge(i,x,y,right=false){
   poly([[0,-11],[3,-4],[11,0],[3,4],[0,11],[-3,4],[-11,0],[-3,-4]],'#fff');
   c.restore()
  }
- if(m.up){
-  const left=x+iconSize+7;
-  box(left,y-19,65,38,'#d52759',12);
-  txt('UP',left+32.5,y+1,28,'#fff',54,'center',850)
+ if(withUp&&m.up)drawTierUp(x+iconSize+7,y);
+ c.restore()
+}
+function drawTierUp(left,y){
+ box(left,y-19,65,38,'#d52759',12);
+ txt('UP',left+32.5,y+1,28,'#fff',54,'center',850)
+}
+function shortsTier(i,x,y){
+ const medal=shownMedals[i],tier=tiers[medal?.rank];
+ c.save();
+ if(!tier){
+  txt('등급 미확인',x,y,30,paper.muted,280,'center',700);
+  c.restore();return
  }
+ const [label,color]=tier;
+ setCanvasType(36,810);
+ const width=Math.min(228,Math.ceil(c.measureText(label).width)+2);
+ const content=68+width+(medal.up?76:0),left=x-content/2;
+ box(left-18,y-36,content+36,72,'#FFFFFF',36);
+ tierBadge(i,left,y,false,false);
+ txt(label,left+68,y+1,36,color,width,'left',810);
+ if(medal.up)drawTierUp(left+68+width+11,y);
  c.restore()
 }
 // Use each day's profile for the card and both sides of the gear comparison.
@@ -1544,7 +1561,8 @@ function cover(d){
   const x=298+484*i;
   surface(x-228,607,456,694,46,paper.light[i]);
   c.save();c.beginPath();c.roundRect(x-228,607,456,694,46);c.clip();
-  c.translate(x,880);c.scale(1.68,1.68);c.translate(-878,-110);drawCharacter(i,0);c.restore();
+  shortsTier(i,x,674);
+  c.translate(x,905);c.scale(1.68,1.68);c.translate(-878,-110);drawCharacter(i,0);c.restore();
   txt(i?'츠죠':'오똑',x,1144,75,paper.ink,410,'center',870);
   txt(profileLabel(i,d),x,1231,44,paper.tone[i],400,'center',720)
  });
@@ -1593,52 +1611,53 @@ function shorts(d){
  const validPower=p=>Number.isFinite(p?.power)&&p.power>0;
  names.forEach((name,i)=>{
   const x=columns[i],a=todayRows[i],b=before[i],tone=tones[i],tint=paper.light[i];
-  surface(x-221,298,442,671,40);
-  c.save();c.beginPath();c.roundRect(x-221,298,442,671,40);c.clip();
-  box(x-221,298,442,388,tint,0);
+  surface(x-221,298,442,755,40);
+  c.save();c.beginPath();c.roundRect(x-221,298,442,755,40);c.clip();
+  box(x-221,298,442,472,tint,0);
   center(i?'츠죠':'오똑',x,364,58,ink,370,870);
   center(profileLabel(i,d),x,427,40,tone,380,760);
-  c.save();c.translate(x,559);c.scale(1.02,1.02);c.translate(-878,-110);drawCharacter(i,0);c.restore();
-  box(x-121,674,242,58,white,29);
-  center('최고 전투력',x,705,36,tone,216,780);
+  shortsTier(i,x,501);
+  c.save();c.translate(x,643);c.scale(1.02,1.02);c.translate(-878,-110);drawCharacter(i,0);c.restore();
+  box(x-121,758,242,58,white,29);
+  center('최고 전투력',x,789,36,tone,216,780);
   const diff=validPower(a)&&validPower(b)?a.power-b.power:null;
-  center(validPower(a)?count(a.power):'—',x,793,62,ink,394,900);
+  center(validPower(a)?count(a.power):'—',x,877,62,ink,394,900);
   const sub=diff===null?(!validPower(a)?'기록 없음':dayNo===1?'첫날 기록':'전날 기록 없음'):diff===0?'변동 없음':delta(diff);
   const down=diff<0,neutral=!diff;
-  box(x-175,852,350,79,neutral?'#F3F3F5':down?'#E8F1FF':tint,39);
-  center(sub,x,893,42,neutral?gray:down?'#345EB7':tone,320,820);
+  box(x-175,936,350,79,neutral?'#F3F3F5':down?'#E8F1FF':tint,39);
+  center(sub,x,977,42,neutral?gray:down?'#345EB7':tone,320,820);
   c.restore()
  });
- surface(52,995,904,536,38);
+ surface(52,1079,904,536,38);
  function rowLabel(label,y){
   box(92,y-1,824,2,paper.rule,0);
   box(mid-149,y-24,298,48,white,0);
   center(label,mid,y,36,gray,273,740)
  }
- rowLabel('레벨 · 경험치',1055);
- rowLabel('심볼 성장',1252);
- rowLabel('장비 변화',1398);
- for(const [y,h] of [[1103,102],[1300,48],[1443,48]])box(mid-1,y,2,h,paper.rule,0);
+ rowLabel('레벨 · 경험치',1139);
+ rowLabel('심볼 성장',1336);
+ rowLabel('장비 변화',1482);
+ for(const [y,h] of [[1187,102],[1384,48],[1527,48]])box(mid-1,y,2,h,paper.rule,0);
  names.forEach((_,i)=>{
   const x=columns[i],a=todayRows[i],b=before[i],tone=tones[i];
   const xp=p=>'Lv.'+p.level+'  '+(Number.isFinite(p.rate)?p.rate.toFixed(2)+'%':'—');
-  center(a?xp(a):'—',x,1130,44,ink,395,820);
+  center(a?xp(a):'—',x,1214,44,ink,395,820);
   if(a&&b&&Number.isFinite(a.rate)&&Number.isFinite(b.rate)){
    const levels=a.level-b.level,pp=Math.round(a.rate*100)-Math.round(b.rate*100);
    const gain=levels?(levels>0?'+':'')+levels+'레벨':pp?(pp>0?'+':'')+(pp/100).toFixed(2)+'%p':'변동 없음';
-   center(gain,x,1191,38,(levels||pp)<0?'#345EB7':levels||pp?tone:gray,380,740)
-  }else center(a?'선택일 기준':'기록 조회 전',x,1191,38,gray,375);
+   center(gain,x,1275,38,(levels||pp)<0?'#345EB7':levels||pp?tone:gray,380,740)
+  }else center(a?'선택일 기준':'기록 조회 전',x,1275,38,gray,375);
   const old=new Map((b?.symbols||[]).map(s=>[s.name,s.lv]));
   const raised=a?.symbols?.filter(s=>s.lv>old.get(s.name)).length;
   const added=a?.symbols?.filter(s=>!old.has(s.name)).length;
   const symbols=!a?.symbols||!b?.symbols?'—':!raised&&!added?'변화 없음':[raised?raised+'개 상승':'',added?added+'개 신규':''].filter(Boolean).join(' · ');
-  center(symbols,x,1323,44,raised||added?tone:gray,391,790);
+  center(symbols,x,1407,44,raised||added?tone:gray,391,790);
   const gear=a?.gear&&b?.gear?changes(a,b).length:null;
-  center(gear===null?'—':gear+'건',x,1467,44,gear?tone:gray,389,810)
+  center(gear===null?'—':gear+'건',x,1551,44,gear?tone:gray,389,810)
  });
  const note=!compare?(dayNo===1?'첫날 기록 · 내일부터 전날과 비교해요':'전날 기록이 있는 항목만 비교해요'):
  active.live||prior.live?'전날 대비 · 마감 전 기록 포함':active.closed&&prior.closed?'전날 대비 · 일별 최고 전투력 기준':'전날 대비 · 저장된 기록 기준';
- center(note,mid,1590,36,gray,900,650);
+ center(note,mid,1674,36,gray,900,650);
  paint();
 }
 // Week one starts on Thursday, 2026-12-17. Date-only arithmetic avoids local DST.
