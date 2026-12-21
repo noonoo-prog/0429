@@ -1894,18 +1894,11 @@ function weeklyInventory(r,changed,only){
  }
  endpoint(r.startDate,42,false);endpoint(r.endDate,562,true);
  moveArrow(540,352,31,col);
- const replaced=changed.filter(e=>e.kind.startsWith('교체')).length;
- const added=changed.filter(e=>e.kind==='신규').length;
- const removed=changed.filter(e=>e.kind==='해제').length;
- const upgraded=changed.length-replaced-added-removed;
- box(42,475,996,73,tint,18);
- txt('변화 '+changed.length+'건',60,512,34,col,242,'left',850);
- txt('교체 '+replaced+'  ·  신규 '+added+'  ·  옵션 '+upgraded+'  ·  해제 '+removed,1018,512,28,ink,712,'right',710);
  if(!entries.length){
   txt('표시할 장비가 아직 없어요',540,1090,46,ink,950,'center',800);
   txt('도전자 세트는 다른 장비로 교체할 때 표시해요.',540,1160,30,muted,950,'center',650)
  }
- const rows=Math.ceil(entries.length/2),pitch=Math.min(153,Math.floor(1236/Math.max(1,rows)));
+ const rows=Math.ceil(entries.length/2),pitch=Math.min(153,Math.floor(1396/Math.max(1,rows)));
  const h=pitch-8,w=490;
  const gradeShort={'레전드리':'레전','유니크':'유니크','에픽':'에픽','레어':'레어','노멀':'노멀'};
  function itemCell(g,person,x,y,width,hide,after,marked){
@@ -1925,7 +1918,7 @@ function weeklyInventory(r,changed,only){
   if(roomy&&extra)txt(extra,left,cy+32,22,muted,tw,'left',640)
  }
  entries.forEach((e,k)=>{
-  const x=42+(k%2)*506,y=569+Math.floor(k/2)*pitch,mark=!e.stable;
+  const x=42+(k%2)*506,y=482+Math.floor(k/2)*pitch,mark=!e.stable;
   box(x,y,w,h,'#FFFFFF',14,mark?paper.accent[i]:paper.rule);
   if(mark)box(x+1,y+9,5,h-18,col,3);
   const slot=shortSlot(e.slot),what=mark?(e.kind||'변경'):'';
@@ -1937,9 +1930,7 @@ function weeklyInventory(r,changed,only){
   moveArrow(x+245,iy+(h-31)/2,20,mark?col:'#B8B8C0');
   itemCell(e.g,r.a,x+267,iy,213,!mark&&isChallengerGear(e.g),true,mark)
  });
- txt('왼쪽 이전  /  오른쪽 이후  ·  강조 테두리 = 변화',42,1854,26,muted,700,'left',680);
- txt('프리셋 '+selected(i)[0]+'번',1038,1854,25,col,234,'right',780);
- txt('★ 스타포스   + 주문서   추 추옵   ·   '+(r.pending?'마감 전 기록 포함':'목·수 마감 기준'),42,1891,24,muted,996,'left',650)
+
 }
 function weeklyGearSheet(i){
  const r=weeklyGear(i);if(!r)return;
