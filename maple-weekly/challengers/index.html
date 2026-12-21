@@ -1939,7 +1939,22 @@ function weeklyOutfitAnchor(im,b){
    if(value>score){score=value;best={cx:x,cy:y}}
   }
  }
- const result={...(score>=85?best:seed),scale:2.25/unit};
+ const face=score>=85?best:seed;
+ // Centre the visible character (head through shoes), not the eye alone.
+ // Only measure the central body strip so side weapons cannot change zoom.
+ const left=Math.max(0,Math.floor(face.cx-12*unit)),right=Math.min(w,Math.ceil(face.cx+12*unit));
+ const minY=Math.max(0,Math.floor(face.cy-43*unit)),maxY=Math.min(h,Math.ceil(face.cy+48*unit));
+ let top=h,bottom=-1;
+ const threshold=Math.max(1,Math.ceil((right-left)*.18));
+ for(let y=minY;y<maxY;y++){
+  let opaque=0;
+  for(let x=left;x<right;x++)if(p[4*(y*w+x)+3]>=150)opaque++;
+  if(opaque>=threshold){top=Math.min(top,y);bottom=Math.max(bottom,y+1)}
+ }
+ // A normal standing sprite has a compact central body; ignore tall effects.
+ const bodySpan=bottom-top;
+ const centerY=bodySpan>=32*unit&&bodySpan<=84*unit?(top+bottom)/2:face.cy+3*unit;
+ const result={cx:face.cx,cy:centerY,scale:2.15/unit};
  weeklyFaceCache.set(im,result);return result
 }
 function weeklyInventory(r,changed,only){
@@ -1964,12 +1979,10 @@ function weeklyInventory(r,changed,only){
    const w=b.right-b.left+1,h=b.bottom-b.top+1;
    const {scale,cx,cy}=weeklyOutfitAnchor(im,b);
    c.save();c.imageSmoothingEnabled=false;
-   // Identical viewport and eye target for both dates and both characters.
-   // Reserve the same caption strip even when there is no caption.
-   c.beginPath();c.roundRect(x+12,263,157,151,15);c.clip();
-   c.drawImage(im,b.left,b.top,w,h,Math.round(x+90.5-(cx-b.left)*scale),Math.round(326-(cy-b.top)*scale),w*scale,h*scale);c.restore();
-   const caption=fallback?.rankDate?'':item?.manual||fallback?.im?'직접 등록':'';
-   if(caption)txt(caption,x+90,426,22,muted,144,'center',650)
+   // Use the entire outfit tile and centre the core body vertically.
+   // No source captions in the tile: both dates have identical usable space.
+   c.beginPath();c.roundRect(x+12,263,157,183,15);c.clip();
+   c.drawImage(im,b.left,b.top,w,h,Math.round(x+90.5-(cx-b.left)*scale),Math.round(354.5-(cy-b.top)*scale),w*scale,h*scale);c.restore();
   }else txt('코디 없음',x+90,351,25,muted,141,'center',650);
   txt(after?'END · 변경 후':'START · 변경 전',x+185,283,26,after?col:muted,277,'left',780);
   txt(mmdd(date)+' ('+'일월화수목금토'[new Date(date).getUTCDay()]+')',x+185,324,34,ink,277,'left',830);
