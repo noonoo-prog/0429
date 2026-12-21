@@ -176,7 +176,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 <div id="weekNav" hidden><div class="row"><button id="backWeek" aria-label="지난주">‹</button><strong id="weekRange"></strong><button id="nextWeek" aria-label="다음 주">›</button></div>
 <small id="weekNote"></small><button id="loadWeek">주간 기록 불러오기</button><div id="weeklyExtras" hidden>
 <div id="gearModes" role="group" aria-label="주간 장비 보기 방식"><button id="gearGrid" aria-pressed="true">장비창</button><button id="gearList" aria-pressed="false">비교표</button></div>
-<label><input type="checkbox" id="changedOnly">달라진 장비만 보기</label><small id="gearHint">위는 변경 전, 아래는 변경 후예요. 테두리는 잠재 등급, 모서리 점은 달라진 장비예요. 도전자 세트는 교체할 때만 수치와 등급을 표시해요.</small><button id="savePair" disabled>두 사람 PNG 한 번에 저장 (ZIP)</button></div><div id="weekProgress" role="status"></div></div>
+<label><input type="checkbox" id="changedOnly">달라진 장비만 보기</label><small id="gearHint">위는 변경 전, 아래는 변경 후예요. 날짜별 코디를 표시하며, 올린 이미지 우선 설정 시 두 칸에 같은 코디가 나와요. 테두리는 잠재 등급, 모서리 점은 달라진 장비예요. 도전자 세트는 교체할 때만 수치와 등급을 표시해요.</small><button id="savePair" disabled>두 사람 PNG 한 번에 저장 (ZIP)</button></div><div id="weekProgress" role="status"></div></div>
 </div>
 </section>
 <section id="tools" class="panel"><h2>세부 설정<span>선택 사항</span></h2>
@@ -898,8 +898,8 @@ async function directAvatar(url){
  const blob=await new Promise(ok=>temp.toBlob(ok,'image/png'));
  return {im,blob}
 }
-async function spriteFor(person,i,d,dates,{force=false,apiOnly=false}={}){
- if(!apiOnly&&preferFile(i))return initialSprite(i);
+async function spriteFor(person,i,d,dates,{force=false,apiOnly=false,sameDayOnly=false}={}){
+ if(!apiOnly&&!sameDayOnly&&preferFile(i))return initialSprite(i);
  const url=avatarURL(person?.pic)?.href||'';
  const backup=initialSprite(i);
  let issue=url?'이미지 조회 실패':'이미지 주소 없음';
@@ -952,6 +952,7 @@ async function spriteFor(person,i,d,dates,{force=false,apiOnly=false}={}){
  if(apiOnly)return {reason};
  if(cached)return {im:cached.im,label:'API 저장 이미지 · '+d,notice:names[i]+' 최신 이미지 조회 실패 · 같은 날 저장 이미지 사용'};
  if(pics.has(url))return {im:pics.get(url),label:'이전 API 이미지',notice:names[i]+' '+reason+' · 이전 API 이미지 사용'};
+ if(sameDayOnly)return {reason};
  const earlier=dates.filter(t=>t<d).sort().reverse().slice(0,14);
  for(const date of earlier){
   const saved=await readCache(date);
@@ -1122,7 +1123,7 @@ function updateSave(){
   $('backToModes').hidden=!r?.ready;
   $('previewState').textContent=profileAt(idx,r?.endDate||r?.startDate||day.value).name+' 주간 장비';
   $('saveHint').hidden=!save.disabled;
-  $('saveHint').textContent=gearLoading?'장비 아이콘 불러오는 중…':r?.missing||'주간 기록을 불러오세요.';
+  $('saveHint').textContent=gearLoading?'장비와 코디 불러오는 중…':r?.missing||'주간 기록을 불러오세요.';
   $('savePair').disabled=gearLoading||!names.every((_,i)=>weeklyGear(i)?.ready);
   return
  }
@@ -1705,13 +1706,50 @@ function weeklyIconUrls(){
   return r?.ready?[...r.b.gear,...r.a.gear].map(g=>g.icon):[]
  }).filter(Boolean))]
 }
+function lookSource(row,look,i){
+ const pic=row?.people?.[i]?.pic;
+ return look&&(look.time>(row?.time||0)||!avatarURL(pic))
+  ?{pic:look.pic,lookTime:look.time}:{pic,lookTime:row?.time}
+}
+// Keep both endpoints tied to their week, even if the selected day changes during a download.
+function loadWeeklyLooks(w,selectedDate,selectedLoads){
+ if(!w)return Promise.resolve();
+ const looks=w.outfits??=new Map();
+ const tasks=[];
+ names.forEach((_,i)=>{
+  const r=weeklyGear(i,w);
+  if(!r?.ready)return;
+  for(const date of [r.startDate,r.endDate]){
+   const key=i+'|'+date;
+   const existing=looks.get(key);
+   if(existing?.im)continue;
+   if(existing?.loading){tasks.push(existing.loading);continue}
+   const item={};
+   looks.set(key,item);
+   item.loading=(async()=>{
+    if(preferFile(i)){item.im=manual[i];item.manual=true;return}
+    if(date===selectedDate&&selectedLoads?.[i]){
+     const current=await selectedLoads[i];
+     if(current?.api&&current.im){item.im=current.im;return}
+    }
+    const row=w.records[w.days.indexOf(date)];
+    const look=await record('get',null,lookKey(date,i)).catch(()=>null);
+    const source=lookSource(row,look,i);
+    const result=await spriteFor(source,i,date,[],{sameDayOnly:true});
+    item.im=result.im
+   })().catch(()=>{}).finally(()=>{item.loading=null});
+   tasks.push(item.loading)
+  }
+ });
+ return Promise.all(tasks)
+}
 let gearLoading=false,gearRequest=0;
 async function prepareGear(){
  const request=++gearRequest;
  gearLoading=weeklyIndex()>=0;
  draw();updateSave();
  if(!gearLoading)return;
- try{await Promise.all(weeklyIconUrls().map(getPic))}
+ try{await Promise.all([loadWeeklyLooks(week),...weeklyIconUrls().map(getPic)])}
  finally{if(request===gearRequest){gearLoading=false;draw();updateSave()}}
 }
 const gridSelected=()=>$('gearGrid').getAttribute('aria-pressed')==='true';
@@ -1785,6 +1823,35 @@ function drawGearSlot(g,slot,x,y,size,person,mark,hide,spot){
   box(x+size-16,y-1,17,17,spot,9)
  }
 }
+function outfitPanel(i,date,y,after){
+ const cx=209,profile=profileAt(i,date),weekday='일월화수목금토'[new Date(date).getUTCDay()];
+ const col=paper.tone[i],item=week.outfits?.get(i+'|'+date);
+ box(62,y+30,110,54,after?paper.light[i]:'#F0F0F4',16);
+ txt(after?'변경 후':'변경 전',117,y+58,30,after?col:paper.muted,99,'center',800);
+ txt(mmdd(date)+' ('+weekday+')',356,y+58,36,paper.ink,176,'right',830);
+ c.save();
+ c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ c.beginPath();c.roundRect(cx-110,y+107,220,220,22);c.clip();
+ c.drawImage(portraits[i],cx-110,y+107,220,220);
+ c.restore();
+ txt(profile.name,cx,y+371,42,col,300,'center',830);
+ txt(jobLabel(profile.job),cx,y+418,32,paper.muted,298,'center',680);
+ const im=item?.im,b=bounds(im);
+ const tileY=y+455;
+ box(61,tileY,296,225,paper.light[i],23);
+ if(!b){
+  txt(!item||item.loading?'코디 불러오는 중':'코디 기록 없음',cx,tileY+112,27,paper.muted,268,'center',690);
+  return
+ }
+ const w=b.right-b.left+1,h=b.bottom-b.top+1;
+ const available=item.manual?170:203;
+ const scale=Math.min(w>0?276/w:1,available/h,2.45*b.scale/3.2);
+ const sw=Math.round(w*scale),sh=Math.round(h*scale);
+ c.save();c.imageSmoothingEnabled=false;
+ c.drawImage(im,b.left,b.top,w,h,Math.round(cx-sw/2),tileY+11+Math.round((available-sh)/2),sw,sh);
+ c.restore();
+ if(item.manual)txt('직접 등록',cx,tileY+201,23,col,260,'center',700)
+}
 function weeklyInventory(r,changed,only){
  const i=r.i,col=paper.tone[i],spot=i?'#D72C6A':'#E56B15';
  const sets=[gearOf(r.b),gearOf(r.a)],slots=inventorySlots(sets);
@@ -1792,31 +1859,16 @@ function weeklyInventory(r,changed,only){
  const name=i?'츠죠':'오똑';
  sets.forEach((items,j)=>{
   const y=242+j*802,person=j?r.a:r.b,date=j?r.endDate:r.startDate;
-  const profile=profileAt(i,date),weekday='일월화수목금토'[new Date(date).getUTCDay()];
   const index=new Map(items.map(g=>[g.slot,g]));
   const marks=new Set(changed.map(e=>(j?e.g:e.o)?.slot).filter(Boolean));
-  const grades=Object.keys(gridGrades),counts=new Map(grades.map(t=>[t,0]));
   box(38,y,1004,784,'#FFFFFF',30);
-  box(65,y+33,120,59,j?paper.light[i]:'#F0F0F4',18);
-  txt(j?'변경 후':'변경 전',125,y+64,31,j?col:paper.muted,106,'center',800);
-  txt(mmdd(date)+' ('+weekday+')',66,y+150,52,paper.ink,302,'left',860);
-  txt(profile.name,67,y+226,42,col,301,'left',830);
-  txt(jobLabel(profile.job),68,y+280,32,paper.muted,298,'left',680);
-  box(68,y+333,281,2,paper.rule,0);
+  outfitPanel(i,date,y,j);
   const gx=396+(126-pitch)*2.5;
   slots.forEach((slot,k)=>{
    if(!slot)return;
    const mark=marks.has(slot),g=only&&!mark?null:index.get(slot);
    const hide=!mark&&isChallengerGear(g);
-   if(g&&!hide&&counts.has(g.pot))counts.set(g.pot,counts.get(g.pot)+1);
    drawGearSlot(g,slot,gx+k%5*pitch,y+17+Math.floor(k/5)*pitch,pitch-6,person,mark,hide,spot)
-  });
-  txt('표시된 잠재 등급',68,y+391,33,paper.ink,284,'left',810);
-  grades.forEach((key,k)=>{
-   const [edge,fill]=gridGrades[key],cy=y+465+k*61;
-   box(69,cy-12,24,24,edge,6);box(73,cy-8,16,16,fill,3);
-   txt(key,111,cy,31,paper.muted,164,'left',690);
-   txt(counts.get(key)+'개',346,cy,32,paper.ink,90,'right',800)
   });
   box(68,y+697,281,2,paper.rule,0);
   txt(only?'달라진 장비':'착용 장비',68,y+738,29,paper.muted,179,'left',700);
@@ -2097,7 +2149,7 @@ async function show(d,note='',force=false){
  if(a&&!a.closed&&d==='2026-12-19')msg.textContent+=' · 3일차 경험치는 직접 확인한 수치로 표시해요.';
  const looks=await Promise.all(names.map((_,i)=>record('get',null,lookKey(d,i)).catch(()=>null)));
  if(v!==version)return;
- const lookPeople=names.map((_,i)=>looks[i]&&(looks[i].time>(a?.time||0)||!avatarURL(a?.people[i]?.pic))?{pic:looks[i].pic,lookTime:looks[i].time}:{pic:a?.people[i]?.pic,lookTime:a?.time});
+ const lookPeople=names.map((_,i)=>lookSource(a,looks[i],i));
  if(a)a.people.forEach((p,i)=>{
  const current=viewPerson(p,i,d),prev=viewPerson(b?.people[i],i,shift(d,-1));
  if(!p.sets||prev&&!prev.sets)msg.textContent+=' · '+names[i]+' 기존 기록은 선택일 갱신이 필요해요.';
@@ -2112,7 +2164,12 @@ async function show(d,note='',force=false){
   if(v===version){sprites[i]=sprite;artStatus();draw()}
   return sprite
  };
- const [loaded]=await Promise.all([Promise.all(lookPeople.map(loadCharacter)),Promise.all([...new Set([...urls,...medalUrls,...(weeklyIndex()>=0?weeklyIconUrls():[])])].map(getPic))]);
+ const characterLoads=lookPeople.map(loadCharacter);
+ const [loaded]=await Promise.all([
+  Promise.all(characterLoads),
+  Promise.all([...new Set([...urls,...medalUrls,...(weeklyIndex()>=0?weeklyIconUrls():[])])].map(getPic)),
+  weeklyIndex()>=0?loadWeeklyLooks(week,d,characterLoads):null
+ ]);
  if(v!==version)return;
  sprites=loaded;artStatus();
  if(a&&sprites.some(s=>s.notice))msg.textContent+=' · 코디는 세부 설정에서 확인하세요.';
