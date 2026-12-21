@@ -204,10 +204,12 @@ const changeDate='2026-12-22';
 function profileAt(i,date){
  return i===0&&date<changeDate?{name:storageNames[0],job:'엔젤릭버스터'}:{name:names[i],job:roles[i]}
 }
+const jobLabel=job=>job==='아크메이지(불,독)'?'불독':job;
 function profileLabel(i,date){
  const p=profileAt(i,date);
- return p.name+' · '+p.job
+ return i===0?p.name+'('+jobLabel(p.job)+')':p.name+' · '+p.job
 }
+const transferLabel=profileLabel(0,start)+' → '+profileLabel(0,changeDate);
 function crossesChange(i,from,to){return i===0&&from<changeDate&&to>=changeDate}
 function matchesCharacter(actual,current,date){
  return actual===current || (current===names[0]&&actual===storageNames[0]&&date>=start&&date<=changeDate);
@@ -1359,7 +1361,7 @@ function gearSheet(entries,i,name,empty,a,b){
  tierBadge(i,1032-Math.ceil(c.measureText(name).width)-14,110,true);
  if(!n){txt(empty,540,920,42,'#697184',880,'center');return}
  const weapons=entries.some(e=>weaponSlots.includes(e.slot));
- if(i===0&&day.value===changeDate)txt('자유전직  ·  '+profileLabel(i,shift(day.value,-1))+' → '+profileLabel(i,day.value),48,166,26,color,980);
+ if(i===0&&day.value===changeDate)txt('자유전직  ·  '+transferLabel,48,166,26,color,980);
  else if(weapons)txt('잠재옵션   전날 → 선택일',48,166,26,paper.muted,650);
  const width=cols===1?984:482;
  entries.forEach((e,k)=>{
@@ -1431,7 +1433,8 @@ function card(i,y,a,b){
  txt(profile.name,226,y+89,53,'#212332',shownMedals[i]?330:514,'left',830);
  const badgeX=226+Math.min(330,Math.ceil(c.measureText(profile.name).width))+16;
  tierBadge(i,badgeX,y+88);
- txt(profile.job,228,y+147,32,color,460);
+ if(i===0&&day.value===changeDate)txt(transferLabel,228,y+147,29,color,520);
+ else txt(jobLabel(profile.job),228,y+147,32,color,460);
  drawCharacter(i,y);
  const metrics=[['레벨',a?'Lv.'+a.level:'—',a&&b?delta(a.level-b.level):''],null,['최고 전투력',a?count(a.power):'—',a&&b?delta(a.power-b.power):'']];
  const col=[70,311,691],width=[200,338,318];
@@ -1518,7 +1521,7 @@ function cover(d){
  center(d.replaceAll('-','.')+'   /   '+n+'일차',195,42,700,paper.muted);
  center('오똑과 츠죠의',336,77);
  center('챌린저스 성장일기',452,98,870);
- if(d===changeDate)center('오똑 자유전직  ·  '+storageNames[0]+' → '+names[0],546,40,760,paper.tone[0]);
+ if(d===changeDate)center('자유전직  ·  '+transferLabel,546,40,760,paper.tone[0]);
  names.forEach((name,i)=>{
   const x=298+484*i;
   surface(x-228,607,456,694,46,paper.light[i]);
@@ -1566,7 +1569,7 @@ function shorts(d){
  // Keep the right edge clear of the Shorts controls.
  txt('챌린저스 '+dayNo+'일차',55,150,76,ink,655,'left',880);
  txt(d.replaceAll('-','.'),952,158,36,gray,255,'right',680);
- if(d===changeDate)txt('오똑 자유전직  ·  '+storageNames[0]+' → '+names[0],58,235,40,tones[0],895,'left',760);
+ if(d===changeDate)txt('자유전직  ·  '+transferLabel,58,235,40,tones[0],895,'left',760);
  else txt(compare?'어제보다 얼마나 컸을까?':dayNo===1?'두 자매의 첫날 기록':'오늘의 성장 기록',58,235,40,gray,740,'left',680);
  const columns=[273,735];
  const validPower=p=>Number.isFinite(p?.power)&&p.power>0;
@@ -1682,7 +1685,7 @@ function weeklyGearSheet(i){
  const end=r.endDate||r.startDate,transition=crossesChange(i,r.startDate,end);
  if(transition){
   txt('오똑 · '+mmdd(changeDate)+' (화) 자유전직',1032,79,32,col,520,'right',780);
-  txt(profileAt(i,r.startDate).job+' → '+profileAt(i,end).job,1032,129,31,ink,524,'right',720)
+  txt(transferLabel,1032,129,31,ink,559,'right',720)
  }else txt((i?'츠죠':'오똑')+' · '+profileLabel(i,end),1032,121,36,col,530,'right',780);
  txt(gearWeekLabel(r),47,201,36,muted,590);
  txt(r.ready?(r.pending?'중간 집계  ·  ':'')+'변화 '+changed.length+'건':'기록 대기',1032,201,35,col,425,'right',780);
@@ -1846,7 +1849,7 @@ function weekChart(){
  center(note,504,1607,33,gray,902,650);
  if(has&&crossesChange(0,w.days[0],w.days[w.last])){
   center(mmdd(changeDate)+' (화)  오똑 자유전직',504,1703,36,paper.tone[0],900,800);
-  center(profileLabel(0,w.days[0])+' → '+profileLabel(0,w.days[w.last]),504,1760,34,ink,896,720)
+  center(transferLabel,504,1760,34,ink,896,720)
  }
 }
 
