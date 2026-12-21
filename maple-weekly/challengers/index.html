@@ -1913,31 +1913,31 @@ function outfitPanel(i,date,y,after){
 // Use the actual face, not the centre of the padded image or weapon silhouette.
 // Fit the complete opaque sprite into the outfit tile, with real pixel bounds.
 // Use one common normalized zoom for all available weekly endpoints.
-const weeklyOutfitTile={w:184,h:183,pad:9,maxZoom:2.15};
-function weeklyOutfitFit(b){
- const w=b.right-b.left+1,h=b.bottom-b.top+1;
- const unitScale=Number.isFinite(b.scale)&&b.scale>0?b.scale/3.2:1;
- const fit=Math.min((weeklyOutfitTile.w-2*weeklyOutfitTile.pad)/(w*unitScale),(weeklyOutfitTile.h-2*weeklyOutfitTile.pad)/(h*unitScale));
- return {w,h,unitScale,fit}
+const weeklyOutfitTile={w:184,h:183,pad:6,zoom:2.1};
+// Maple's standing character uses a stable pivot inside its original padded frame.
+// Normalise imported pixel density, never the outer silhouette of the weapon/effect.
+function weeklyBodyPivot(im,b){
+ const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+ const density=Number.isFinite(b.scale)&&b.scale>0?3.2/b.scale:1;
+ if(w===h){
+  for(const [size,cx,cy] of [[180,82,101],[96,44,47]]){
+   if(Math.abs(w/size-density)<.025*density)return {cx:cx*density,cy:cy*density,density}
+  }
+ }
+ const cx=Number.isFinite(b.cx)?b.cx:(b.left+b.right+1)/2;
+ const cy=Number.isFinite(b.cy)?b.cy:Number.isFinite(b.foot)?b.foot-39*density:(b.top+b.bottom+1)/2;
+ return {cx,cy,density}
 }
-function weeklyOutfitFrame(b,zoom){
- const {w,h,unitScale,fit}=weeklyOutfitFit(b);
- const scale=Math.min(zoom,fit)*unitScale;
- return {w,h,scale,x:(weeklyOutfitTile.w-w*scale)/2,y:(weeklyOutfitTile.h-h*scale)/2}
+function weeklyOutfitFrame(im,b){
+ const {cx,cy,density}=weeklyBodyPivot(im,b);
+ const scale=weeklyOutfitTile.zoom/density;
+ // Eye line at 87px: 38px native above and 41px below fit within the 183px tile.
+ // Draw the source intact at that fixed zoom and clip only outside the tile.
+ const w=b.right-b.left+1,h=b.bottom-b.top+1;
+ return {w,h,scale,x:weeklyOutfitTile.w/2-(cx-b.left)*scale,y:87-(cy-b.top)*scale}
 }
 function weeklyOutfitImage(i,date){
  return week.outfits?.get(i+'|'+date)?.im||initialSprite(i,date).im
-}
-function weeklyOutfitZoom(){
- let zoom=weeklyOutfitTile.maxZoom;
- names.forEach((_,i)=>{
-  const r=weeklyGear(i);if(!r?.ready)return;
-  for(const date of [r.startDate,r.endDate]){
-   const b=bounds(weeklyOutfitImage(i,date));
-   if(b)zoom=Math.min(zoom,weeklyOutfitFit(b).fit)
-  }
- });
- return zoom
 }
 function weeklyInventory(r,changed,only){
  const i=r.i,col=paper.tone[i],tint=paper.light[i],ink=paper.ink,muted=paper.muted;
@@ -1952,16 +1952,15 @@ function weeklyInventory(r,changed,only){
  }
  const ordered=[...changed,...all.filter(e=>e.stable)];
  const entries=only?changed:ordered;
- const outfitZoom=weeklyOutfitZoom();
  function endpoint(date,x,after){
   const profile=profileAt(i,date),im=weeklyOutfitImage(i,date),b=bounds(im);
   box(x,251,476,207,'#FFFFFF',22,paper.rule);
   const tx=x+12,ty=263;
   box(tx,ty,weeklyOutfitTile.w,weeklyOutfitTile.h,after?tint:'#F2F2F5',15);
   if(b){
-   const {w,h,scale,x:dx,y:dy}=weeklyOutfitFrame(b,outfitZoom);
-   // No clipping path: the entire opaque image fits with a safe inset.
+   const {w,h,scale,x:dx,y:dy}=weeklyOutfitFrame(im,b);
    c.save();c.imageSmoothingEnabled=false;
+   c.beginPath();c.roundRect(tx,ty,weeklyOutfitTile.w,weeklyOutfitTile.h,15);c.clip();
    c.drawImage(im,b.left,b.top,w,h,tx+dx,ty+dy,w*scale,h*scale);c.restore();
   }else txt('코디 없음',tx+weeklyOutfitTile.w/2,354.5,25,muted,weeklyOutfitTile.w-16,'center',650);
   txt(after?'END · 변경 후':'START · 변경 전',x+211,283,26,after?col:muted,253,'left',780);
