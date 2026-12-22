@@ -1945,6 +1945,11 @@ function weeklyOutfitFrame(im,b){
 function weeklyOutfitImage(i,date){
  return week.outfits?.get(i+'|'+date)?.im||initialSprite(i,date).im
 }
+function weeklyPower(lines,job){
+ const {stat,values}=weaponStats({lines},job);
+ const value=values[2];
+ return value==='—'||value==='0%'?'':stat[0]+value.replace(' / ',' ');
+}
 function weeklyInventory(r,changed,only){
  const i=r.i,col=paper.tone[i],tint=paper.light[i],ink=paper.ink,muted=paper.muted;
  const sets=[gearOf(r.b),gearOf(r.a)];
@@ -1991,6 +1996,20 @@ function weeklyInventory(r,changed,only){
   if(!g.icon||!pic(g.icon,x+4,cy-side/2+4,side-8))txt(shortSlot(g.slot),x+side/2,cy,22,muted,side-5,'center',650);
   const left=x+side+7,tw=width-side-7;
   const title=hide?'도전자 세트':g.name||shortSlot(g.slot);
+  if(!hide&&['엠블렘','보조무기','무기'].includes(g.slot)){
+   const job=person?.job||profileAt(i,after?r.endDate:r.startDate).job;
+   const step=Math.min(25,(h-35)/3),size=Math.min(22,Math.floor(step));
+   const main=weeklyPower(g.lines,job),extra=weeklyPower(g.extraLines,job);
+   const rows=[[title,''],[[g.stars>0?'★'+g.stars:'',gradeShort[g.pot]||g.pot].filter(Boolean).join(' '),main],
+    [g.extra?'에디 '+(gradeShort[g.extra]||g.extra):extra?'에디':'',extra]].filter(([label,value])=>label||value);
+   rows.forEach(([label,value],j)=>{
+    const yy=cy+(j-(rows.length-1)/2)*step;
+    const vw=value?Math.min(tw*.55,Math.max(52,value.length*size*.63)):0;
+    if(label)txt(label,left,yy,size,j?muted:after&&marked?col:ink,tw-vw-3,'left',j?670:780);
+    if(value)txt(value,left+tw,yy,size,after&&marked?col:ink,vw,'right',840)
+   });
+   return
+  }
   const stats=hide?[]:[g.stars>0?'★'+g.stars:'',g.scroll>0?'+'+g.scroll:'',gradeShort[g.pot]||'',g.ring>0?'Lv.'+g.ring:grade(g,person)?'추 '+grade(g,person):''].filter(Boolean);
   const extra=hide?'':g.extra?'에디 '+(gradeShort[g.extra]||g.extra):'';
   const line=stats.join(' · ');
