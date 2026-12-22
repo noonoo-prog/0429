@@ -1951,6 +1951,22 @@ function weeklyPower(lines,job){
  const value=values[2];
  return value==='—'||value==='0%'?'':stat[0]+value.replace(' / ',' ');
 }
+function weeklyExtraValues(slot,lines,job){
+ const stat=potential({slot,lines},job);
+ const flat={'공격력':0,'마력':0};
+ for(const raw of lines||[]){
+  const m=String(raw).normalize('NFKC').replace(/\s+/g,'').match(/^(공격력|마력):?\+?(\d+)$/);
+  if(m)flat[m[1]]+=Number(m[2])
+ }
+ const label=({공:'공격력',마:'마력'})[stat.label]||stat.label;
+ const values=stat.total>0?[label+' '+stat.total+'%']:[];
+ for(const [name,n] of Object.entries(flat)){
+  if(!n)continue;
+  if(name===label&&stat.total>0)values[0]+=' / +'+n;
+  else values.push(name+' +'+n)
+ }
+ return values
+}
 function weeklyInventory(r,changed,only){
  const i=r.i,col=paper.tone[i],tint=paper.light[i],ink=paper.ink,muted=paper.muted;
  const before=highPower(r.startDate,i,r.b),afterPower=highPower(r.endDate,i,r.a);
@@ -2034,7 +2050,18 @@ function weeklyInventory(r,changed,only){
   const bonus=grade(g,person);
   const width=after?396:292;
   const specs=[g.stars>0?'★'+g.stars:'',g.scroll>0?'+'+g.scroll:'',g.ring>0?'Lv.'+g.ring:bonus?'추옵 '+bonus:''].filter(Boolean).join(' · ');
-  function line(label,lines,stats=''){
+  function line(label,lines,stats='',extra=false){
+   if(extra){
+    const values=weeklyExtraValues(g.slot,lines,job);
+    const rows=label?[{text:label}]:[];
+    for(const value of values){
+     type(600);const labelWidth=c.measureText(label).width;
+     type(700);
+     if(rows.length===1&&!rows[0].value&&labelWidth+12+c.measureText(value).width<=width)rows[0].value=value;
+     else rows.push({text:'',value})
+    }
+    return rows
+   }
    const stat=potential({slot:g.slot,lines},job);
    const value=weapon(g)?weeklyPower(lines,job).replace(/^공/,'공격력 ').replace(/^마/,'마력 ').replace('% +','% / +'):stat.total>0?stat.label+' '+stat.total+'%':'';
    type(700);
@@ -2050,7 +2077,7 @@ function weeklyInventory(r,changed,only){
    }
    return parts.concat(wrap(stats,width,600).map(text=>({text})))
   }
-  return {name:wrap(g.name||shortSlot(g.slot),width,700),main:line(shortGrade(g.pot)||'',g.lines,specs),extra:line(g.extra?'에디 '+shortGrade(g.extra):'',g.extraLines)}
+  return {name:wrap(g.name||shortSlot(g.slot),width,700),main:line(shortGrade(g.pot)||'',g.lines,specs),extra:line(g.extra?'에디 '+shortGrade(g.extra):'',g.extraLines,'',true)}
  }
  for(;;size--){
   step=Math.ceil(size*1.24);
