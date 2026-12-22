@@ -1999,9 +1999,9 @@ function weeklyInventory(r,changed,only){
  if(!entries.length)return;
  // Use one shared set of column guides for every comparison.
  box(32,474,500,52,'#E6E7EB',13);
- box(548,474,500,52,'#E6E7EB',13);
+ box(548,474,500,52,i===0?'#FDD06A':tint,13);
  txt('변경 전',282,500,27,ink,365,'center',700);
- txt('변경 후',798,500,27,ink,365,'center',700);
+ txt('변경 후',798,500,27,i===0?'#603607':col,365,'center',700);
  const colors={'레어':'#1765D4','에픽':'#873AC6','유니크':'#C38B00','레전':'#008452'};
  const shortGrade=g=>g==='레전드리'?'레전':g;
  const weapon=g=>['무기','보조무기','엠블렘'].includes(g?.slot);
@@ -2115,10 +2115,9 @@ function weeklyGearSheet(i){
   c.save();c.beginPath();c.roundRect(44,43,166,166,22);c.clip();
   c.imageSmoothingEnabled=false;c.drawImage(portraits[i],44,43,166,166);c.restore()
  }
- txt((week.index+1)+'주차 장비 정산',233,78,62,ink,799,'left',880);
+ txt((week.index+1)+'주차 장비 정산',233,95,62,ink,462,'left',880);
  const end=r.endDate||r.startDate,transition=crossesChange(i,r.startDate,end);
- txt(gearWeekLabel(r),235,140,34,muted,455);
- txt(r.ready?(r.pending?'중간 집계  ·  ':'')+'변화 '+changed.length+'건':'기록 대기',235,195,31,muted,410,'left',780);
+ txt(gearWeekLabel(r),235,165,34,muted,455);
 
  if(r.ready&&gridSelected()&&(!only||changed.length))return weeklyInventory(r,changed,only);
  if(!r.ready||!entries.length){
