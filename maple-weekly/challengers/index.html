@@ -359,7 +359,8 @@ const promotions=[
  {name:'츠탁',date:'2026-12-17',rank:0,confirmed:true},
  {name:'츠탁',date:'2026-12-18',rank:1,confirmed:true},
  {name:'츠탁',date:'2026-12-20',rank:2,confirmed:true},
- {name:'츠탁',date:'2026-12-21',rank:3,confirmed:true}
+ {name:'츠탁',date:'2026-12-21',rank:3,confirmed:true},
+ {name:'츠탁',date:'2026-12-22',rank:4,confirmed:true}
 ];
 const promotionOn=(d,i)=>promotions.find(p=>p.name===names[i]&&p.date===d);
 const latestPromotion=(name,d)=>promotions.filter(p=>p.name===name&&p.date<=d).at(-1);
