@@ -2049,7 +2049,15 @@ function weeklyInventory(r,changed,only){
   const job=person?.job||profileAt(i,after?r.endDate:r.startDate).job;
   const bonus=grade(g,person);
   const width=after?396:292;
-  const specs=[g.stars>0?'★'+g.stars:'',g.scroll>0?'+'+g.scroll:'',g.ring>0?'Lv.'+g.ring:bonus?'추옵 '+bonus:''].filter(Boolean).join(' · ');
+  const specs=[g.scroll>0?'+'+g.scroll:'',g.ring>0?'Lv.'+g.ring:''].filter(Boolean).join(' · ');
+  const name=wrap(g.name||shortSlot(g.slot),width,700);
+  const tags=[g.stars>0?'★'+g.stars:'',bonus?'추옵 '+bonus:''].filter(Boolean);
+  type(700);
+  for(const tag of tags){
+   const next=name.at(-1)+'  '+tag;
+   if(c.measureText(next).width<=width)name[name.length-1]=next;
+   else name.push(tag)
+  }
   function line(label,lines,stats='',extra=false){
    if(extra){
     const values=weeklyExtraValues(g.slot,lines,job);
@@ -2077,7 +2085,7 @@ function weeklyInventory(r,changed,only){
    }
    return parts.concat(wrap(stats,width,600).map(text=>({text})))
   }
-  return {name:wrap(g.name||shortSlot(g.slot),width,700),main:line(shortGrade(g.pot)||'',g.lines,specs),extra:line(g.extra?'에디 '+shortGrade(g.extra):'',g.extraLines,'',true)}
+  return {name,main:line(shortGrade(g.pot)||'',g.lines,specs),extra:line(g.extra?'에디 '+shortGrade(g.extra):'',g.extraLines,'',true)}
  }
  for(;;size--){
   step=Math.ceil(size*1.24);
