@@ -1953,6 +1953,13 @@ function weeklyPower(lines,job){
 }
 function weeklyInventory(r,changed,only){
  const i=r.i,col=paper.tone[i],tint=paper.light[i],ink=paper.ink,muted=paper.muted;
+ const before=highPower(r.startDate,i,r.b),afterPower=highPower(r.endDate,i,r.a);
+ if(before>0&&afterPower>0){
+  const diff=afterPower-before;
+  box(708,49,330,156,tint,22);
+  txt('최고 전투력 변화',873,94,27,ink,300,'center',600);
+  txt(delta(diff),873,151,42,col,304,'center',700)
+ }
  const sets=[gearOf(r.b),gearOf(r.a)];
  const used=[new Set(),new Set()];
  const all=r.entries.map(e=>{if(e.o)used[0].add(e.o.slot);if(e.g)used[1].add(e.g.slot);return e});
@@ -1968,7 +1975,7 @@ function weeklyInventory(r,changed,only){
   const profile=profileAt(i,date),im=weeklyOutfitImage(i,date),b=bounds(im);
   box(x,251,476,207,'#FFFFFF',22,paper.rule);
   const tx=x+12,ty=263;
-  box(tx,ty,weeklyOutfitTile.w,weeklyOutfitTile.h,after?tint:'#F2F2F5',15);
+  box(tx,ty,weeklyOutfitTile.w,weeklyOutfitTile.h,'#F2F2F5',15);
   if(b){
    const {w,h,scale,x:dx,y:dy}=weeklyOutfitFrame(im,b);
    c.save();c.imageSmoothingEnabled=false;
@@ -1977,7 +1984,7 @@ function weeklyInventory(r,changed,only){
   }else txt('코디 없음',tx+weeklyOutfitTile.w/2,354.5,25,muted,weeklyOutfitTile.w-16,'center',650);
   
   txt(mmdd(date)+' ('+'일월화수목금토'[new Date(date).getUTCDay()]+')',x+211,276,26,muted,253,'left',830);
-  txt(profile.name,x+211,313,32,col,253,'left',850);
+  txt(profile.name,x+211,313,32,ink,253,'left',850);
   txt(jobLabel(profile.job),x+211,347,25,muted,253,'left',600);
   const power=highPower(date,i,after?r.a:r.b);
   txt('최고 전투력',x+211,388,24,muted,253,'left',600);
@@ -1992,9 +1999,9 @@ function weeklyInventory(r,changed,only){
  if(!entries.length)return;
  // Use one shared set of column guides for every comparison.
  box(32,474,500,52,'#E6E7EB',13);
- box(548,474,500,52,tint,13);
+ box(548,474,500,52,'#E6E7EB',13);
  txt('변경 전',282,500,27,ink,365,'center',700);
- txt('변경 후',798,500,27,col,365,'center',700);
+ txt('변경 후',798,500,27,ink,365,'center',700);
  const colors={'레어':'#1765D4','에픽':'#873AC6','유니크':'#C38B00','레전':'#008452'};
  const shortGrade=g=>g==='레전드리'?'레전':g;
  const weapon=g=>['무기','보조무기','엠블렘'].includes(g?.slot);
@@ -2026,20 +2033,24 @@ function weeklyInventory(r,changed,only){
   const job=person?.job||profileAt(i,after?r.endDate:r.startDate).job;
   const bonus=grade(g,person);
   const width=after?396:292;
-  const detail=[shortGrade(g.pot),g.stars>0?'★'+g.stars:'',g.scroll>0?'+'+g.scroll:'',g.ring>0?'Lv.'+g.ring:bonus?'추옵 '+bonus:''].filter(Boolean).join(' · ');
-  function line(label,lines){
-   const value=weapon(g)?weeklyPower(lines,job).replace(/^공/,'공격력 ').replace(/^마/,'마력 ').replace('% +','% / +'):'';
+  const specs=[g.stars>0?'★'+g.stars:'',g.scroll>0?'+'+g.scroll:'',g.ring>0?'Lv.'+g.ring:bonus?'추옵 '+bonus:''].filter(Boolean).join(' · ');
+  function line(label,lines,stats=''){
+   const stat=potential({slot:g.slot,lines},job);
+   const value=weapon(g)?weeklyPower(lines,job).replace(/^공/,'공격력 ').replace(/^마/,'마력 ').replace('% +','% / +'):stat.total>0?stat.label+' '+stat.total+'%':'';
    type(700);
    const room=width-(value?c.measureText(value).width+12:0);
+   type(600);
+   const full=[label,stats].filter(Boolean).join(' · ');
+   if(c.measureText(full).width<=room)return full||value?[{text:full,value}]:[];
    const parts=wrap(label,width,600).map(text=>({text}));
    if(value){
     type(600);
     if(!parts.length||c.measureText(parts.at(-1).text).width>room)parts.push({text:''});
     parts.at(-1).value=value
    }
-   return parts
+   return parts.concat(wrap(stats,width,600).map(text=>({text})))
   }
-  return {name:wrap(g.name||shortSlot(g.slot),width,700),main:line(detail,g.lines),extra:line(g.extra?'에디 '+shortGrade(g.extra):'',g.extraLines)}
+  return {name:wrap(g.name||shortSlot(g.slot),width,700),main:line(shortGrade(g.pot)||'',g.lines,specs),extra:line(g.extra?'에디 '+shortGrade(g.extra):'',g.extraLines)}
  }
  for(;;size--){
   step=Math.ceil(size*1.24);
@@ -2061,15 +2072,15 @@ function weeklyInventory(r,changed,only){
   const {left,right,slot,change,names,main,count}=layout[k];
   const mark=!e.stable,h=count*step+5+pad,cy=y+h/2,first=Math.round(cy-(count-1)*step/2);
   box(32,y,500,h,'#FFFFFF',12,paper.rule);
-  box(548,y,500,h,mark?tint:'#FFFFFF',12,mark?paper.accent[i]:paper.rule);
-  box(34,y+2,120,h-4,mark?tint:'#F7F7F9',10);
+  box(548,y,500,h,'#FFFFFF',12,paper.rule);
+  box(34,y+2,120,h-4,'#F7F7F9',10);
 
   slot.forEach((t,j)=>print(t,94,first+j*step,ink,700,'center'));
-  change.forEach((t,j)=>print(t,94,first+(slot.length+j)*step,mark?col:muted,600,'center'));
+  change.forEach((t,j)=>print(t,94,first+(slot.length+j)*step,muted,600,'center'));
   function cell(g,data,x,after){
-   const color=after&&mark?col:ink,side=Math.min(54,h-8),edge=gridGrades[g?.pot];
+   const color=ink,side=Math.min(54,h-8);
    if(g){
-    box(x,cy-side/2,side,side,edge?edge[1]:'#F2F3F6',9,edge?.[0]);
+    box(x,cy-side/2,side,side,'#F5F6F8',9);
     if(g.icon)pic(g.icon,x+4,cy-side/2+4,side-8)
    }
    data.name.forEach((t,j)=>print(t,x+62,first+j*step,g?color:muted,700));
@@ -2107,7 +2118,7 @@ function weeklyGearSheet(i){
  txt((week.index+1)+'주차 장비 정산',233,78,62,ink,799,'left',880);
  const end=r.endDate||r.startDate,transition=crossesChange(i,r.startDate,end);
  txt(gearWeekLabel(r),235,140,34,muted,455);
- txt(r.ready?(r.pending?'중간 집계  ·  ':'')+'변화 '+changed.length+'건':'기록 대기',235,195,31,col,410,'left',780);
+ txt(r.ready?(r.pending?'중간 집계  ·  ':'')+'변화 '+changed.length+'건':'기록 대기',235,195,31,muted,410,'left',780);
 
  if(r.ready&&gridSelected()&&(!only||changed.length))return weeklyInventory(r,changed,only);
  if(!r.ready||!entries.length){
