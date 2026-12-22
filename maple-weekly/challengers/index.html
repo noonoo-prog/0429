@@ -2001,7 +2001,7 @@ function weeklyInventory(r,changed,only){
   setCanvasType(size,weight);
   c.letterSpacing='0px';c.wordSpacing='0px';c.textBaseline='middle';
  }
- function print(str,x,y,color,weight=650,align='left'){
+ function print(str,x,y,color,weight=600,align='left'){
   type(weight);c.fillStyle=color;c.textAlign=align;c.fillText(str,x,y)
  }
  function wrap(str,width,weight){
@@ -2024,25 +2024,25 @@ function weeklyInventory(r,changed,only){
   const detail=[g.pot,g.stars>0?'★'+g.stars:'',g.scroll>0?'+'+g.scroll:'',g.ring>0?'Lv.'+g.ring:bonus?'추옵 '+bonus:''].filter(Boolean).join(' · ');
   function line(label,lines){
    const value=weapon(g)?weeklyPower(lines,job).replace(/^공/,'공격력 ').replace(/^마/,'마력 ').replace('% +','% / +'):'';
-   type(750);
+   type(700);
    const room=316-(value?c.measureText(value).width+12:0);
-   const parts=wrap(label,316,650).map(text=>({text}));
+   const parts=wrap(label,316,600).map(text=>({text}));
    if(value){
-    type(650);
+    type(600);
     if(!parts.length||c.measureText(parts.at(-1).text).width>room)parts.push({text:''});
     parts.at(-1).value=value
    }
    return parts
   }
-  return {name:wrap(g.name||shortSlot(g.slot),316,750),main:line(detail,g.lines),extra:line(g.extra?'에디셔널 '+g.extra:'',g.extraLines)}
+  return {name:wrap(g.name||shortSlot(g.slot),316,700),main:line(detail,g.lines),extra:line(g.extra?'에디셔널 '+g.extra:'',g.extraLines)}
  }
  for(;;size--){
   step=Math.ceil(size*1.24);
   total=0;
   layout=entries.map(e=>{
    const left=describe(e.o,r.b,false),right=describe(e.g,r.a,true);
-   const slot=wrap(({'얼굴장식':'얼굴장식','눈장식':'눈장식','예비 특수 반지':'예비 반지'}[e.slot]||shortSlot(e.slot)),142,750);
-   const change=wrap(e.stable?'유지':(e.kind||'변경').replace(/^교체 · .+$/,'교체').replace('신규','새로 착용').replace('추옵','추가 옵션'),142,650);
+   const slot=wrap(({'얼굴장식':'얼굴장식','눈장식':'눈장식','예비 특수 반지':'예비 반지'}[e.slot]||shortSlot(e.slot)),142,700);
+   const change=wrap(e.stable?'유지':(e.kind||'변경').replace(/^교체 · .+$/,'교체').replace('신규','새로 착용').replace('추옵','추가 옵션'),142,600);
    const names=Math.max(left.name.length,right.name.length),main=Math.max(left.main.length,right.main.length);
    const count=Math.max(2,slot.length+change.length,names+main+Math.max(left.extra.length,right.extra.length));
    total+=count*step+10;
@@ -2058,24 +2058,24 @@ function weeklyInventory(r,changed,only){
   box(32,y,1016,h,'#FFFFFF',12,mark?paper.accent[i]:paper.rule);
   box(34,y+2,154,h-4,mark?tint:'#F7F7F9',10);
   if(mark)box(625,y+2,421,h-4,tint,10);
-  slot.forEach((t,j)=>print(t,111,first+j*step,ink,750,'center'));
-  change.forEach((t,j)=>print(t,111,first+(slot.length+j)*step,mark?col:muted,650,'center'));
+  slot.forEach((t,j)=>print(t,111,first+j*step,ink,700,'center'));
+  change.forEach((t,j)=>print(t,111,first+(slot.length+j)*step,mark?col:muted,600,'center'));
   function cell(g,data,x,after){
    const color=after&&mark?col:ink,side=Math.min(54,h-8),edge=gridGrades[g?.pot];
    if(g){
     box(x,cy-side/2,side,side,edge?edge[1]:'#F2F3F6',9,edge?.[0]);
     if(g.icon)pic(g.icon,x+4,cy-side/2+4,side-8)
    }
-   data.name.forEach((t,j)=>print(t,x+68,first+j*step,g?color:muted,750));
+   data.name.forEach((t,j)=>print(t,x+68,first+j*step,g?color:muted,700));
    function detail(row,j){
     print(row.text,x+68,first+j*step,muted);
-    if(row.value)print(row.value,x+384,first+j*step,color,750,'right')
+    if(row.value)print(row.value,x+384,first+j*step,color,700,'right')
    }
    data.main.forEach((row,j)=>detail(row,names+j));
    data.extra.forEach((row,j)=>detail(row,names+main+j))
   }
   cell(e.o,left,200,false);
-  if(mark)moveArrow(605,cy,19,col);else print('=',605,Math.round(cy),muted,650,'center');
+  if(mark)moveArrow(605,cy,19,col);else print('=',605,Math.round(cy),muted,600,'center');
   cell(e.g,right,641,true);
   y+=h+5
  });
