@@ -1974,7 +1974,7 @@ function weeklyInventory(r,changed,only){
    c.beginPath();c.roundRect(tx,ty,weeklyOutfitTile.w,weeklyOutfitTile.h,15);c.clip();
    c.drawImage(im,b.left,b.top,w,h,tx+dx,ty+dy,w*scale,h*scale);c.restore();
   }else txt('코디 없음',tx+weeklyOutfitTile.w/2,354.5,25,muted,weeklyOutfitTile.w-16,'center',650);
-  txt(after?'END · 변경 후':'START · 변경 전',x+211,283,26,after?col:muted,253,'left',780);
+  txt(after?'변경 후':'변경 전',x+211,283,26,after?col:muted,253,'left',780);
   txt(mmdd(date)+' ('+'일월화수목금토'[new Date(date).getUTCDay()]+')',x+211,324,34,ink,253,'left',830);
   txt(profile.name,x+211,370,42,col,253,'left',850);
   txt(jobLabel(profile.job)+' · '+sets[after?1:0].length+'개 착용',x+211,416,25,muted,253,'left',680)
@@ -1985,53 +1985,55 @@ function weeklyInventory(r,changed,only){
   txt('표시할 장비가 아직 없어요',540,1090,46,ink,950,'center',800);
   txt('도전자 세트는 다른 장비로 교체할 때 표시해요.',540,1160,30,muted,950,'center',650)
  }
- const rows=Math.ceil(entries.length/2),pitch=Math.min(153,Math.floor(1396/Math.max(1,rows)));
- const h=pitch-8,w=490;
- const gradeShort={'레전드리':'레전','유니크':'유니크','에픽':'에픽','레어':'레어','노멀':'노멀'};
- function itemCell(g,person,x,y,width,hide,after,marked){
-  const side=Math.min(57,h-39),cy=y+(h-31)/2;
-  if(!g){txt('미착용',x+width/2,cy,23,muted,width,'center',650);return}
-  const edge=!hide&&gridGrades[g.pot];
-  box(x,cy-side/2,side,side,edge?edge[1]:'#F0F0F3',8,edge?edge[0]:undefined);
-  if(!g.icon||!pic(g.icon,x+4,cy-side/2+4,side-8))txt(shortSlot(g.slot),x+side/2,cy,22,muted,side-5,'center',650);
-  const left=x+side+7,tw=width-side-7;
-  const title=hide?'도전자 세트':g.name||shortSlot(g.slot);
-  if(!hide&&['엠블렘','보조무기','무기'].includes(g.slot)){
-   const job=person?.job||profileAt(i,after?r.endDate:r.startDate).job;
-   const step=Math.min(25,(h-35)/3),size=Math.min(22,Math.floor(step));
-   const main=weeklyPower(g.lines,job),extra=weeklyPower(g.extraLines,job);
-   const rows=[[title,''],[[g.stars>0?'★'+g.stars:'',gradeShort[g.pot]||g.pot].filter(Boolean).join(' '),main],
-    [g.extra?'에디 '+(gradeShort[g.extra]||g.extra):extra?'에디':'',extra]].filter(([label,value])=>label||value);
-   rows.forEach(([label,value],j)=>{
-    const yy=cy+(j-(rows.length-1)/2)*step;
-    const vw=value?Math.min(tw*.55,Math.max(52,value.length*size*.63)):0;
-    if(label)txt(label,left,yy,size,j?muted:after&&marked?col:ink,tw-vw-3,'left',j?670:780);
-    if(value)txt(value,left+tw,yy,size,after&&marked?col:ink,vw,'right',840)
-   });
-   return
-  }
-  const stats=hide?[]:[g.stars>0?'★'+g.stars:'',g.scroll>0?'+'+g.scroll:'',gradeShort[g.pot]||'',g.ring>0?'Lv.'+g.ring:grade(g,person)?'추 '+grade(g,person):''].filter(Boolean);
-  const extra=hide?'':g.extra?'에디 '+(gradeShort[g.extra]||g.extra):'';
-  const line=stats.join(' · ');
-  const roomy=h>=110;
-  txt(title,left,cy-(line?(roomy?17:13):0),roomy?27:23,after&&marked?col:ink,tw,'left',780);
-  if(line)txt(line,left,cy+(roomy?11:12),23,muted,tw,'left',670);
-  if(roomy&&extra)txt(extra,left,cy+32,22,muted,tw,'left',640)
+ if(!entries.length)return;
+ // Use one shared set of column guides for every comparison.
+ box(702,48,342,164,'#FFFFFF',20,paper.rule);
+ ['★  스타포스 강화 단계','+  주문서 강화 횟수','추옵  추가 옵션 환산값'].forEach((v,k)=>txt(v,727,83+46*k,25,ink,300,'left',680));
+ box(32,474,1016,52,'#E6E7EB',13);
+ txt('장비 부위',112,500,26,ink,146,'center',790);
+ txt('변경 전',397,500,27,ink,365,'center',790);
+ txt('변경 후',831,500,27,col,365,'center',790);
+ const weapon=g=>['무기','보조무기','엠블렘'].includes(g?.slot);
+ const tall=entries.map(e=>weapon(e.o)||weapon(e.g)||e.o?.extra||e.g?.extra?1:0);
+ const n=entries.length,more=tall.reduce((a,b)=>a+b,0);
+ const step=Math.min(30,Math.floor((1352-9*n)/(2*n+more)));
+ const pitch=Math.min(97,Math.floor((1352-step*more)/n));
+ const size=Math.min(25,step-1),titleSize=Math.min(step+1,size+2);
+ const gradeName=v=>v||'';
+ function cell(g,person,x,cy,h,after,mark){
+  const color=after&&mark?col:ink;
+  if(!g){txt('미착용',x+70,cy,size,muted,296,'left',640);return}
+  const side=Math.min(56,h-8),edge=gridGrades[g.pot];
+  box(x,cy-side/2,side,side,edge?edge[1]:'#F2F3F6',9,edge?.[0]);
+  if(!g.icon||!pic(g.icon,x+4,cy-side/2+4,side-8))txt(shortSlot(g.slot),x+side/2,cy,20,muted,side-4,'center',650);
+  const left=x+68,w=316,job=person?.job||profileAt(i,after?r.endDate:r.startDate).job;
+  const main=weapon(g)?weeklyPower(g.lines,job):'',extra=weapon(g)?weeklyPower(g.extraLines,job):'';
+  const bonus=grade(g,person);
+  const specs=[g.stars>0?'★'+g.stars:'',g.scroll>0?'+'+g.scroll:'',g.ring>0?'Lv.'+g.ring:bonus?'추옵 '+bonus:''].filter(Boolean);
+  const detail=[gradeName(g.pot),...specs].filter(Boolean).join('  ·  ');
+  const rows=[[g.name||shortSlot(g.slot),''],[detail,main],[g.extra||extra?'에디셔널 '+gradeName(g.extra):'',extra]].filter(([a,b])=>a||b);
+  rows.forEach(([label,value],j)=>{
+   const yy=cy+(j-(rows.length-1)/2)*step;
+   const val=value.replace(/^공/,'공격력 ').replace(/^마/,'마력 ');
+   if(label)txt(label,left,yy,j?size:titleSize,j?muted:color,val?166:w,'left',j?640:800);
+   if(val)txt(val,left+w,yy,size,color,138,'right',810)
+  })
  }
+ let y=534;
  entries.forEach((e,k)=>{
-  const x=42+(k%2)*506,y=482+Math.floor(k/2)*pitch,mark=!e.stable;
-  box(x,y,w,h,'#FFFFFF',14,mark?paper.accent[i]:paper.rule);
-  if(mark)box(x+1,y+9,5,h-18,col,3);
-  const slot=shortSlot(e.slot),what=mark?(e.kind||'변경'):'';
-  txt(slot,x+14,y+17,25,ink,190,'left',830);
-  if(what)txt(what,x+w-12,y+17,23,col,272,'right',760);
-  const iy=y+31;
-  if(mark)box(x+258,iy,w-264,h-35,tint,8);
-  itemCell(e.o,r.b,x+12,iy,211,!mark&&isChallengerGear(e.o),false,mark);
-  moveArrow(x+245,iy+(h-31)/2,20,mark?col:'#B8B8C0');
-  itemCell(e.g,r.a,x+267,iy,213,!mark&&isChallengerGear(e.g),true,mark)
+  const mark=!e.stable,h=pitch+step*tall[k]-5,cy=y+h/2;
+  box(32,y,1016,h,'#FFFFFF',12,mark?paper.accent[i]:paper.rule);
+  box(34,y+2,154,h-4,mark?tint:'#F7F7F9',10);
+  if(mark)box(625,y+2,421,h-4,tint,10);
+  const slot=({'얼굴장식':'얼굴장식','눈장식':'눈장식','예비 특수 반지':'예비 반지'}[e.slot]||shortSlot(e.slot));
+  const change=mark?(e.kind||'변경').replace(/^교체 · .+$/,'교체').replace('신규','새로 착용').replace('추옵','추가 옵션'):'유지';
+  txt(slot,111,cy-step/2,titleSize,ink,140,'center',810);
+  txt(change,111,cy+step/2,size,mark?col:muted,140,'center',700);
+  cell(e.o,r.b,200,cy,h,false,mark);
+  if(mark)moveArrow(605,cy,19,col);else txt('=',605,cy,26,muted,28,'center',720);
+  cell(e.g,r.a,641,cy,h,true,mark);
+  y+=h+5
  });
-
 }
 function weeklyGearSheet(i){
  const r=weeklyGear(i);if(!r)return;
