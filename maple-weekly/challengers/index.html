@@ -1976,12 +1976,15 @@ function weeklyInventory(r,changed,only){
    c.drawImage(im,b.left,b.top,w,h,tx+dx,ty+dy,w*scale,h*scale);c.restore();
   }else txt('코디 없음',tx+weeklyOutfitTile.w/2,354.5,25,muted,weeklyOutfitTile.w-16,'center',650);
   
-  txt(mmdd(date)+' ('+'일월화수목금토'[new Date(date).getUTCDay()]+')',x+211,303,34,ink,253,'left',830);
-  txt(profile.name,x+211,355,34,col,253,'left',850);
-  txt(jobLabel(profile.job),x+211,407,26,muted,253,'left',680)
+  txt(mmdd(date)+' ('+'일월화수목금토'[new Date(date).getUTCDay()]+')',x+211,276,26,muted,253,'left',830);
+  txt(profile.name,x+211,313,32,col,253,'left',850);
+  txt(jobLabel(profile.job),x+211,347,25,muted,253,'left',600);
+  const power=highPower(date,i,after?r.a:r.b);
+  txt('최고 전투력',x+211,388,24,muted,253,'left',600);
+  txt(power>0?count(power):'—',x+211,426,32,ink,253,'left',700)
  }
  endpoint(r.startDate,42,false);endpoint(r.endDate,562,true);
- moveArrow(540,352,31,col);
+
  if(!entries.length){
   txt('표시할 장비가 아직 없어요',540,1090,46,ink,950,'center',800);
   txt('도전자 세트는 다른 장비로 교체할 때 표시해요.',540,1160,30,muted,950,'center',650)
@@ -2070,20 +2073,20 @@ function weeklyInventory(r,changed,only){
     if(g.icon)pic(g.icon,x+4,cy-side/2+4,side-8)
    }
    data.name.forEach((t,j)=>print(t,x+62,first+j*step,g?color:muted,700));
-   function detail(row,j){
+   function detail(row,j,grade){
     let dx=x+62;
     for(const part of row.text.split(/(레어|에픽|유니크|레전)/)){
      if(!part)continue;
      print(part,dx,first+j*step,colors[part]||muted,600);
      dx+=c.measureText(part).width
     }
-    if(row.value)print(row.value,x+(after?458:354),first+j*step,color,700,'right')
+    if(row.value)print(row.value,x+(after?458:354),first+j*step,colors[shortGrade(grade)]||muted,700,'right')
    }
-   data.main.forEach((row,j)=>detail(row,names+j));
-   data.extra.forEach((row,j)=>detail(row,names+main+j))
+   data.main.forEach((row,j)=>detail(row,names+j,g?.pot));
+   data.extra.forEach((row,j)=>detail(row,names+main+j,g?.extra))
   }
   cell(e.o,left,162,false);
-  if(mark)moveArrow(540,cy,16,col);else print('=',540,Math.round(cy),muted,600,'center');
+
   cell(e.g,right,564,true);
   y+=h+5
  });
