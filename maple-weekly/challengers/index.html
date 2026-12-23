@@ -1842,6 +1842,10 @@ function weeklyIndex(){
 }
 // Hide the default challenger set unless it is replaced by non-challenger gear.
 function weeklyReportVisible(e){
+ const ring=e.g||e.o;
+ const name=ring?.name?.replace(/\s+/g,'');
+ if(!e.stable&&((name==='챌린저스리스트레인트링'&&ring.ring===4)||
+    (name==='챌린저스컨티뉴어스링'&&ring.ring===3)))return false;
  if(isChallengerGear(e.g))return false;
  if(isChallengerGear(e.o))return !!e.g&&!e.stable&&e.kind.startsWith('교체');
  return true
@@ -1856,7 +1860,8 @@ function weeklyGear(i,w=week){
  const a=j?read(j):null,endDate=j?w.days[j]:null;
  const ready=has(b)&&has(a),pending=!finished||!w.records[0]?.closed||!w.records[6]?.closed;
  const missing=!has(b)?'목요일 장비 기록이 필요해요':!has(a)?finished?'수요일 장비 기록이 필요해요':'목요일 이후 장비 기록을 기다리고 있어요':'';
- return {i,b,a,startDate,endDate,ready,pending,missing,entries:ready?changes(a,b,true).filter(weeklyReportVisible):[]}
+ const allEntries=ready?changes(a,b,true):[];
+ return {i,b,a,startDate,endDate,ready,pending,missing,allEntries,entries:allEntries.filter(weeklyReportVisible)}
 }
 function gearWeekLabel(r){
  return mmdd(r.startDate)+' (목) → '+(r.endDate?mmdd(r.endDate)+' ('+'일월화수목금토'[new Date(r.endDate).getUTCDay()]+')':'다음 기록 대기')
@@ -2084,7 +2089,11 @@ function weeklyInventory(r,changed,only){
  }
  const sets=[gearOf(r.b),gearOf(r.a)];
  const used=[new Set(),new Set()];
- const all=r.entries.map(e=>{if(e.o)used[0].add(e.o.slot);if(e.g)used[1].add(e.g.slot);return e});
+ const all=r.entries;
+ for(const e of r.allEntries){
+  if(e.o)used[0].add(e.o.slot);
+  if(e.g)used[1].add(e.g.slot)
+ }
  // Include unreported slots in the full view without calling them upgrades.
  const remainder=sets.map((list,j)=>new Map(list.filter(g=>!used[j].has(g.slot)).map(g=>[g.slot,g])));
  for(const slot of new Set([...remainder[0].keys(),...remainder[1].keys()])){
