@@ -1421,11 +1421,23 @@ names.forEach((name,i)=>{
  };
  $('mesoBody').append(label,info,input)
 });
-const gearPurchases=[
+const fixedPurchases=[
  {name:'콩똑',date:'2026-12-23',item:'보조무기',options:'잡레전',amount:2300000000},
  {name:'츠탁',date:'2026-12-23',item:'보조무기',options:'잡레전 · 에디 잡에픽',amount:2200000000}];
-function purchaseOn(i){return gearPurchases.find(p=>p.name===names[i]&&p.date===day.value)}
-function purchaseText(p){return p.item+' 구매  '+mesoText(p.amount)+' 메소  ·  구매 당시 '+p.options}
+let gearPurchases=fixedPurchases;
+function hasMitra(person){
+ const match=g=>g?.slot==='엠블렘'&&g.name?.includes('미트라');
+ return person?.gear?.some(match)||person?.sets?.some(set=>set?.gear?.some(match))
+}
+function datedPurchases(first){
+ return fixedPurchases.concat(first.flatMap((date,i)=>date?[{name:names[i],date,item:'미트라',options:i?'잡레전':'노작 → 레잠 주문서 사용',amount:i?5700000000:2500000000}]:[]))
+}
+function purchaseOn(i){
+ const items=gearPurchases.filter(p=>p.name===names[i]&&p.date===day.value);
+ if(!items.length)return null;
+ return {items,amount:items.reduce((n,p)=>n+p.amount,0),label:items.length>1?'장비':items[0].item}
+}
+function purchaseText(p){return p.items.map(v=>v.item+' 구매 '+mesoText(v.amount)+' 메소 · '+v.options).join(' / ')}
 function displayCosts(){
  names.forEach((_,i)=>{
   const person=active?.people[i],saved=localStorage.getItem(costKey(i));
@@ -1448,20 +1460,21 @@ function costPart(spend,manual){
  return {sum:items.reduce((n,v)=>n+Number(v.total||0),0),partial:items.length<2||items.some(v=>v.unknown>0),estimated:items.some(v=>v.total>0),known:items.some(v=>!v.unknown||v.total>0)}
 }
 async function costsBefore(d){
- const rows=new Map();
- if(d>start){
+ const rows=new Map(),first=names.map(()=>null);
+ if(d>=start){
   const base=await db;
   await new Promise((resolve,reject)=>{
-   const tx=base.transaction('days'),req=tx.objectStore('days').openCursor(IDBKeyRange.bound(start,d,false,true));
+   const tx=base.transaction('days'),req=tx.objectStore('days').openCursor(IDBKeyRange.bound(start,d));
    req.onsuccess=()=>{
     const row=req.result;if(!row)return;
+    names.forEach((_,i)=>{if(!first[i]&&hasMitra(row.value.people?.[i]))first[i]=row.key});
     rows.set(row.key,names.map((_,i)=>row.value.people?.[i]?.spend));
     row.continue()
    };
    tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error)
   })
  }
- return names.map((_,i)=>{
+ const history=names.map((_,i)=>{
   const parts=[];
   for(let date=start;date<d;date=shift(date,1)){
    let manual=null;
@@ -1469,7 +1482,8 @@ async function costsBefore(d){
    parts.push(costPart(rows.get(date)?.[i],manual))
   }
   return parts
- })
+ });
+ return {history,first}
 }
 function cumulativeCost(person,i){
  const purchases=gearPurchases.filter(p=>p.name===names[i]&&p.date<=day.value);
@@ -1487,12 +1501,12 @@ function drawCost(person,i,y,compact=false){
   if(compact){
    const amount=costPart(person.spend,$('cost'+i).value.replace(/,/g,''));
    const enhanced=amount.known?(amount.partial?'확인분 ':'')+(amount.estimated?'약 ':'')+mesoText(amount.sum):'—';
-   txt('강화 '+enhanced+'  |  보조 구매 '+mesoText(purchase.amount)+'  |  '+total,540,y,26,'#51596e',970,'center',680);
+   txt('강화 '+enhanced+'  |  '+purchase.label+' 구매 '+mesoText(purchase.amount)+'  |  '+total,540,y,26,'#51596e',970,'center',680);
    return
   }
   txt('당일 강화  '+(line||'기록 없음'),540,y,28,'#51596e',950,'center',680);
-  txt(purchaseText(purchase),540,y+39,28,'#51596e',950,'center',680);
-  txt(total,540,y+79,32,paper.tone[i],950,'center',780);
+  purchase.items.forEach((v,k)=>txt(purchaseText({items:[v]}),540,y+39+k*38,28,'#51596e',950,'center',680));
+  txt(total,540,y+79+38*(purchase.items.length-1),32,paper.tone[i],950,'center',780);
   return
  }
  if(compact){txt([line,total].filter(Boolean).join('   |   '),540,y,26,'#51596e',970,'center',680);return}
@@ -1500,7 +1514,7 @@ function drawCost(person,i,y,compact=false){
  txt(total,540,y+40,32,paper.tone[i],950,'center',780)
 }
 function gearSheet(entries,i,name,empty,a,b){
- const n=entries.length,cols=n>8?2:1,rows=Math.ceil(n/cols),h=Math.min(306,Math.floor((purchaseOn(i)?1580:1620)/Math.max(rows,1)));
+ const n=entries.length,cols=n>8?2:1,rows=Math.ceil(n/cols),h=Math.min(306,Math.floor((1620-40*(purchaseOn(i)?.items.length||0))/Math.max(rows,1)));
  const color=paper.tone[i],accent=paper.accent[i];
  sheetBackground();
  box(48,42,68,10,accent,5);
@@ -2451,7 +2465,8 @@ async function show(d,note='',force=false){
  const idx=days.indexOf(d),a=records[idx+1],b=records[idx];
  if(v!==version)return;
  week=makeWeek(days,records.slice(1));$('weekProgress').textContent='';
- previousCosts=costs;
+ previousCosts=costs.history||[];
+ gearPurchases=datedPurchases(costs.first||[]);
  shownMedals=medals;
  tierInputs.forEach((el,i)=>{
   const event=promotionOn(d,i);
