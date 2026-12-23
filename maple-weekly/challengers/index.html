@@ -1490,18 +1490,14 @@ function costAmount(parts,items){
  const sum=parts.reduce((n,p)=>n+p.sum,0)+items.reduce((n,p)=>n+p.amount,0);
  return (parts.some(p=>p.estimated||p.partial)?'약 ':'')+mesoText(sum)
 }
-function drawCost(person,i,y,compact=false){
+function drawCost(person,i,y){
  if(!person)return;
  const part=costPart(person.spend,$('cost'+i).value.replace(/,/g,''));
  const items=purchaseOn(i)?.items||[];
  const amount=costAmount([part],items);
  const line=items.length?'강화 '+costAmount([part],[])+'  |  구매 : '+items.map(p=>p.item+' '+mesoText(p.amount)).join(' · '):expenseLine(person,i);
  if(!line&&amount==='—')return;
- const total='당일 사용 '+amount+(amount==='—'?'':' 메소');
- if(compact){
-  const summary=items.length?line+'  |  '+total:line?'당일 강화  '+line:total;
-  txt(summary,540,y,26,'#51596e',970,'center',680);
- }else txt(items.length?line+' 메소':'당일 강화  '+line,540,y,28,'#51596e',950,'center',680)
+ txt(items.length?line+' 메소':'당일 강화  '+line,540,y,28,'#51596e',950,'center',680)
 }
 function drawWeekExpenses(i,end){
  const parts=[];
@@ -1669,7 +1665,6 @@ function card(i,y,a,b){
  if(!diff.length)txt(!a?'—':gap?'비교할 프리셋 기록 부족':b?'변경 없음':day.value===start?'첫날 기준 기록':'전날 기록 없음',540,y+766,30,'#62697c',900,'center');
  const shown=diff.slice(0,3),stride=shown.some(e=>weaponSlots.includes(e.slot))?954/Math.max(2,shown.length):318;
  shown.forEach((entry,j)=>miniChange(entry,72+j*stride,y+704,a,b,stride-18,color));
- drawCost(a,i,y+844,true)
 }
 let version=0,active,prior;
 // Player-provided closing percentages. Keep raw API snapshots intact.
