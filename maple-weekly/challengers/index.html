@@ -28,13 +28,13 @@ p,small,#msg,#xpNote{display:block;font-size:13px;color:var(--gray);line-height:
 #methods,#mode{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#F3F2F4;padding:4px;border:0;border-radius:12px;margin:14px 0 0;min-width:0}
 #methods button,#mode span{display:grid;place-items:center;min-height:38px;font-size:14px;color:var(--gray);padding:6px 2px;background:none;border:0;border-radius:9px;font-weight:690}
 #methods [aria-pressed=true],#mode input:checked+span{color:var(--accent);background:white;box-shadow:0 1px 5px #28222819}
-#mode{grid-template-columns:repeat(4,1fr)}#mode label{cursor:pointer;margin:0}
+#mode label{cursor:pointer;margin:0;min-width:0}
 .sr,#mode input{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0;min-height:0}
 #unlock,#refresh,#save{border:0;color:white;background:var(--accent);margin-top:10px;min-height:46px}
 #unlock{margin:10px 0 0!important}#refresh,#lockKeys{background:var(--ink);color:white}#lockKeys{margin-top:12px}
 #refresh:hover:not(:disabled),#unlock:hover:not(:disabled),#save:hover:not(:disabled){filter:brightness(1.13)}
 #save:disabled{opacity:1;color:#6D6B73;background:#F2F1F3}
-.date{margin-top:14px;gap:7px}.date button{flex:0 0 44px;font-size:25px;line-height:1;padding:4px}#day{text-align:center;font-size:15px}
+.date{margin-top:14px;gap:7px}.date button{flex:0 0 44px;font-size:25px;line-height:1;padding:4px}#day{text-align:center;font-size:15px}.date #jumpToday{font-size:13px;flex-basis:48px}#day{min-width:0;flex:1;padding-inline:3px}.date button{min-height:44px}#mode label:nth-of-type(5),#mode label:nth-of-type(6){border-top:1px solid #ecebef;padding-top:12px;margin-top:5px}
 .device{margin-top:14px;gap:6px}.device label{margin:0;font-size:13px}.device button{width:auto;margin-left:auto;font-size:12px;padding:5px;min-height:36px}
 input[type=checkbox]{width:17px;height:17px;margin:0;vertical-align:middle;min-height:0;accent-color:var(--accent)}
 #tools{margin-top:16px}#tools h2{padding:18px 0}#tools summary{justify-content:space-between;padding:14px 0;font-size:15px}
@@ -53,7 +53,7 @@ input::file-selector-button{background:white;border:1px solid var(--line);border
 @media(max-width:390px){#mode{grid-template-columns:1fr 1fr}#day{font-size:13px;padding:6px}.device{flex-wrap:wrap}.panel{padding:0 13px}}
 #preview{scroll-margin-top:12px}
 @media(max-width:800px){#tools{margin-top:0}}
-#mode label:last-child{grid-column:1/-1}
+
 #weekNav{margin-top:12px;padding:10px;border-radius:13px;background:#F8F7F7}
 #weekRange{text-align:center;flex:1;font-size:14px}
 #weekNav .row{gap:4px}#weekNav .row button{width:40px;flex:none;font-size:20px;padding:3px}
@@ -82,12 +82,12 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 #lockKeys:hover{background:#f7f6f6;filter:none}
 #msg{margin-top:9px;font-size:13px}
 #msg:empty{display:none}
-#mode{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;background:none;padding:0;margin-top:12px}
-#mode label{grid-column:span 3}
-#mode label:nth-last-child(-n+4){grid-column:span 3}
+#mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;background:none;padding:0;margin-top:12px}
+
+
 #mode label span{border:1px solid #e4e3e7;border-radius:11px;background:white;min-height:43px;font-size:14px;display:flex;justify-content:center;align-items:center;gap:6px}
 #mode label span:hover{background:#f8f8f9}
-#mode input:checked+span{box-shadow:inset 0 0 0 1px #38373f;border-color:#38373f;background:#f6f5f5;color:#25252b;font-weight:800}
+#mode input:checked+span{box-shadow:inset 0 0 0 1px #38373f;border-color:#38373f;background:#323139;color:white;font-weight:800}
 #mode input[value="0"]+span:before,#mode input[value="1"]+span:before{content:'';width:9px;height:9px;border-radius:50%;background:#f5b942}
 #mode input[value="1"]+span:before{background:#f47fa6}
 #tools summary{font-weight:670}
@@ -111,7 +111,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
  .brand{gap:9px}.brand svg{width:36px;height:36px}h1{font-size:19px}.brand small{font-size:11px}
  #keys,.workflow .step{padding:13px 0}
  #methods,.date,#mode{margin-top:10px}
- #mode label span{font-size:13px;min-height:39px}
+ #mode label span{font-size:13px;min-height:44px}
  #preview{position:static;padding:10px;scroll-margin-top:5px}
  #sheet{max-height:calc(100svh - 105px)}
  .previewTitle{margin:0 0 9px;gap:6px}.previewTitle h2{font-size:14px}
@@ -161,7 +161,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 <small id="local" role="status">개인 컴퓨터에서만 사용해 주세요. 체크하면 갱신 성공 후 이 기기에 저장돼요.</small></div>
 <button id="unlock" style="margin:8px 0">비밀번호로 불러오기</button></details>
 <div class="step"><h2><span class="num">2</span>기록 날짜<span id="dayCount"></span></h2>
-<div class="row date"><button id="prev" aria-label="전날">‹</button><select id="day" aria-label="기록 날짜" disabled></select><button id="next" aria-label="다음 날">›</button></div>
+<div class="row date"><button id="prev" aria-label="전날">‹</button><select id="day" aria-label="기록 날짜" disabled></select><button id="next" aria-label="다음 날">›</button><button id="jumpToday" disabled>오늘</button></div>
 
 <div id="refreshPair" hidden><button id="historyRefresh">전체 기록 불러오기</button><button id="refresh" disabled>실시간 반영하기</button></div>
 <small id="refreshHelp" hidden>전체는 1일차부터 어제까지 빠진 기록과 미마감 기록을 채워요. 실시간은 오늘을 갱신하고 어제 마감을 확인해요.</small>
@@ -172,11 +172,11 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 <button id="nightSwitch" hidden>자동 수집 시작</button></details>
 <div role="status" id="msg"></div><div id="xpNote" role="status"></div>
 </div>
-<div class="step" id="imageChoice"><h2><span class="num">3</span>이미지 선택</h2><fieldset id="mode" disabled><legend class="sr">저장할 이미지</legend><label><input type="radio" name="output" value="shorts" checked><span>숏츠 요약</span></label><label><input type="radio" name="output" value="thumb"><span>숏츠 썸네일</span></label><label><input type="radio" name="output" value="week"><span>주간 그래프</span></label><label><input type="radio" name="output" value=""><span>전체 성장표</span></label><label><input type="radio" name="output" value="0" ><span>오똑 장비</span></label><label><input type="radio" name="output" value="1" ><span>츠죠 장비</span></label><label><input type="radio" name="output" value="week0"><span>오똑 주간 장비</span></label><label><input type="radio" name="output" value="week1"><span>츠죠 주간 장비</span></label></fieldset>
+<div class="step" id="imageChoice"><h2><span class="num">3</span>이미지 선택</h2><fieldset id="mode" disabled><legend class="sr">저장할 이미지</legend><label><input type="radio" name="output" value="shorts" checked><span>숏츠 요약</span></label><label><input type="radio" name="output" value="thumb"><span>숏츠 썸네일</span></label><label><input type="radio" name="output" value=""><span>전체 성장표</span></label><label><input type="radio" name="output" value="week"><span>주간 그래프</span></label><label><input type="radio" name="output" value="0" ><span>오똑 일일 장비</span></label><label><input type="radio" name="output" value="1" ><span>츠죠 일일 장비</span></label><label><input type="radio" name="output" value="week0"><span>오똑 주간 장비</span></label><label><input type="radio" name="output" value="week1"><span>츠죠 주간 장비</span></label></fieldset>
 <div id="weekNav" hidden><div class="row"><button id="backWeek" aria-label="지난주">‹</button><strong id="weekRange"></strong><button id="nextWeek" aria-label="다음 주">›</button></div>
 <small id="weekNote"></small><button id="loadWeek">주간 기록 불러오기</button><div id="weeklyExtras" hidden>
 <div id="gearModes" role="group" aria-label="주간 장비 보기 방식"><button id="gearGrid" aria-pressed="true">성장 리포트</button><button id="gearList" aria-pressed="false">비교표</button></div>
-<label><input type="checkbox" id="changedOnly">달라진 장비만 보기</label><small id="gearHint">부위별 카드에서 왼쪽은 변경 전, 오른쪽은 변경 후예요. 변화가 있는 장비를 먼저 보여주며 강조 테두리로 구분해요. 아이콘 테두리는 잠재 등급이에요. 날짜별 코디가 없으면 등록 이미지나 랭킹 코디를 사용해요. 도전자 세트는 일반 장비로 교체한 경우에만 카드에 표시해요.</small><button id="savePair" disabled>두 사람 PNG 한 번에 저장 (ZIP)</button></div><div id="weekProgress" role="status"></div></div>
+<label><input type="checkbox" id="changedOnly">달라진 장비만 보기</label><small id="gearHint">왼쪽은 변경 전, 오른쪽은 변경 후예요. 날짜별 코디가 없으면 등록 이미지나 랭킹 코디를 사용해요.</small><button id="savePair" disabled>두 사람 PNG 한 번에 저장 (ZIP)</button></div><div id="weekProgress" role="status"></div></div>
 </div>
 </section>
 <section id="tools" class="panel"><h2>세부 설정<span>선택 사항</span></h2>
@@ -202,6 +202,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 <dialog id="full" aria-label="큰 화면 미리보기"><button id="dismiss" aria-label="닫기">×</button><img id="fullImage" alt="선택한 성장 이미지"></dialog>
 <footer>Data based on NEXON Open API</footer></main>
 <script>
+function readLocal(key){try{return localStorage.getItem(key)}catch{return null}}
 'use strict';
 const $=id=>document.getElementById(id), day=$('day'), start='2026-12-17', names=['콩똑','츠탁'], roles=['아크메이지(불,독)','메카닉'];
 // Preserve this character's original browser storage namespace across the rename.
@@ -273,7 +274,7 @@ const selectors=Array.from({length:4},(_,j)=>$('pre'+j));
 function selected(i){return [selectors[i*2].value,selectors[i*2+1].value]}
 selectors.forEach((el,j)=>{
  const id='challengers-preset-'+storageNames[Math.floor(j/2)]+'-'+(j%2);
- const saved=localStorage.getItem(id);if(['1','2','3'].includes(saved))el.value=saved;
+ const saved=readLocal(id);if(['1','2','3'].includes(saved))el.value=saved;
  el.onchange=()=>{
   try{localStorage.setItem(id,el.value);$('savedPre').textContent='선택한 번호를 저장했어요.'}
   catch{$('savedPre').textContent='이 브라우저에 저장할 수 없어요.'}
@@ -370,7 +371,7 @@ const latestPromotion=(name,d)=>promotions.filter(p=>p.name===name&&p.date<=d).a
 const tierKey=(d,i)=>'challengers-s5-tier-'+storageNames[i]+'-'+d+(promotionOn(d,i)?'-confirmed'+(names[i]==='콩똑'?'-'+promotionOn(d,i).rank:''):'');
 function chosenTier(d,i){
  try{
-  const v=localStorage.getItem(tierKey(d,i));
+  const v=readLocal(tierKey(d,i));
   return v&&tiers[v]?v:''
  }catch{return ''}
 }
@@ -844,7 +845,7 @@ async function migrateManualArt(){
   const marker='manual-date-migrated-'+storageNames[i];
   if(await record('get',null,marker))continue;
   const d=today(),blob=await record('get',null,'challenger-art-'+storageNames[i]);
-  if(blob&&localStorage.getItem('manual-first-'+storageNames[i])==='1'&&!await record('get',null,manualKey(d,i))){
+  if(blob&&readLocal('manual-first-'+storageNames[i])==='1'&&!await record('get',null,manualKey(d,i))){
    const im=await customArt(blob);await storeManualArt(d,i,blob,true,im)
   }
   await record('put',true,marker)
@@ -889,7 +890,17 @@ function artStatus(d=day.value){
 const styleButtons=names.map((_,i)=>$('look'+i));
 const mode=$('mode');
 const initialView=new URLSearchParams(location.search).get('view');
-if(['week','week0','week1','thumb'].includes(initialView))mode.querySelector('[value='+initialView+']').checked=true;
+const viewNames={shorts:'shorts',thumb:'thumb',week:'week',full:'',0:'0',1:'1',week0:'week0',week1:'week1'};
+if(Object.hasOwn(viewNames,initialView))mode.querySelector('[value="'+viewNames[initialView]+'"]').checked=true;
+function syncView(){
+ try{
+ const url=new URL(location.href);
+ url.searchParams.set('view',mode.value||'full');
+ if(day.value&&day.value!==today())url.searchParams.set('day',day.value);
+ else url.searchParams.delete('day');
+ if(url.href!==location.href)history.replaceState(history.state,'',url.href)
+ }catch{}
+}
 Object.defineProperty(mode,'value',{get:()=>mode.querySelector(':checked').value});
 const costRefresh=$('costRefresh');
 const styleLocks=[$('historyRefresh'),$('loadWeek'),$('backWeek'),$('nextWeek'),$("xpFix"),costRefresh,mode,...tierInputs,...styleButtons,...[0,1].flatMap(i=>[$('file'+i),$('reset'+i),$('prefer'+i)])];
@@ -898,7 +909,7 @@ const sourceTime=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minut
 async function refreshLook(i){
  const key=getKey(i),d=day.value;
  if(!key){msg.textContent=names[i]+' API 키를 입력해 주세요.';needKey(i);return}
- const locks=[...styleLocks,...selectors,day,$('prev'),$('next'),refresh];
+ const locks=[...styleLocks,...selectors,day,$('prev'),$('next'),$('jumpToday'),refresh];
  locks.forEach(el=>el.disabled=true);
  const v=++version;save.disabled=true;
  msg.textContent=names[i]+' 코디 조회 중…';
@@ -1192,7 +1203,7 @@ function updateSave(){
  $('previewState').textContent=weekly?'주간 성장 그래프':mode.querySelector(':checked + span').textContent;
 
 }
-mode.onchange=prepareGear;
+mode.onchange=()=>{syncView();return prepareGear()};
 function selectGearView(grid){
  $('gearGrid').setAttribute('aria-pressed',String(grid));
  $('gearList').setAttribute('aria-pressed',String(!grid));
@@ -1440,7 +1451,7 @@ function purchaseOn(i){
 function purchaseText(p){return p.items.map(v=>v.item+' 구매 '+mesoText(v.amount)+' 메소 · '+v.options).join(' / ')}
 function displayCosts(){
  names.forEach((_,i)=>{
-  const person=active?.people[i],saved=localStorage.getItem(costKey(i));
+  const person=active?.people[i],saved=readLocal(costKey(i));
   const field=$('cost'+i);field.disabled=!person;field.value=saved?Number(saved).toLocaleString('ko-KR'):'';
   $('costDetails'+i).textContent=!person?.spend?'선택일 갱신 후 자동 계산해요.':['스타포스','잠재'].map((title,j)=>{
    const v=person.spend[j];
@@ -1478,7 +1489,7 @@ async function costsBefore(d){
   const parts=[];
   for(let date=start;date<d;date=shift(date,1)){
    let manual=null;
-   try{manual=localStorage.getItem(costKey(i,date))}catch{}
+   try{manual=readLocal(costKey(i,date))}catch{}
    parts.push(costPart(rows.get(date)?.[i],manual))
   }
   return parts
@@ -1515,7 +1526,7 @@ function drawWeekExpenses(i,end){
  const parts=[];
  for(let j=0;j<week.days.length&&week.days[j]<=end;j++){
   const d=week.days[j];let manual=null;
-  try{manual=d===day.value?$('cost'+i).value.replace(/,/g,''):localStorage.getItem(costKey(i,d))}catch{}
+  try{manual=d===day.value?$('cost'+i).value.replace(/,/g,''):readLocal(costKey(i,d))}catch{}
   parts.push(costPart(week.records[j]?.people?.[i]?.spend,manual))
  }
  const items=gearPurchases.filter(p=>p.name===names[i]&&p.date<=end);
@@ -1664,12 +1675,12 @@ function card(i,y,a,b){
  if(d)txt(d,x,y+350,32,color,w,'left',730);
  });
  box(72,y+385,686,19,'#edeef2',10);if(a?.rate>0)box(72,y+385,686*Math.min(1,a.rate/100),19,bright,10);
- txt('EXP  '+(a?a.rate.toFixed(2)+'%':'—'),1008,y+395,32,color,224,'right');
+ txt('EXP  '+(Number.isFinite(a?.rate)?a.rate.toFixed(2)+'%':'—'),1008,y+395,32,color,224,'right');
  const list=a?.symbols||[],diff=changes(a,b);
  function title(t,h,n){box(72,y+h-4,936,2,'#edeef2',1);box(72,y+h+22,8,32,bright,4);txt(t,94,y+h+39,37,'#252737',480,'left',780);txt(n,1008,y+h+39,30,color,480,'right')}
  title('심볼 성장',425,a?'장착 '+list.length+'개':'');
  if(!list.length)txt(a?'장착 심볼 없음':'저장된 기록이 없어요',540,y+549,30,'#62697c',900,'center');
- list.forEach((s,j)=>{let w=980/list.length,x=50+w*(j+.5),old=b?.symbols.find(v=>v.name===s.name),inc=old?s.lv-old.lv:0;
+ list.forEach((s,j)=>{let w=980/list.length,x=50+w*(j+.5),old=b?.symbols?.find(v=>v.name===s.name),inc=old?s.lv-old.lv:0;
  if(!pic(s.icon,x-30,y+491,Math.min(w-3,60)))txt(s.name.split(':').pop().trim(),x,y+521,26,color,w-4,'center');
  txt('Lv.'+s.lv,x,y+574,31,'#20212a',w-4,'center');if(inc||b&&!old)txt(old?delta(inc):'신규',x,y+610,29,color,w-3,'center')});
  const gap=a&&b&&(!a.gear||!b.gear)?'장비':'';
@@ -1822,7 +1833,7 @@ function dailyThumbnail(d){
   center(level?'Lv. '+level:'Lv. —',x,950,50,ink,411,800);
   center(power===null?'—':count(power),x,1032,62,ink,419,900);
   center(gain===null?'최고 전투력':delta(gain),x,1105,43,tone[i],411,800);
-  box(l+16,1152,438,81,25,'#FFFFFF');
+  box(l+16,1152,438,81,'#FFFFFF',25);
   center(meso,x,1193,43,ink,407,800);
   const y=1287;
   center('장비 변화'+(items?.length>6?'  ·  외 '+(items.length-6)+'개':''),x,y,37,muted,412,750);
@@ -2572,10 +2583,25 @@ function keyState(){
 $('keys').ontoggle=()=>{if(!refresh.disabled)keyState()};
 names.forEach((_,i)=>$('key'+i).addEventListener('input',keyState));
 const msg=$('msg'),save=$('save'),refresh=$('refresh');
-async function show(d,note='',force=false){
+async function show(d,note='',force=false){ 
+ const v=++version;
+ $('jumpToday').disabled=true;
+ try{await showRecord(d,note,force,v)}
+ catch(error){
+ if(v!==version)return;
+ console.error(error);
+ c.clearRect(0,0,canvas.width,canvas.height);
+ day.disabled=false;mode.disabled=save.disabled=$('savePair').disabled=true;
+ $('prev').disabled=!day.value||day.value<=start;
+ $('next').disabled=!day.value||day.value>=today();
+ $('previewState').textContent='조회 실패';
+ msg.textContent='기록을 표시하지 못했어요. 날짜를 다시 선택하거나 오늘 버튼을 눌러 주세요.';
+ }finally{if(v===version)$('jumpToday').disabled=false}
+}
+async function showRecord(d,note,force,v){
  tierInputs.forEach(el=>el.disabled=true);
  ++gearRequest;gearLoading=false;$('savePair').disabled=true;
- costRefresh.disabled=true;mode.disabled=true;$('cost0').disabled=$('cost1').disabled=true;const v=++version;const last=today();d=d>=start&&d<=last&&Number.isFinite(Date.parse(d))&&shift(d,0)===d?d:last;
+ costRefresh.disabled=true;mode.disabled=true;$('cost0').disabled=$('cost1').disabled=true;const last=today();d=d>=start&&d<=last&&Number.isFinite(Date.parse(d))&&shift(d,0)===d?d:last;
  day.disabled=true;
  save.disabled=true;$('prev').disabled=d<=start;$('next').disabled=d>=last;
  const days=weekDates(d);
@@ -2606,7 +2632,7 @@ async function show(d,note='',force=false){
   const label=date.slice(5).replace('-','.')+' ('+'일월화수목금토'[new Date(date).getUTCDay()]+')';
   options.push(new Option((date===last?'오늘 · ':'')+label+(date===changeDate?' · 자유전직':'')+(savedDays.has(date)?' · 저장됨':''),date))
  }
- day.replaceChildren(...options);day.value=d;day.disabled=false;
+ day.replaceChildren(...options);day.value=d;day.disabled=false;if(initialView||new URLSearchParams(location.search).has("day")||d!==last)syncView();
  const shownName=profileAt(0,d).name;
  $('tierName0').textContent=shownName;
  $('lookName0').textContent='오똑 · '+shownName;
@@ -2628,12 +2654,12 @@ async function show(d,note='',force=false){
  const looks=await Promise.all(names.map((_,i)=>record('get',null,lookKey(d,i)).catch(()=>null)));
  if(v!==version)return;
  const lookPeople=names.map((_,i)=>lookSource(a,looks[i],i));
- if(a)a.people.forEach((p,i)=>{
+ (a?.people||[]).forEach((p,i)=>{if(!p)return;
  const current=viewPerson(p,i,d),prev=viewPerson(b?.people[i],i,shift(d,-1));
  if(!p.sets||prev&&!prev.sets)msg.textContent+=' · '+names[i]+' 기존 기록은 선택일 갱신이 필요해요.';
  else if(!current.gear||!current.ability||missing(current,prev))msg.textContent+=' · '+names[i]+' '+(missing(current,prev||current))+' 프리셋 미설정 또는 조회 불가';
  });
- const urls=(a?.people||[]).flatMap((p,i)=>[...p.symbols.map(s=>s.icon),...changes(viewPerson(p,i,d),viewPerson(b?.people[i],i,shift(d,-1))).flatMap(({g,o})=>[g?.icon,o?.icon])]).filter(Boolean);
+ const urls=(a?.people||[]).flatMap((p,i)=>[...(p?.symbols||[]).map(s=>s?.icon),...changes(viewPerson(p,i,d),viewPerson(b?.people[i],i,shift(d,-1))).flatMap(({g,o})=>[g?.icon,o?.icon])]).filter(Boolean);
  const medalUrls=shownMedals.filter(m=>m&&!tierArt[m.rank]?.naturalWidth).map(m=>m.icon).filter(Boolean);
  const loadCharacter=async(p,i)=>{
   let sprite;
@@ -2654,7 +2680,12 @@ async function show(d,note='',force=false){
  mode.disabled=false;draw();updateSave();
  if(urls.some(u=>!pics.has(u)))msg.textContent+=' · 일부 아이콘을 불러오지 못했어요.'
 }
-day.onfocus=()=>{if(day.options[0]?.value!==today())show(day.value)};
+$('jumpToday').onclick=()=>show(today());
+function checkNewDay(){
+ if(!document.hidden&&!day.disabled&&day.options.length&&day.options[0].value!==today())show(day.value)
+}
+document.addEventListener('visibilitychange',checkNewDay);
+window.addEventListener('focus',checkNewDay);
 day.onchange=()=>show(day.value);
 $('prev').onclick=()=>show(shift(day.value,-1));$('next').onclick=()=>show(shift(day.value,1));
 
@@ -2877,7 +2908,7 @@ restore();
 costRefresh.onclick=async()=>{
  const d=day.value,keys=names.map((_,i)=>getKey(i));
  if(!active||!keys.some(Boolean)){needKey(0);msg.textContent='조회할 캐릭터의 API 키가 필요해요.';return}
- const locks=[...selectors,...styleLocks,remember,forget,$('key0'),$('key1'),day,$('prev'),$('next'),refresh,save];
+ const locks=[...selectors,...styleLocks,remember,forget,$('key0'),$('key1'),day,$('prev'),$('next'),$('jumpToday'),refresh,save];
  locks.forEach(el=>el.disabled=true);++version;
  msg.textContent=d+' 강화 이력 조회 중…';
  const report=[];
@@ -2926,7 +2957,7 @@ async function repairXp(d){
  if(refresh.disabled){xpTimer=setTimeout(()=>repairXp(d),3000);return}
  waitingDay='';
  const keys=names.map((_,i)=>getKey(i));
- const locks=[...styleLocks,day,$('prev'),$('next'),refresh,save,...selectors];
+ const locks=[...styleLocks,day,$('prev'),$('next'),$('jumpToday'),refresh,save,...selectors];
  locks.forEach(el=>el.disabled=true);
  xpNote.textContent=d+' 마감 경험치·장비 조회 중…';
  try{
@@ -2958,7 +2989,7 @@ async function refreshRecords(history){
   msg.textContent=$('manualKeys').hidden?'비밀번호로 불러오거나 API 키를 직접 입력하세요.':names[missing]+' API 키를 입력해 주세요.';
   needKey(missing);return
  }
- const locks=[...selectors,...styleLocks,remember,forget,$('key0'),$('key1'),day,$('prev'),$('next'),refresh,save];
+ const locks=[...selectors,...styleLocks,remember,forget,$('key0'),$('key1'),day,$('prev'),$('next'),$('jumpToday'),refresh,save];
  locks.forEach(el=>el.disabled=true);++version;
  const yesterday=shift(current,-1),pending=yesterday>=start&&Date.now()<closeTime(yesterday);
  const last=pending?shift(yesterday,-1):yesterday;
@@ -3032,7 +3063,7 @@ $('loadWeek').onclick=async()=>{
  const keys=names.map((_,i)=>getKey(i)),missing=keys.findIndex(k=>!k);
  if(missing>=0){needKey(missing);return}
  const targets=weekTargets(),selected=day.value,ids={},current=today();
- const locks=[...selectors,...styleLocks,remember,forget,$('key0'),$('key1'),day,$('prev'),$('next'),refresh,save];
+ const locks=[...selectors,...styleLocks,remember,forget,$('key0'),$('key1'),day,$('prev'),$('next'),$('jumpToday'),refresh,save];
  locks.forEach(el=>el.disabled=true);++version;
  let done=0,report='';
  try{
