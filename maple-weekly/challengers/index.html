@@ -1491,30 +1491,27 @@ function cumulativeCost(person,i){
  const parts=[...(previousCosts[i]||[costPart(null,null)]),costPart(person?.spend,$('cost'+i).value.replace(/,/g,'')),...purchases.map(p=>costPart(null,p.amount))];
  if(!parts.some(p=>p.known))return '누적 사용 메소 · 기록 없음';
  const sum=parts.reduce((n,p)=>n+p.sum,0);
- return '누적 사용'+(parts.some(p=>p.partial)?' (확인분)':'')+'  '+(parts.some(p=>p.estimated)?'약 ':'')+mesoText(sum)+' 메소'
+ return '누적 사용  '+(parts.some(p=>p.estimated||p.partial)?'약 ':'')+mesoText(sum)+' 메소'
 }
 function drawCost(person,i,y,compact=false){
- const line=expenseLine(person,i);
  if(!person)return;
  const total=cumulativeCost(person,i),purchase=purchaseOn(i);
+ let line=expenseLine(person,i);
  if(purchase){
-  if(compact){
-   const amount=costPart(person.spend,$('cost'+i).value.replace(/,/g,''));
-   const enhanced=amount.known?(amount.partial?'확인분 ':'')+(amount.estimated?'약 ':'')+mesoText(amount.sum):'—';
-   txt('강화 '+enhanced+'  |  '+purchase.label+' 구매 '+mesoText(purchase.amount)+'  |  '+total,540,y,26,'#51596e',970,'center',680);
-   return
-  }
-  txt('당일 강화  '+(line||'기록 없음'),540,y,28,'#51596e',950,'center',680);
-  purchase.items.forEach((v,k)=>txt(purchaseText({items:[v]}),540,y+39+k*38,28,'#51596e',950,'center',680));
-  txt(total,540,y+79+38*(purchase.items.length-1),32,paper.tone[i],950,'center',780);
+  const amount=costPart(person.spend,$('cost'+i).value.replace(/,/g,''));
+  const enhanced=amount.known?((amount.estimated||amount.partial?'약 ':'')+mesoText(amount.sum)):'—';
+  const items=purchase.items.map(v=>v.item+' '+mesoText(v.amount));
+  line='당일 강화 '+enhanced+'   |   '+items.join(' · ')+' 메소'
+ }else if(line&&!compact)line='당일  '+line;
+ if(compact){
+  txt([line,total].filter(Boolean).join('   |   '),540,y,26,'#51596e',970,'center',680);
   return
  }
- if(compact){txt([line,total].filter(Boolean).join('   |   '),540,y,26,'#51596e',970,'center',680);return}
- if(line)txt('당일  '+line,540,y,28,'#51596e',950,'center',680);
- txt(total,540,y+40,32,paper.tone[i],950,'center',780)
+ if(line)txt(line,540,y,28,'#51596e',950,'center',680);
+ txt(total,540,y+42,34,paper.tone[i],950,'center',780)
 }
 function gearSheet(entries,i,name,empty,a,b){
- const n=entries.length,cols=n>8?2:1,rows=Math.ceil(n/cols),h=Math.min(306,Math.floor((1620-40*(purchaseOn(i)?.items.length||0))/Math.max(rows,1)));
+ const n=entries.length,cols=n>8?2:1,rows=Math.ceil(n/cols),h=Math.min(306,Math.floor(1620/Math.max(rows,1)));
  const color=paper.tone[i],accent=paper.accent[i];
  sheetBackground();
  box(48,42,68,10,accent,5);
