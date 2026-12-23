@@ -1790,35 +1790,36 @@ function dailyThumbnail(d){
  const date=weekly?mmdd(from)+' – '+mmdd(d):mmdd(d);
  box(0,0,1080,1920,'#FFFCF7',0);
  box(0,0,540,31,'#FDD06A',0);box(540,0,540,31,'#FF83B1',0);
- box(249,168,582,82,ink,41);
- center('챌린저스  S5   ·   '+date,540,210,42,'white',520,800);
- center(n+'일차'+(weekly?'  주간 결산':n===1?'  첫 출발':'  성장 기록'),540,361,119,ink,961,900);
+ // Keep content inside the central 4:5 crop of the 9:16 export.
+ box(249,310,582,68,ink,34);
+ center('챌린저스  S5   ·   '+date,540,344,39,'white',520,800);
+ center(n+'일차'+(weekly?'  주간 결산':n===1?'  첫 출발':'  성장 기록'),540,449,104,ink,961,900);
  rows.forEach(({power,gain,items},i)=>{
   const x=287+506*i,l=x-235;
-  box(l,477,470,720,51,light[i],0);
-  c.save();c.beginPath();c.roundRect(l,477,470,720,51);c.clip();
-  box(l,477,470,105,i?'#FF9ABF':'#FDD06A',0);
-  center(i?'츠죠':'오똑',x,531,64,ink,406,900);
-  c.save();c.translate(x,755);c.scale(1.55,1.55);c.translate(-878,-110);drawCharacter(i,0);c.restore();
+  box(l,525,470,538,51,light[i],0);
+  c.save();c.beginPath();c.roundRect(l,525,470,538,51);c.clip();
+  box(l,525,470,79,i?'#FF9ABF':'#FDD06A',0);
+  center(i?'츠죠':'오똑',x,565,54,ink,406,900);
+  c.save();c.translate(x,718);c.scale(1.12,1.12);c.translate(-878,-110);drawCharacter(i,0);c.restore();
   c.restore();
-  center(profileLabel(i,d),x,956,39,tone[i],418,750);
-  center(power===null?'—':count(power),x,1051,66,ink,419,900);
-  center(gain===null?'최고 전투력':delta(gain),x,1137,46,tone[i],411,800);
-  const y=1511;
+  center(profileLabel(i,d),x,863,38,tone[i],418,750);
+  center(power===null?'—':count(power),x,940,62,ink,419,900);
+  center(gain===null?'최고 전투력':delta(gain),x,1016,43,tone[i],411,800);
+  const y=1336;
   center('장비 변화'+(items?.length>3?'  ·  외 '+(items.length-3)+'개':''),x,y,37,muted,412,750);
   if(!items?.length)center(items?'변경 없음':n===1?'첫날 기록':'비교 기록 없음',x,y+91,35,muted,400,650);
   items?.slice(0,3).forEach((e,j)=>{
-   const g=e.g||e.o,cy=y+85+j*81,tag=thumbLegend(e);
-   box(l,cy-36,470,72,'#FFFFFF',18,paper.rule);
+   const g=e.g||e.o,cy=y+68+j*76,tag=thumbLegend(e);
+   box(l,cy-35,470,70,'#FFFFFF',18,paper.rule);
    if(g.icon)pic(g.icon,l+10,cy-27,54);
    const label=tag||e.kind.split(' · ')[0];
    txt(g.name||shortSlot(e.slot),l+73,cy,32,ink,tag.startsWith('에디')?226:267,'left',700);
    txt(label,l+455,cy,27,tag?'#007653':tone[i],tag.startsWith('에디')?146:106,'right',750)
   })
  });
- box(52,1230,976,226,44,ink);
- center(gain===null?'두 사람 합산 전투력':weekly?'한 주간 전투력 변화 합계':'오늘 전투력 변화 합계',540,1290,42,'#FFFFFF',870,700);
- center(gain!==null?delta(gain):power!==null?count(power):'기록 부족',540,1385,102,'#FFDB77',900,900);
+ box(52,1085,976,194,44,ink);
+ center(gain===null?'두 사람 합산 전투력':weekly?'한 주간 전투력 변화 합계':'오늘 전투력 변화 합계',540,1135,39,'#FFFFFF',870,700);
+ center(gain!==null?delta(gain):power!==null?count(power):'기록 부족',540,1218,94,'#FFDB77',900,900);
  paint()
 }
 function shorts(d){
