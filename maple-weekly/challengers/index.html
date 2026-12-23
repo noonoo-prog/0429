@@ -1485,30 +1485,45 @@ async function costsBefore(d){
  });
  return {history,first}
 }
-function cumulativeCost(person,i){
- const purchases=gearPurchases.filter(p=>p.name===names[i]&&p.date<=day.value);
- if(!previousCosts[i]&&!purchases.length)return '누적 사용 메소 · 조회 필요';
- const parts=[...(previousCosts[i]||[costPart(null,null)]),costPart(person?.spend,$('cost'+i).value.replace(/,/g,'')),...purchases.map(p=>costPart(null,p.amount))];
- if(!parts.some(p=>p.known))return '누적 사용 메소 · 기록 없음';
- const sum=parts.reduce((n,p)=>n+p.sum,0);
- return '누적 사용  '+(parts.some(p=>p.estimated||p.partial)?'약 ':'')+mesoText(sum)+' 메소'
+function costAmount(parts,items){
+ if(!items.length&&!parts.some(p=>p.known))return '—';
+ const sum=parts.reduce((n,p)=>n+p.sum,0)+items.reduce((n,p)=>n+p.amount,0);
+ return (parts.some(p=>p.estimated||p.partial)?'약 ':'')+mesoText(sum)
 }
 function drawCost(person,i,y,compact=false){
  if(!person)return;
- const total=cumulativeCost(person,i),purchase=purchaseOn(i);
- let line=expenseLine(person,i);
- if(purchase){
-  const amount=costPart(person.spend,$('cost'+i).value.replace(/,/g,''));
-  const enhanced=amount.known?((amount.estimated||amount.partial?'약 ':'')+mesoText(amount.sum)):'—';
-  const items=purchase.items.map(v=>v.item+' '+mesoText(v.amount));
-  line='강화 '+enhanced+' | 구매 : '+items.join(' · ')+' 메소'
- }else if(line&&!compact)line='당일  '+line;
+ const part=costPart(person.spend,$('cost'+i).value.replace(/,/g,''));
+ const items=purchaseOn(i)?.items||[];
+ const amount=costAmount([part],items);
+ const line=items.length?'강화 '+costAmount([part],[])+'  |  구매 : '+items.map(p=>p.item+' '+mesoText(p.amount)).join(' · '):expenseLine(person,i);
+ if(!line&&amount==='—')return;
+ const total='당일 사용 '+amount+(amount==='—'?'':' 메소');
  if(compact){
-  txt([line,total].filter(Boolean).join('   |   '),540,y,26,'#51596e',970,'center',680);
-  return
+  const summary=items.length?line+'  |  '+total:line?'당일 강화  '+line:total;
+  txt(summary,540,y,26,'#51596e',970,'center',680);
+ }else txt(items.length?line+' 메소':'당일 강화  '+line,540,y,28,'#51596e',950,'center',680)
+}
+function drawWeekExpenses(i,end){
+ const parts=[];
+ for(let j=0;j<week.days.length&&week.days[j]<=end;j++){
+  const d=week.days[j];let manual=null;
+  try{manual=d===day.value?$('cost'+i).value.replace(/,/g,''):localStorage.getItem(costKey(i,d))}catch{}
+  parts.push(costPart(week.records[j]?.people?.[i]?.spend,manual))
  }
- if(line)txt(line,540,y,28,'#51596e',950,'center',680);
- txt(total,540,y+42,34,paper.tone[i],950,'center',780)
+ const items=gearPurchases.filter(p=>p.name===names[i]&&p.date<=end);
+ const bought=items.filter(p=>p.date>=week.days[0]);
+ const prior=previousCosts[i]?.slice(0,week.index*7);
+ const lifetime=prior?.length===week.index*7?costAmount([...prior,...parts],items):'—';
+ const money=v=>v==='—'?v:v+' 메소';
+ const {ink,muted,tone,light}=paper;
+ box(32,1704,1016,188,'#FFFFFF',20,paper.rule);
+ box(44,1716,992,58,light[i],13);
+ txt('주간 사용  '+mmdd(week.days[0])+' ~ '+mmdd(end),66,1745,30,tone[i],450,'left',800);
+ txt(money(costAmount(parts,bought)),1014,1745,35,tone[i],490,'right',800);
+ const detail=bought.length?bought.map(p=>p.item+' '+mesoText(p.amount)).join(' · '):'없음';
+ txt('강화 '+costAmount(parts,[])+'   |   구매 : '+detail,66,1807,26,ink,948,'left',650);
+ txt('시즌 누적',66,1856,27,muted,250,'left',700);
+ txt(money(lifetime),1014,1856,29,ink,710,'right',700)
 }
 function gearSheet(entries,i,name,empty,a,b){
  const n=entries.length,cols=n>8?2:1,rows=Math.ceil(n/cols),h=Math.min(306,Math.floor(1620/Math.max(rows,1)));
@@ -2194,9 +2209,9 @@ function weeklyInventory(r,changed,only){
    total+=count*step+10;
    return {left,right,slot,change,nameRows,names,main,count}
   });
-  if(total<=1352||size<=10)break
+  if(total<=1150||size<=10)break
  }
- const pad=Math.min(24,Math.floor((1352-total)/entries.length));
+ const pad=Math.min(24,Math.floor((1150-total)/entries.length));
  let y=534;
  entries.forEach((e,k)=>{
   const {left,right,slot,change,nameRows,names,main,count}=layout[k];
@@ -2250,13 +2265,14 @@ function weeklyGearSheet(i){
  const end=r.endDate||r.startDate,transition=crossesChange(i,r.startDate,end);
  txt(gearWeekLabel(r),235,165,34,muted,455);
 
+ drawWeekExpenses(i,week.days[6]<today()?week.days[6]:today());
  if(r.ready&&gridSelected()&&(!only||changed.length))return weeklyInventory(r,changed,only);
  if(!r.ready||!entries.length){
   txt(r.missing||'기간 중 장비 변화가 없어요',540,907,48,ink,956,'center',800);
   txt(!r.ready?'주간 기록과 장비 프리셋을 확인해 주세요.':'목요일과 비교한 결과예요.',540,989,34,muted,960,'center');
   return
  }
- const step=Math.min(165,Math.floor(1508/entries.length)),bottom=323+entries.length*step;
+ const step=Math.min(165,Math.floor(1295/entries.length)),bottom=323+entries.length*step;
  const dense=step<70;
  box(41,257,998,bottom-257+8,'white',26);
  box(48,264,984,59,tint,20);
@@ -2458,7 +2474,7 @@ async function show(d,note='',force=false){
  day.disabled=true;
  save.disabled=true;$('prev').disabled=d<=start;$('next').disabled=d>=last;
  const days=weekDates(d);
- const [records,dates,medals,costs]=await Promise.all([Promise.all([shift(days[0],-1),...days].map(t=>t>=start&&t<=last?data('get',t):null)),data('getAllKeys'),medalsUntil(d).catch(()=>resolveTiers(d)),costsBefore(d).catch(()=>[]),ready]);
+ const [records,dates,medals,costs]=await Promise.all([Promise.all([shift(days[0],-1),...days].map(t=>t>=start&&t<=last?data('get',t):null)),data('getAllKeys'),medalsUntil(d).catch(()=>resolveTiers(d)),costsBefore(days[6]<last?days[6]:last).catch(()=>[]),ready]);
  const idx=days.indexOf(d),a=records[idx+1],b=records[idx];
  if(v!==version)return;
  week=makeWeek(days,records.slice(1));$('weekProgress').textContent='';
