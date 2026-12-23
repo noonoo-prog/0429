@@ -1410,7 +1410,7 @@ function expenseLine(person,i){
 names.forEach((name,i)=>{
  const label=document.createElement('label'),info=document.createElement('p'),input=document.createElement('input');
  label.textContent=(i?'츠죠':'오똑')+' · '+name;label.htmlFor=input.id='cost'+i;
- info.id='costDetails'+i;input.inputMode='numeric';input.placeholder='실제 합계 입력 (선택)';
+ info.id='costDetails'+i;input.inputMode='numeric';input.placeholder='강화비만 입력 (구매비 제외)';
  input.setAttribute('aria-label',name+' 스타포스와 잠재 합계 메소');
  input.oninput=()=>{
   const raw=input.value.replace(/[^0-9]/g,'').slice(0,15);
@@ -1421,6 +1421,9 @@ names.forEach((name,i)=>{
  };
  $('mesoBody').append(label,info,input)
 });
+const gearPurchases=[{name:'츠탁',date:'2026-12-23',item:'보조무기',options:'잡레전 · 에디 잡에픽',amount:2200000000}];
+function purchaseOn(i){return gearPurchases.find(p=>p.name===names[i]&&p.date===day.value)}
+function purchaseText(p){return p.item+' 구매  '+mesoText(p.amount)+' 메소  ·  구매 당시 '+p.options}
 function displayCosts(){
  names.forEach((_,i)=>{
   const person=active?.people[i],saved=localStorage.getItem(costKey(i));
@@ -1431,7 +1434,9 @@ function displayCosts(){
    const sum=(v.total?'약 ':'')+v.total.toLocaleString('ko-KR')+' 메소';
    const missing=(v.missing||[]).map(([name,n])=>'  '+name+' 미확인 '+n+'회').join('\n');
    return title+' '+v.tries+'회 · '+(!v.unknown?sum:(v.unknown<v.tries?'확인분 '+sum+' · ':'')+v.unknown+'회 제외')+(missing?'\n'+missing:'')
-  }).join('\n')
+  }).join('\n');
+  const purchase=purchaseOn(i);
+  if(purchase)$('costDetails'+i).textContent+='\n'+purchaseText(purchase)+' (강화비와 별도 합산)'
  })
 }
 let previousCosts=[];
@@ -1465,8 +1470,9 @@ async function costsBefore(d){
  })
 }
 function cumulativeCost(person,i){
- if(!previousCosts[i])return '누적 사용 메소 · 조회 필요';
- const parts=[...previousCosts[i],costPart(person?.spend,$('cost'+i).value.replace(/,/g,''))];
+ const purchases=gearPurchases.filter(p=>p.name===names[i]&&p.date<=day.value);
+ if(!previousCosts[i]&&!purchases.length)return '누적 사용 메소 · 조회 필요';
+ const parts=[...(previousCosts[i]||[costPart(null,null)]),costPart(person?.spend,$('cost'+i).value.replace(/,/g,'')),...purchases.map(p=>costPart(null,p.amount))];
  if(!parts.some(p=>p.known))return '누적 사용 메소 · 기록 없음';
  const sum=parts.reduce((n,p)=>n+p.sum,0);
  return '누적 사용'+(parts.some(p=>p.partial)?' (확인분)':'')+'  '+(parts.some(p=>p.estimated)?'약 ':'')+mesoText(sum)+' 메소'
@@ -1474,13 +1480,25 @@ function cumulativeCost(person,i){
 function drawCost(person,i,y,compact=false){
  const line=expenseLine(person,i);
  if(!person)return;
- const total=cumulativeCost(person,i);
+ const total=cumulativeCost(person,i),purchase=purchaseOn(i);
+ if(purchase){
+  if(compact){
+   const amount=costPart(person.spend,$('cost'+i).value.replace(/,/g,''));
+   const enhanced=amount.known?(amount.partial?'확인분 ':'')+(amount.estimated?'약 ':'')+mesoText(amount.sum):'—';
+   txt('강화 '+enhanced+'  |  보조 구매 '+mesoText(purchase.amount)+'  |  '+total,540,y,26,'#51596e',970,'center',680);
+   return
+  }
+  txt('당일 강화  '+(line||'기록 없음'),540,y,28,'#51596e',950,'center',680);
+  txt(purchaseText(purchase),540,y+39,28,'#51596e',950,'center',680);
+  txt(total,540,y+79,32,paper.tone[i],950,'center',780);
+  return
+ }
  if(compact){txt([line,total].filter(Boolean).join('   |   '),540,y,26,'#51596e',970,'center',680);return}
  if(line)txt('당일  '+line,540,y,28,'#51596e',950,'center',680);
  txt(total,540,y+40,32,paper.tone[i],950,'center',780)
 }
 function gearSheet(entries,i,name,empty,a,b){
- const n=entries.length,cols=n>8?2:1,rows=Math.ceil(n/cols),h=Math.min(306,Math.floor(1620/Math.max(rows,1)));
+ const n=entries.length,cols=n>8?2:1,rows=Math.ceil(n/cols),h=Math.min(306,Math.floor((purchaseOn(i)?1580:1620)/Math.max(rows,1)));
  const color=paper.tone[i],accent=paper.accent[i];
  sheetBackground();
  box(48,42,68,10,accent,5);
