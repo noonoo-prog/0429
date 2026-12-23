@@ -1385,7 +1385,7 @@ function miniChange(e,x,y,a,b,w,color){
  equipTile(e.g,a?.job,x+235,y+75,132,86,true);
  moveArrow(x+150,y+75,22)
 }
-const costKey=i=>'challenger-cost-'+day.value+'-'+storageNames[i];
+const costKey=(i,date=day.value)=>'challenger-cost-'+date+'-'+storageNames[i];
 function mesoText(n){
  if(n<10000)return n.toLocaleString('ko-KR');
  return count(n)
@@ -1434,19 +1434,60 @@ function displayCosts(){
   }).join('\n')
  })
 }
-function drawCost(person,i,y){
+let previousCosts=[];
+function costPart(spend,manual){
+ if(manual!=null&&manual!==''&&Number.isFinite(Number(manual)))return {sum:Number(manual),partial:false,estimated:false,known:true};
+ const [sf,pot]=spend||[],items=[sf,pot].filter(Boolean);
+ return {sum:items.reduce((n,v)=>n+Number(v.total||0),0),partial:items.length<2||items.some(v=>v.unknown>0),estimated:items.some(v=>v.total>0),known:items.some(v=>!v.unknown||v.total>0)}
+}
+async function costsBefore(d){
+ const rows=new Map();
+ if(d>start){
+  const base=await db;
+  await new Promise((resolve,reject)=>{
+   const tx=base.transaction('days'),req=tx.objectStore('days').openCursor(IDBKeyRange.bound(start,d,false,true));
+   req.onsuccess=()=>{
+    const row=req.result;if(!row)return;
+    rows.set(row.key,names.map((_,i)=>row.value.people?.[i]?.spend));
+    row.continue()
+   };
+   tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error)
+  })
+ }
+ return names.map((_,i)=>{
+  const parts=[];
+  for(let date=start;date<d;date=shift(date,1)){
+   let manual=null;
+   try{manual=localStorage.getItem(costKey(i,date))}catch{}
+   parts.push(costPart(rows.get(date)?.[i],manual))
+  }
+  return parts
+ })
+}
+function cumulativeCost(person,i){
+ if(!previousCosts[i])return '누적 사용 메소 · 조회 필요';
+ const parts=[...previousCosts[i],costPart(person?.spend,$('cost'+i).value.replace(/,/g,''))];
+ if(!parts.some(p=>p.known))return '누적 사용 메소 · 기록 없음';
+ const sum=parts.reduce((n,p)=>n+p.sum,0);
+ return '누적 사용'+(parts.some(p=>p.partial)?' (확인분)':'')+'  '+(parts.some(p=>p.estimated)?'약 ':'')+mesoText(sum)+' 메소'
+}
+function drawCost(person,i,y,compact=false){
  const line=expenseLine(person,i);
- if(line)txt(line,540,y,28,'#51596e',950,'center',680)
+ if(!person)return;
+ const total=cumulativeCost(person,i);
+ if(compact){txt([line,total].filter(Boolean).join('   |   '),540,y,26,'#51596e',970,'center',680);return}
+ if(line)txt('당일  '+line,540,y,28,'#51596e',950,'center',680);
+ txt(total,540,y+40,32,paper.tone[i],950,'center',780)
 }
 function gearSheet(entries,i,name,empty,a,b){
- const n=entries.length,cols=n>8?2:1,rows=Math.ceil(n/cols),h=Math.min(306,Math.floor(1652/Math.max(rows,1)));
+ const n=entries.length,cols=n>8?2:1,rows=Math.ceil(n/cols),h=Math.min(306,Math.floor(1620/Math.max(rows,1)));
  const color=paper.tone[i],accent=paper.accent[i];
  sheetBackground();
  box(48,42,68,10,accent,5);
  txt('장비 변화',48,116,66,'#25252B',390,'left',850);
  txt(name,1032,111,44,color,550,'right',780);
  tierBadge(i,1032-Math.ceil(c.measureText(name).width)-14,110,true);
- if(!n){txt(empty,540,920,42,'#697184',880,'center');return}
+ if(!n){txt(empty,540,920,42,'#697184',880,'center');drawCost(a,i,990);return}
  const weapons=entries.some(e=>weaponSlots.includes(e.slot));
  if(i===0&&day.value===changeDate)txt('자유전직  ·  '+transferLabel,48,166,26,color,980);
  else if(weapons)txt('잠재옵션   전날 → 선택일',48,166,26,paper.muted,650);
@@ -1582,7 +1623,7 @@ function card(i,y,a,b){
  if(!diff.length)txt(!a?'—':gap?'비교할 프리셋 기록 부족':b?'변경 없음':day.value===start?'첫날 기준 기록':'전날 기록 없음',540,y+766,30,'#62697c',900,'center');
  const shown=diff.slice(0,3),stride=shown.some(e=>weaponSlots.includes(e.slot))?954/Math.max(2,shown.length):318;
  shown.forEach((entry,j)=>miniChange(entry,72+j*stride,y+704,a,b,stride-18,color));
- drawCost(a,i,y+844)
+ drawCost(a,i,y+844,true)
 }
 let version=0,active,prior;
 // Player-provided closing percentages. Keep raw API snapshots intact.
@@ -2386,10 +2427,11 @@ async function show(d,note='',force=false){
  day.disabled=true;
  save.disabled=true;$('prev').disabled=d<=start;$('next').disabled=d>=last;
  const days=weekDates(d);
- const [records,dates,medals]=await Promise.all([Promise.all([shift(days[0],-1),...days].map(t=>t>=start&&t<=last?data('get',t):null)),data('getAllKeys'),medalsUntil(d).catch(()=>resolveTiers(d)),ready]);
+ const [records,dates,medals,costs]=await Promise.all([Promise.all([shift(days[0],-1),...days].map(t=>t>=start&&t<=last?data('get',t):null)),data('getAllKeys'),medalsUntil(d).catch(()=>resolveTiers(d)),costsBefore(d).catch(()=>[]),ready]);
  const idx=days.indexOf(d),a=records[idx+1],b=records[idx];
  if(v!==version)return;
  week=makeWeek(days,records.slice(1));$('weekProgress').textContent='';
+ previousCosts=costs;
  shownMedals=medals;
  tierInputs.forEach((el,i)=>{
   const event=promotionOn(d,i);
