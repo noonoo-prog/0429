@@ -1494,10 +1494,13 @@ function dailyMesoLabel(person,i){
  if(!person)return '';
  const part=costPart(person.spend,$('cost'+i).value.replace(/,/g,''));
  const items=purchaseOn(i)?.items||[];
- if(!part.known&&!items.length)return '';
+ const counts=['스타포스','잠재'].flatMap((label,j)=>{
+  const tries=person.spend?.[j]?.tries;
+  return tries==null?[]:[label+' '+tries.toLocaleString('ko-KR')+'회']
+ });
  const sum=items.reduce((n,p)=>n+p.amount,part.sum);
- if(!sum&&part.partial)return '';
- return '오늘 사용 '+mesoText(sum)+' 메소'+(part.partial?' 이상':'')
+ const total=sum||part.known&&!part.partial?'총 '+mesoText(sum)+' 메소'+(part.partial?' 이상':''):'';
+ return [counts.join(' · '),total].filter(Boolean).join('  |  ')
 }
 function drawCost(person,i,y){
  if(!person)return;
