@@ -1807,20 +1807,20 @@ function dailyThumbnail(d){
   center(gain===null?'최고 전투력':delta(gain),x,1105,43,tone[i],411,800);
   box(l+16,1152,438,81,25,'#FFFFFF');
   center('조각 누적 '+(Number.isFinite(fragments)?fragments.toLocaleString('ko-KR')+'개':'—'),x,1193,43,ink,407,800);
-  const y=1307;
+  const y=1287;
   center('장비 변화'+(items?.length>6?'  ·  외 '+(items.length-6)+'개':''),x,y,37,muted,412,750);
   if(!items?.length)center(items?'변경 없음':n===1?'첫날 기록':'비교 기록 없음',x,y+91,35,muted,400,650);
   items?.slice(0,6).forEach((e,j)=>{
-   const g=e.g||e.o,cy=y+80+j*87,tag=thumbLegend(e);
-   box(l,cy-40,470,80,'#FFFFFF',18,paper.rule);
+   const g=e.g||e.o,cy=y+78+j*98,tag=thumbLegend(e);
+   box(l,cy-46,470,92,'#FFFFFF',18,paper.rule);
    const edge=g.pot==='레전드리'||g.pot==='레전'?'#46C842':gradeColors[g.pot]?.[0];
    if(edge){
-    box(l+6,cy-32,64,64,edge,6);
-    box(l+10,cy-28,56,56,'#F5F5F6',3)
+    box(l+5,cy-42,84,84,edge,7);
+    box(l+9,cy-38,76,76,'#F5F5F6',3)
    }
-   if(g.icon)pic(g.icon,l+11,cy-27,54);
+   if(g.icon)pic(g.icon,l+11,cy-36,72);
    const label=tag||e.kind.split(' · ')[0];
-   txt(g.name||shortSlot(e.slot),l+79,cy,32,ink,tag.startsWith('에디')?220:261,'left',700);
+   txt(g.name||shortSlot(e.slot),l+98,cy,32,ink,tag.startsWith('에디')?202:243,'left',700);
    txt(label,l+455,cy,27,tag?'#007653':tone[i],tag.startsWith('에디')?146:106,'right',750)
   })
  });
