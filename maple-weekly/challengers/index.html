@@ -83,7 +83,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 #msg{margin-top:9px;font-size:13px}
 #msg:empty{display:none}
 #mode{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;background:none;padding:0;margin-top:12px}
-#mode label{grid-column:span 2}
+#mode label{grid-column:span 3}
 #mode label:nth-last-child(-n+4){grid-column:span 3}
 #mode label span{border:1px solid #e4e3e7;border-radius:11px;background:white;min-height:43px;font-size:14px;display:flex;justify-content:center;align-items:center;gap:6px}
 #mode label span:hover{background:#f8f8f9}
@@ -172,7 +172,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 <button id="nightSwitch" hidden>자동 수집 시작</button></details>
 <div role="status" id="msg"></div><div id="xpNote" role="status"></div>
 </div>
-<div class="step" id="imageChoice"><h2><span class="num">3</span>이미지 선택</h2><fieldset id="mode" disabled><legend class="sr">저장할 이미지</legend><label><input type="radio" name="output" value="shorts" checked><span>숏츠 요약</span></label><label><input type="radio" name="output" value="week"><span>주간 그래프</span></label><label><input type="radio" name="output" value=""><span>전체 성장표</span></label><label><input type="radio" name="output" value="0" ><span>오똑 장비</span></label><label><input type="radio" name="output" value="1" ><span>츠죠 장비</span></label><label><input type="radio" name="output" value="week0"><span>오똑 주간 장비</span></label><label><input type="radio" name="output" value="week1"><span>츠죠 주간 장비</span></label></fieldset>
+<div class="step" id="imageChoice"><h2><span class="num">3</span>이미지 선택</h2><fieldset id="mode" disabled><legend class="sr">저장할 이미지</legend><label><input type="radio" name="output" value="shorts" checked><span>숏츠 요약</span></label><label><input type="radio" name="output" value="thumb"><span>숏츠 썸네일</span></label><label><input type="radio" name="output" value="week"><span>주간 그래프</span></label><label><input type="radio" name="output" value=""><span>전체 성장표</span></label><label><input type="radio" name="output" value="0" ><span>오똑 장비</span></label><label><input type="radio" name="output" value="1" ><span>츠죠 장비</span></label><label><input type="radio" name="output" value="week0"><span>오똑 주간 장비</span></label><label><input type="radio" name="output" value="week1"><span>츠죠 주간 장비</span></label></fieldset>
 <div id="weekNav" hidden><div class="row"><button id="backWeek" aria-label="지난주">‹</button><strong id="weekRange"></strong><button id="nextWeek" aria-label="다음 주">›</button></div>
 <small id="weekNote"></small><button id="loadWeek">주간 기록 불러오기</button><div id="weeklyExtras" hidden>
 <div id="gearModes" role="group" aria-label="주간 장비 보기 방식"><button id="gearGrid" aria-pressed="true">성장 리포트</button><button id="gearList" aria-pressed="false">비교표</button></div>
@@ -889,7 +889,7 @@ function artStatus(d=day.value){
 const styleButtons=names.map((_,i)=>$('look'+i));
 const mode=$('mode');
 const initialView=new URLSearchParams(location.search).get('view');
-if(['week','week0','week1'].includes(initialView))mode.querySelector('[value='+initialView+']').checked=true;
+if(['week','week0','week1','thumb'].includes(initialView))mode.querySelector('[value='+initialView+']').checked=true;
 Object.defineProperty(mode,'value',{get:()=>mode.querySelector(':checked').value});
 const costRefresh=$('costRefresh');
 const styleLocks=[$('historyRefresh'),$('loadWeek'),$('backWeek'),$('nextWeek'),$("xpFix"),costRefresh,mode,...tierInputs,...styleButtons,...[0,1].flatMap(i=>[$('file'+i),$('reset'+i),$('prefer'+i)])];
@@ -1183,7 +1183,7 @@ function updateSave(){
  }
  const weekly=mode.value==='week',hasData=weekly?week?.valid.length>0:!!active;
  const i=Number(mode.value);
- const ok=weekly||mode.value==='shorts'||mode.value===''||changes(viewPerson(active?.people[i],i,day.value),viewPerson(prior?.people[i],i,shift(day.value,-1))).length>0;
+ const ok=weekly||mode.value==='thumb'||mode.value==='shorts'||mode.value===''||changes(viewPerson(active?.people[i],i,day.value),viewPerson(prior?.people[i],i,shift(day.value,-1))).length>0;
  save.disabled=!hasData||!ok;
  save.textContent='PNG 저장';
  $('backToModes').hidden=!hasData;
@@ -1757,6 +1757,69 @@ function shortsText(){
   c.restore()
  }
  return {center,paint}
+}
+function thumbLegend(e){
+ const {o,g}=e,legend=v=>v==='레전드리'||v==='레전';
+ const up=k=>o?.name&&o.name===g?.name&&o[k]&&!legend(o[k])&&legend(g[k]);
+ if(up('pot'))return '레전 ↑';
+ if(up('extra'))return '에디 레전 ↑';
+ if(legend(g?.pot))return '레전';
+ if(legend(g?.extra))return '에디 레전';
+ return ''
+}
+function thumbOrder(e){
+ const tag=thumbLegend(e),idx=['무기','보조무기','엠블렘'].indexOf(e.slot);
+ return (tag.endsWith('↑')?0:tag?4:8)+(idx<0?3:idx)
+}
+function thumbSummary(d){
+ const weekly=d===week.days[6],from=weekly?week.days[0]:shift(d,-1);
+ const rows=names.map((_,i)=>{
+  const a=xpPreview(active,d,i),b=xpPreview(weekly?week.records[0]:prior,from,i);
+  const valid=p=>Number.isFinite(p?.power)&&p.power>0;
+  const items=a?.gear&&b?.gear?changes(a,b,weekly).filter(e=>!e.stable&&weeklyReportVisible(e)).sort((x,y)=>thumbOrder(x)-thumbOrder(y)):null;
+  return {power:valid(a)?a.power:null,gain:valid(a)&&valid(b)?a.power-b.power:null,items}
+ });
+ const sum=k=>rows.every(r=>r[k]!=null)?rows.reduce((n,r)=>n+r[k],0):null;
+ return {rows,weekly,from,gain:sum('gain'),power:sum('power')}
+}
+function dailyThumbnail(d){
+ if(!active)return cover(d);
+ const {rows,weekly,from,gain,power}=thumbSummary(d);
+ const {center,paint}=shortsText(),{ink,tone,muted,light}=paper;
+ const n=1+(Date.parse(d)-Date.parse(start))/86400000;
+ const date=weekly?mmdd(from)+' – '+mmdd(d):mmdd(d);
+ box(0,0,1080,1920,'#FFFCF7',0);
+ box(0,0,540,31,'#FDD06A',0);box(540,0,540,31,'#FF83B1',0);
+ box(249,168,582,82,ink,41);
+ center('챌린저스  S5   ·   '+date,540,210,42,'white',520,800);
+ center(n+'일차'+(weekly?'  주간 결산':n===1?'  첫 출발':'  성장 기록'),540,361,119,ink,961,900);
+ rows.forEach(({power,gain,items},i)=>{
+  const x=287+506*i,l=x-235;
+  box(l,477,470,720,51,light[i],0);
+  c.save();c.beginPath();c.roundRect(l,477,470,720,51);c.clip();
+  box(l,477,470,105,i?'#FF9ABF':'#FDD06A',0);
+  center(i?'츠죠':'오똑',x,531,64,ink,406,900);
+  c.save();c.translate(x,755);c.scale(1.55,1.55);c.translate(-878,-110);drawCharacter(i,0);c.restore();
+  c.restore();
+  center(profileLabel(i,d),x,956,39,tone[i],418,750);
+  center(power===null?'—':count(power),x,1051,66,ink,419,900);
+  center(gain===null?'최고 전투력':delta(gain),x,1137,46,tone[i],411,800);
+  const y=1511;
+  center('장비 변화'+(items?.length>3?'  ·  외 '+(items.length-3)+'개':''),x,y,37,muted,412,750);
+  if(!items?.length)center(items?'변경 없음':n===1?'첫날 기록':'비교 기록 없음',x,y+91,35,muted,400,650);
+  items?.slice(0,3).forEach((e,j)=>{
+   const g=e.g||e.o,cy=y+85+j*81,tag=thumbLegend(e);
+   box(l,cy-36,470,72,'#FFFFFF',18,paper.rule);
+   if(g.icon)pic(g.icon,l+10,cy-27,54);
+   const label=tag||e.kind.split(' · ')[0];
+   txt(g.name||shortSlot(e.slot),l+73,cy,32,ink,tag.startsWith('에디')?226:267,'left',700);
+   txt(label,l+455,cy,27,tag?'#007653':tone[i],tag.startsWith('에디')?146:106,'right',750)
+  })
+ });
+ box(52,1230,976,226,44,ink);
+ center(gain===null?'두 사람 합산 전투력':weekly?'한 주간 전투력 변화 합계':'오늘 전투력 변화 합계',540,1290,42,'#FFFFFF',870,700);
+ center(gain!==null?delta(gain):power!==null?count(power):'기록 부족',540,1385,102,'#FFDB77',900,900);
+ paint()
 }
 function shorts(d){
  if(!active)return cover(d);
@@ -2454,6 +2517,7 @@ function draw(){
  const d=day.value;
  if(weeklyIndex()>=0)return weeklyGearSheet(weeklyIndex());
  if(mode.value==='week')return weekChart();
+ if(mode.value==='thumb')return dailyThumbnail(d);
  if(mode.value==='shorts')return shorts(d);
  if(mode.value!==''){
   const i=Number(mode.value),a=viewPerson(active?.people[i],i,day.value),b=viewPerson(prior?.people[i],i,shift(day.value,-1));
@@ -2559,7 +2623,7 @@ async function show(d,note='',force=false){
  const characterLoads=lookPeople.map(loadCharacter);
  const [loaded]=await Promise.all([
   Promise.all(characterLoads),
-  Promise.all([...new Set([...urls,...medalUrls,...(weeklyIndex()>=0?weeklyIconUrls():[])])].map(getPic)),
+  Promise.all([...new Set([...urls,...medalUrls,...(weeklyIndex()>=0||d===week.days[6]?weeklyIconUrls():[])])].map(getPic)),
   weeklyIndex()>=0?loadWeeklyLooks(week,d,characterLoads):null
  ]);
  if(v!==version)return;
@@ -3009,7 +3073,7 @@ function renderPng(paint){
 }
 save.onclick=()=>{
  const a=document.createElement('a');
- a.download=weeklyIndex()>=0?gearFilename(weeklyIndex()):mode.value==='week'?'챌린저스_'+(week.index+1)+'주차_'+week.days[0]+'_'+week.days[6]+'.png':'챌린저스_'+day.value+(mode.value==='shorts'?'_숏츠요약':mode.value===''?'':'_'+profileAt(Number(mode.value),day.value).name+'_장비변화')+'.png';a.href=renderPng(draw);a.click()
+ a.download=weeklyIndex()>=0?gearFilename(weeklyIndex()):mode.value==='week'?'챌린저스_'+(week.index+1)+'주차_'+week.days[0]+'_'+week.days[6]+'.png':'챌린저스_'+day.value+(mode.value==='thumb'?'_숏츠썸네일':mode.value==='shorts'?'_숏츠요약':mode.value===''?'':'_'+profileAt(Number(mode.value),day.value).name+'_장비변화')+'.png';a.href=renderPng(draw);a.click()
 };
 migrateManualArt().catch(()=>{}).then(()=>show(new URLSearchParams(location.search).get('day')?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0]||day.value||today())).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
 </script></html>
