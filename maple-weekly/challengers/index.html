@@ -1767,6 +1767,12 @@ function thumbLegend(e){
  if(legend(g?.extra))return '에디 레전';
  return ''
 }
+function thumbChangeLabel(e,tag){
+ const same=e.o?.name&&e.o.name===e.g?.name;
+ const option=same&&e.parts.some(([kind,from,to])=>kind.startsWith('추옵')||(['잠재','에디','주문서'].includes(kind)&&from==='옵션'&&to==='변경'));
+ if(option&&!tag.endsWith('↑'))return '옵션';
+ return tag.replace(/ ↑$/, '')||e.kind.split(' · ')[0]
+}
 function thumbOrder(e){
  const tag=thumbLegend(e),idx=['무기','보조무기','엠블렘'].indexOf(e.slot);
  return (tag.endsWith('↑')?0:tag?4:8)+(idx<0?3:idx)
@@ -1830,9 +1836,9 @@ function dailyThumbnail(d){
     box(l+9,cy-38,76,76,'#F5F5F6',3)
    }
    if(g.icon)pic(g.icon,l+11,cy-36,72);
-   const label=tag.replace(/ ↑$/, '')||e.kind.split(' · ')[0];
-   txt(g.name||shortSlot(e.slot),l+98,cy,32,ink,tag.startsWith('에디')?202:243,'left',700);
-   txt(label,l+455,cy,27,tag?'#007653':tone[i],tag.startsWith('에디')?146:106,'right',750)
+   const label=thumbChangeLabel(e,tag);
+   txt(g.name||shortSlot(e.slot),l+98,cy,32,ink,label.startsWith('에디')?202:243,'left',700);
+   txt(label,l+455,cy,27,tag&&label!=='옵션'?'#007653':tone[i],label.startsWith('에디')?146:106,'right',750)
   })
  });
  paint()
