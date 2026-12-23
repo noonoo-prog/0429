@@ -1771,13 +1771,24 @@ function thumbOrder(e){
  const tag=thumbLegend(e),idx=['무기','보조무기','엠블렘'].indexOf(e.slot);
  return (tag.endsWith('↑')?0:tag?4:8)+(idx<0?3:idx)
 }
+function thumbnailMeso(d,i,person){
+ const days=(Date.parse(d)-Date.parse(start))/86400000;
+ const prior=previousCosts[i]?.slice(0,days);
+ if(days&&prior?.length!==days)return '누적 메소 —';
+ const parts=[...(prior||[]),costPart(person?.spend,$('cost'+i).value.replace(/,/g,''))];
+ const purchases=gearPurchases.filter(p=>p.name===names[i]&&p.date<=d);
+ if(!parts.some(p=>p.known)&&!purchases.length)return '누적 메소 —';
+ const sum=parts.reduce((n,p)=>n+p.sum,0)+purchases.reduce((n,p)=>n+p.amount,0);
+ const amount=sum>=1e8?Math.floor(sum/1e8).toLocaleString('ko-KR')+'억':sum>=1e4?Math.floor(sum/1e4).toLocaleString('ko-KR')+'만':sum.toLocaleString('ko-KR');
+ return '누적 '+amount+' 메소'+(parts.some(p=>p.partial)?' 이상':'')
+}
 function thumbSummary(d){
  const weekly=d===week.days[6],from=weekly?week.days[0]:shift(d,-1);
  const rows=names.map((_,i)=>{
   const a=xpPreview(active,d,i),b=xpPreview(weekly?week.records[0]:prior,from,i);
   const valid=p=>Number.isFinite(p?.power)&&p.power>0;
   const items=a?.gear&&b?.gear?changes(a,b,weekly).filter(e=>!e.stable&&weeklyReportVisible(e)).sort((x,y)=>thumbOrder(x)-thumbOrder(y)):null;
-  return {level:a?.level,fragments:coreTotal(a)?.[1],power:valid(a)?a.power:null,gain:valid(a)&&valid(b)?a.power-b.power:null,items}
+  return {level:a?.level,meso:thumbnailMeso(d,i,a),power:valid(a)?a.power:null,gain:valid(a)&&valid(b)?a.power-b.power:null,items}
  });
  return {rows,weekly,from}
 }
@@ -1793,7 +1804,7 @@ function dailyThumbnail(d){
  box(249,310,582,68,ink,34);
  center('챌린저스  S5   ·   '+date,540,344,39,'white',520,800);
  center(n+'일차'+(weekly?'  주간 결산':n===1?'  첫 출발':'  성장 기록'),540,449,104,ink,961,900);
- rows.forEach(({level,fragments,power,gain,items},i)=>{
+ rows.forEach(({level,meso,power,gain,items},i)=>{
   const x=287+506*i,l=x-235;
   box(l,525,470,726,51,light[i],0);
   c.save();c.beginPath();c.roundRect(l,525,470,726,51);c.clip();
@@ -1806,7 +1817,7 @@ function dailyThumbnail(d){
   center(power===null?'—':count(power),x,1032,62,ink,419,900);
   center(gain===null?'최고 전투력':delta(gain),x,1105,43,tone[i],411,800);
   box(l+16,1152,438,81,25,'#FFFFFF');
-  center('조각 누적 '+(Number.isFinite(fragments)?fragments.toLocaleString('ko-KR')+'개':'—'),x,1193,43,ink,407,800);
+  center(meso,x,1193,43,ink,407,800);
   const y=1287;
   center('장비 변화'+(items?.length>6?'  ·  외 '+(items.length-6)+'개':''),x,y,37,muted,412,750);
   if(!items?.length)center(items?'변경 없음':n===1?'첫날 기록':'비교 기록 없음',x,y+91,35,muted,400,650);
