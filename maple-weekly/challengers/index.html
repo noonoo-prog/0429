@@ -1500,7 +1500,8 @@ function drawCost(person,i,y,compact=false){
  if(purchase){
   const amount=costPart(person.spend,$('cost'+i).value.replace(/,/g,''));
   const enhanced=amount.known?((amount.estimated||amount.partial?'약 ':'')+mesoText(amount.sum)):'—';
-  line='당일 강화 '+enhanced+'   |   구매 '+mesoText(purchase.amount)+' 메소'
+  const items=purchase.items.map(v=>v.item+' '+mesoText(v.amount));
+  line='강화 '+enhanced+' | 구매 : '+items.join(' · ')+' 메소'
  }else if(line&&!compact)line='당일  '+line;
  if(compact){
   txt([line,total].filter(Boolean).join('   |   '),540,y,26,'#51596e',970,'center',680);
