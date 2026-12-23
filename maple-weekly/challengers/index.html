@@ -1813,9 +1813,14 @@ function dailyThumbnail(d){
   items?.slice(0,6).forEach((e,j)=>{
    const g=e.g||e.o,cy=y+80+j*87,tag=thumbLegend(e);
    box(l,cy-40,470,80,'#FFFFFF',18,paper.rule);
-   if(g.icon)pic(g.icon,l+10,cy-27,54);
+   const edge=g.pot==='레전드리'||g.pot==='레전'?'#46C842':gradeColors[g.pot]?.[0];
+   if(edge){
+    box(l+6,cy-32,64,64,edge,6);
+    box(l+10,cy-28,56,56,'#F5F5F6',3)
+   }
+   if(g.icon)pic(g.icon,l+11,cy-27,54);
    const label=tag||e.kind.split(' · ')[0];
-   txt(g.name||shortSlot(e.slot),l+73,cy,32,ink,tag.startsWith('에디')?226:267,'left',700);
+   txt(g.name||shortSlot(e.slot),l+79,cy,32,ink,tag.startsWith('에디')?220:261,'left',700);
    txt(label,l+455,cy,27,tag?'#007653':tone[i],tag.startsWith('에디')?146:106,'right',750)
   })
  });
