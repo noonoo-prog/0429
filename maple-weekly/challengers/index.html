@@ -194,7 +194,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 <button id="costRefresh" disabled>강화 메소만 다시 조회</button>
 <small>스타포스와 잠재 재설정 비용이에요. 실패한 시도도 포함해요.</small>
 <div id="mesoBody"></div>
-<small>보정값을 비우면 자동 계산돼요. 강화권·큐브·복구비는 제외해요.</small><h4>솔 에르다 · 당일 / 누적</h4><p id="coreSummary" style="white-space:pre-line"></p><small>코어 레벨 기준 추정치예요. HEXA 스탯과 이벤트 지원은 제외해요.</small></details>
+<small>보정값을 비우면 강화비는 추정액으로 표시돼요. 강화권·큐브·복구비는 제외해요.</small><h4>솔 에르다 · 당일 / 누적</h4><p id="coreSummary" style="white-space:pre-line"></p><small>코어 레벨 기준 추정치예요. HEXA 스탯과 이벤트 지원은 제외해요.</small></details>
 <details><summary>기록 기준과 저장 위치</summary><p>전투력은 직접 조회와 하루 두 번의 자동 수집에서 확인한 값 중 그날 가장 높은 값이에요. 자동 수집 전투력은 서버에 저장되며 비밀번호로 연결하면 불러와요. 매일 23:59에 조회한 레벨·경험치·장비·심볼과 어빌리티·헥사 코어 정보도 서버에 저장해요. 자동 마감이 빠진 날은 다음 날 오전 2시 이후 과거 기록으로 보완할 수 있어요.</p><p>그 외 성장 기록과 코디, 프리셋 설정은 현재 브라우저에 저장돼요. 다른 기기와 자동으로 동기화되지 않아요.</p><p>비밀번호 보관함에는 암호화된 API 키만 저장돼요. 사이트 데이터를 지우면 이 기기의 기록과 직접 올린 이미지가 사라져요. 전체 기록을 다시 조회해도 당일에만 확인한 최고 전투력은 달라질 수 있어요.</p></details>
 </section>
 </aside>
@@ -1490,6 +1490,15 @@ function costAmount(parts,items){
  const sum=parts.reduce((n,p)=>n+p.sum,0)+items.reduce((n,p)=>n+p.amount,0);
  return (parts.some(p=>p.estimated||p.partial)?'약 ':'')+mesoText(sum)
 }
+function dailyMesoLabel(person,i){
+ if(!person)return '';
+ const part=costPart(person.spend,$('cost'+i).value.replace(/,/g,''));
+ const items=purchaseOn(i)?.items||[];
+ if(!part.known&&!items.length)return '';
+ const sum=items.reduce((n,p)=>n+p.amount,part.sum);
+ if(!sum&&part.partial)return '';
+ return '오늘 사용 '+mesoText(sum)+' 메소'+(part.partial?' 이상':'')
+}
 function drawCost(person,i,y){
  if(!person)return;
  const part=costPart(person.spend,$('cost'+i).value.replace(/,/g,''));
@@ -1665,6 +1674,8 @@ function card(i,y,a,b){
  if(!diff.length)txt(!a?'—':gap?'비교할 프리셋 기록 부족':b?'변경 없음':day.value===start?'첫날 기준 기록':'전날 기록 없음',540,y+766,30,'#62697c',900,'center');
  const shown=diff.slice(0,3),stride=shown.some(e=>weaponSlots.includes(e.slot))?954/Math.max(2,shown.length):318;
  shown.forEach((entry,j)=>miniChange(entry,72+j*stride,y+704,a,b,stride-18,color));
+ const dailyLabel=dailyMesoLabel(a,i);
+ if(dailyLabel)txt(dailyLabel,540,y+844,29,paper.tone[i],950,'center',700);
 }
 let version=0,active,prior;
 // Player-provided closing percentages. Keep raw API snapshots intact.
