@@ -1421,7 +1421,9 @@ names.forEach((name,i)=>{
  };
  $('mesoBody').append(label,info,input)
 });
-const gearPurchases=[{name:'츠탁',date:'2026-12-23',item:'보조무기',options:'잡레전 · 에디 잡에픽',amount:2200000000}];
+const gearPurchases=[
+ {name:'콩똑',date:'2026-12-23',item:'보조무기',options:'레전',amount:2300000000},
+ {name:'츠탁',date:'2026-12-23',item:'보조무기',options:'잡레전 · 에디 잡에픽',amount:2200000000}];
 function purchaseOn(i){return gearPurchases.find(p=>p.name===names[i]&&p.date===day.value)}
 function purchaseText(p){return p.item+' 구매  '+mesoText(p.amount)+' 메소  ·  구매 당시 '+p.options}
 function displayCosts(){
