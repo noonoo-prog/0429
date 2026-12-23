@@ -1842,6 +1842,7 @@ function weeklyIndex(){
 }
 // Hide the default challenger set unless it is replaced by non-challenger gear.
 function weeklyReportVisible(e){
+ if([e.slot,e.o?.slot,e.g?.slot].includes('훈장'))return false;
  const ring=e.g||e.o;
  const name=ring?.name?.replace(/\s+/g,'');
  if(!e.stable&&((name==='챌린저스리스트레인트링'&&ring.ring===4)||
