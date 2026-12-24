@@ -709,7 +709,8 @@ function bounds(im){if(!im)return;
    if(edge>3.45*(right-left)&&center<(right-left)*(bottom-top)*.36)return;
   }
   if(right<0||solid<6||(!ink&&Math.abs((right-left)-(bottom-top))<=2))return;
-  crop={...faceAnchor(pixels,w,h,bodyCenter(pixels,w,h)),left,top,right,bottom};spriteBounds.set(im,crop);
+  const body=bodyCenter(pixels,w,h);
+  crop={body,...faceAnchor(pixels,w,h,body),left,top,right,bottom};spriteBounds.set(im,crop);
  }
  return crop
 }
@@ -758,7 +759,7 @@ function uploadAnchor(pixels,w,h){
    if(![-7,0,7].every(dx=>opaque(cx+dx*unit,cy))||!opaque(cx,cy+8*unit))continue;
    if(![-5,0,5].some(dx=>opaque(cx+dx*unit,cy+29*unit)))continue;
    if(Math.abs(body.foot-cy-39*unit)>16*unit)continue;
-   return {cx,cy,scale:3.2/unit,face:true}
+   return {cx,cy,scale:3.2/unit,face:true,body}
   }
  }
  // For trimmed or padded files, compare both eyes with the cheeks at several scales.
@@ -804,7 +805,8 @@ async function customArt(blob){
   l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,j);b=Math.max(b,j)
  }
  if(!transparent||r<0)throw Error('투명 배경');
- spriteBounds.set(im,{...uploadAnchor(pixels,im.width,im.height),left:l,top:t,right:r,bottom:b});
+ const anchor=uploadAnchor(pixels,im.width,im.height);
+ spriteBounds.set(im,{...anchor,body:anchor.body||bodyCenter(pixels,im.width,im.height),left:l,top:t,right:r,bottom:b});
  return im
 }
 // Manual outfits are scoped to a character and a calendar date.
@@ -2206,10 +2208,14 @@ function weeklyBodyPivot(im,b){
 function weeklyOutfitFrame(im,b){
  const {cx,cy,density}=weeklyBodyPivot(im,b);
  const scale=weeklyOutfitTile.zoom/density;
- // Eye line at 87px: 38px native above and 41px below fit within the 183px tile.
- // Draw the source intact at that fixed zoom and clip only outside the tile.
+ // Use the dense central shoe line, not padding or a weapon's outer bounds.
  const w=b.right-b.left+1,h=b.bottom-b.top+1;
- return {w,h,scale,x:weeklyOutfitTile.w/2-(cx-b.left)*scale,y:87-(cy-b.top)*scale}
+ const body=b.body,unitHeight=body?.height/density;
+ const plausible=unitHeight>=45&&unitHeight<=98;
+ const foot=plausible?body.foot:Math.min(b.bottom+1,cy+39*density);
+ const baseline=weeklyOutfitTile.h-14;
+ const zoom=plausible?Math.min(scale,(baseline-weeklyOutfitTile.pad)/body.height):scale;
+ return {w,h,scale:zoom,x:weeklyOutfitTile.w/2-(cx-b.left)*zoom,y:baseline-(foot-b.top)*zoom}
 }
 function weeklyOutfitImage(i,date){
  return week.outfits?.get(i+'|'+date)?.im||initialSprite(i,date).im
