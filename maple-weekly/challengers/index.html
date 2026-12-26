@@ -2486,7 +2486,7 @@ function dailyOptionRows(g,job){
  if(weaponSlots.includes(g.slot)){
   const rows=[];
   for(const [lines,rank,extra] of [[g.lines,g.pot,false],[g.extraLines,g.extra,true]]){
-   const values=weeklyWeaponValues(g.slot,lines,job,extra).map(v=>v.replace('공격력','공').replace('마력','마'));
+   const values=weeklyWeaponValues(g.slot,lines,job,extra).map(v=>v.replace(/^방무 /,'방 ').replace(/^보공 /,'보 ').replace('공격력','공').replace('마력','마'));
    if(values.length>2)rows.push([values.shift(),ink(rank)]);
    if(values.length)rows.push([values.join(' · '),ink(rank)]);
   }
