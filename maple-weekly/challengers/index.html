@@ -2627,6 +2627,16 @@ function dailyOptionRows(g,job){
  const extra=weeklyExtraValues(g.slot,g.extraLines,job).map(v=>v.replace('공격력','공').replace('마력','마')).join(' · ');
  return [[main,ink(g.pot)],[extra,ink(g.extra)]].filter(([v])=>v);
 }
+function gearHeading(i,title,subtitle,daily=false){
+ if(daily)box(32,31,1016,190,paper.light[i],26);
+ box(44,43,166,166,paper.light[i],22);
+ if(portraits[i]?.naturalWidth){
+  c.save();c.beginPath();c.roundRect(44,43,166,166,22);c.clip();
+  c.imageSmoothingEnabled=false;c.drawImage(portraits[i],44,43,166,166);c.restore()
+ }
+ txt(title,233,95,62,paper.ink,daily?777:462,'left',880);
+ txt(subtitle,235,165,daily?40:34,daily?paper.tone[i]:paper.muted,daily?552:455,'left',daily?790:700)
+}
 function fullInventory(i){
  const person=dailyPerson(i),color=paper.tone[i],date=day.value;
  const profile=profileAt(i,date);
@@ -2641,14 +2651,10 @@ function fullInventory(i){
  const rows=Math.ceil(cells.length/5);
  const step=Math.min(194,Math.floor(1440/rows));
  const gridH=rows*step+42;
- c.translate(0,Math.floor((1482-gridH)/2));
- box(40,38,1000,185,paper.light[i],26);
- if(portraits[i]?.naturalWidth) c.drawImage(portraits[i],64,56,148,148);
  const dt=new Date(date+'T00:00:00Z');
  const title=(dt.getUTCMonth()+1)+'월 '+dt.getUTCDate()+'일 ('+'일월화수목금토'[dt.getUTCDay()]+') 장비창';
- txt(title,242,99,54,paper.ink,763,'left',850);
- txt(profile.name+' · '+jobLabel(profile.job),244,170,40,color,552,'left',790);
- txt('Lv. '+(person?.level||'—'),1002,170,38,color,183,'right',800);
+ gearHeading(i,title,profile.name+' · '+jobLabel(profile.job),true);
+ txt('Lv. '+(person?.level||'—'),1002,165,38,color,183,'right',800);
  if(!person?.gear?.length){txt('선택한 날짜의 장비 기록이 없어요',540,890,36,paper.muted,944,'center');return}
  const options=cells.map(([,g])=>g&&!isChallengerGear(g)?dailyOptionRows(g,person.job):[]);
 
@@ -2680,15 +2686,7 @@ function weeklyGearSheet(i){
  const r=weeklyGear(i);if(!r)return;
  const {ink,muted,tone,accent,light}=paper,col=tone[i],tint=light[i];
  sheetBackground();
- // One channel portrait beside the weekly title; endpoint cards contain only game outfits.
- box(44,43,166,166,tint,22);
- if(portraits[i]?.naturalWidth){
-  c.save();c.beginPath();c.roundRect(44,43,166,166,22);c.clip();
-  c.imageSmoothingEnabled=false;c.drawImage(portraits[i],44,43,166,166);c.restore()
- }
- txt((week.index+1)+'주차 장비 정산',233,95,62,ink,462,'left',880);
- txt(gearWeekLabel(r),235,165,34,muted,455);
-
+ gearHeading(i,(week.index+1)+'주차 장비 정산',gearWeekLabel(r));
  const until=week.days[6]<today()?week.days[6]:today();
  if(r.ready)return weeklyInventory(r,until);
  drawWeekExpenses(i,until,251);
