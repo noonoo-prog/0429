@@ -2565,6 +2565,10 @@ function dailyIcons(){return (dailyPerson(dailyOwner)?.gear||[]).map(g=>g.icon).
 
 
 function dailyOptionRows(g,job){
+ if(shortSlot(g.slot)==='포켓'){
+  const bonus=grade(g,{job});
+  return bonus?[[bonus,'#11766D']]:[]
+ }
  const ink=rank=>({'레전드리':'#007755','레전':'#007755','유니크':'#996B00','에픽':'#873AC6','레어':'#1765C0'})[rank]||paper.ink;
  if(weaponSlots.includes(g.slot)){
   const rows=[];
