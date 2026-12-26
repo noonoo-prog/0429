@@ -1678,10 +1678,10 @@ function tierBadge(i,x,y,right=false,withUp=true){
  if(right)x-=iconSize+(withUp&&m.up?72:0);
  const art=tierArt[m.rank];
  if(art?.naturalWidth){
-  const scale=c.getTransform().a,zoom=2*scale/1.2;
+  const {a:scale,e:dx,f:dy}=c.getTransform(),zoom=2*scale/1.2;
   const w=Math.round(art.naturalWidth*zoom),h=Math.round(art.naturalHeight*zoom);
   c.save();c.resetTransform();c.imageSmoothingEnabled=false;
-  c.drawImage(art,Math.round((x+iconSize/2)*scale-w/2),Math.round(y*scale-h/2),w,h);
+  c.drawImage(art,Math.round(dx+(x+iconSize/2)*scale-w/2),Math.round(dy+y*scale-h/2),w,h);
   c.restore()
  }else if(!pic(m.icon,x,y-iconSize/2,iconSize)){
   // Local emblem for missing or unavailable medal artwork.
@@ -1747,10 +1747,10 @@ function card(i,y,a,b){
  const h=y+287+row*59,icon=solItems[row];
  if(icon.naturalWidth){
   // Align to backing pixels. Each source pixel maps to 2 × 2 pixels in the 1296px PNG.
-  const scale=c.getTransform().a,zoom=scale*2/1.2;
+  const {a:scale,e:dx,f:dy}=c.getTransform(),zoom=scale*2/1.2;
   const iw=Math.round(icon.naturalWidth*zoom),ih=Math.round(icon.naturalHeight*zoom);
   c.save();c.resetTransform();c.imageSmoothingEnabled=false;
-  c.drawImage(icon,Math.round((x+22)*scale-iw/2),Math.round(h*scale-ih/2),iw,ih);
+  c.drawImage(icon,Math.round(dx+(x+22)*scale-iw/2),Math.round(dy+h*scale-ih/2),iw,ih);
   c.restore()
  }else txt(row?'조각':'솔',x,h,22,color,44);
  txt(used,x+168,h,38,'#212332',117,'right',780);
@@ -1930,7 +1930,6 @@ function dailyThumbnail(d){
  const n=1+(Date.parse(d)-Date.parse(start))/86400000;
  const date=weekly?mmdd(from)+' – '+mmdd(d):mmdd(d);
  box(0,0,1080,1920,'#FFFCF7',0);
- box(0,0,540,31,'#FDD06A',0);box(540,0,540,31,'#FF83B1',0);
  // Keep the headline and player stats inside the central 4:5 crop of the 9:16 export.
  const bannerWidth=weekly?960:794;
  box(540-bannerWidth/2,278,bannerWidth,92,ink,46);
@@ -2212,7 +2211,7 @@ function inventoryFigure(i){
  c.restore()
 }
 function drawGearSlot(g,slot,cx,y,height,options){
- const w=182,x=cx-w/2;
+ const w=height,x=cx-w/2;
  if(!g){box(x,y,w,height,'#FAFAFC55',10,'#E6E6EF');return}
  const [edge,bg]=gridGrades[g.pot]||['#E7E8EC','#FDFDFE'];
  c.save();c.lineWidth=3;
@@ -2222,12 +2221,12 @@ function drawGearSlot(g,slot,cx,y,height,options){
  const stars=!hideStats&&g.stars>0?'★'+g.stars:'';
  if(stars)txt(stars,cx,y+19,26,'#AE6800',160,'center',830);
  const lines=hideStats?[]:options.length?options:g.ring>0?[['Lv.'+g.ring,'#7253AD']]:[];
- const lineHeight=lines.length>3?23:26;
- const top=y+(stars?36:10),bottom=y+height-10-lines.length*lineHeight;
+ const lineHeight=lines.length>2?22:25;
+ const top=y+(stars?36:10),bottom=y+height-6-lines.length*lineHeight;
  const side=Math.min(146,bottom-top-4),cy=(top+bottom)/2;
  if(!g.icon||!pic(g.icon,cx-side/2,cy-side/2,side))
   txt(shortSlot(slot),cx,cy,24,paper.ink,160,'center',750);
- lines.forEach(([v,color],k)=>txt(v,cx,bottom+(k+.5)*lineHeight,lines.length===1?26:23,color,168,'center',760))
+ lines.forEach(([v,color],k)=>txt(v,cx,bottom+(k+.5)*lineHeight,lines.length===1?26:23,color,w-8,'center',760))
 }
 function outfitPanel(i,date,y,after){
  const cx=209,profile=profileAt(i,date),weekday='일월화수목금토'[new Date(date).getUTCDay()];
@@ -2532,14 +2531,7 @@ function fullInventory(i){
  const person=dailyPerson(i),color=paper.tone[i],date=day.value;
  const profile=profileAt(i,date);
  sheetBackground();
- box(40,38,1000,185,paper.light[i],26);
- if(portraits[i]?.naturalWidth) c.drawImage(portraits[i],64,56,148,148);
- txt('일일 장비',242,100,56,paper.ink,530,'left',850);
- txt(profile.name+' · '+jobLabel(profile.job),244,171,36,color,500,'left',780);
- txt(date.replaceAll('-','.'),1002,103,36,color,230,'right',800);
- txt('Lv. '+(person?.level||'—'),1002,170,32,paper.muted,205,'right');
- if(!person?.gear?.length){txt('선택한 날짜의 장비 기록이 없어요',540,890,36,paper.muted,944,'center');return}
- const gear=gearOf(person),slots=inventorySlots([gear]);
+ const gear=person?.gear?.length?gearOf(person):[],slots=inventorySlots([gear]);
  const pool=gear.slice();
  const cells=slots.map(slot=>{
   const j=pool.findIndex(g=>g.slot===slot);
@@ -2547,15 +2539,30 @@ function fullInventory(i){
  });
  for(const g of pool)cells.push([g.slot||'기타',g]);
  const rows=Math.ceil(cells.length/5);
+ const step=Math.min(194,Math.floor(1440/rows));
+ const gridH=rows*step+42;
+ c.translate(0,Math.floor((1482-gridH)/2));
+ box(40,38,1000,185,paper.light[i],26);
+ if(portraits[i]?.naturalWidth) c.drawImage(portraits[i],64,56,148,148);
+ const dt=new Date(date+'T00:00:00Z');
+ const title=(dt.getUTCMonth()+1)+'월 '+dt.getUTCDate()+'일 ('+'일월화수목금토'[dt.getUTCDay()]+') 장비창';
+ txt(title,242,99,54,paper.ink,763,'left',850);
+ txt(profile.name+' · '+jobLabel(profile.job),244,170,40,color,552,'left',790);
+ txt('Lv. '+(person?.level||'—'),1002,170,38,color,183,'right',800);
+ if(!person?.gear?.length){txt('선택한 날짜의 장비 기록이 없어요',540,890,36,paper.muted,944,'center');return}
  const options=cells.map(([,g])=>g&&!isChallengerGear(g)?dailyOptionRows(g,person.job):[]);
- const step=Math.floor(1440/rows);
+
  box(40,243,1000,145,'white',26);
  const [counts,total]=dailyMesoLabel(person,i).split('  |  ');
  txt('사용 메소',72,291,36,color,230,'left',800);
  txt(counts,72,349,29,paper.muted,920,'left',650);
  c.save();c.translate(0,291-1745);drawWeeklyTotal(total.replace(/^총 /,''),color);c.restore();
- box(40,408,1000,1482,'white',26);
+ box(40,408,1000,gridH,'white',26);
+ c.save();
+ const factor=(gridH-42)/1440;
+ c.translate(540,429);c.scale(factor,factor);c.translate(-540,-429);
  inventoryFigure(i);
+ c.restore();
 
 
 
@@ -2564,7 +2571,7 @@ function fullInventory(i){
  cells.forEach(([slot,g],j)=>{
   if(!slot)return;
   const x=152+(j%5)*194,y=435+Math.floor(j/5)*step;
-  drawGearSlot(g,slot,x,y,step-14,options[j])
+  drawGearSlot(g,slot,x,y,step-12,options[j])
  });
 
 }
@@ -2751,7 +2758,21 @@ function weekChart(){
  }
 }
 
-function draw(){
+function framedSheet(paint,thumb=false){
+ c.save();
+ try{
+  const scale=.92;
+  box(0,0,1080,1920,thumb?'#FFFCF7':'#F3F3F5',0);
+  if(thumb){
+   box(0,0,540,31,'#FDD06A',0);box(540,0,540,31,'#FF83B1',0);
+  }
+  c.translate(540*(1-scale),960*(1-scale));
+  c.scale(scale,scale);
+  return paint()
+ }finally{c.restore()}
+}
+function draw(){return framedSheet(drawContent,mode.value==='thumb'&&!!active)}
+function drawContent(){
  const d=day.value;
  if(weeklyIndex()>=0)return weeklyGearSheet(weeklyIndex());
  if(mode.value==='week')return weekChart();
@@ -3333,7 +3354,7 @@ function gearFilename(i){
 $('savePair').onclick=()=>{
  if(mode.disabled||save.disabled||gearLoading||!names.every((_,i)=>weeklyGear(i)?.ready))return;
  const files=names.map((_,i)=>{
-  const raw=atob(renderPng(()=>weeklyGearSheet(i)).split(',')[1]);
+  const raw=atob(renderPng(()=>framedSheet(()=>weeklyGearSheet(i))).split(',')[1]);
   return [gearFilename(i),Uint8Array.from(raw,ch=>ch.charCodeAt(0))]
  });
  const a=document.createElement('a'),url=URL.createObjectURL(gearZip(files));
