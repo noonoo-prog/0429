@@ -2182,45 +2182,21 @@ function inventorySlots(sets){
  }
  return slots
 }
-function gridFire(x,y){
- c.save();c.translate(x,y);
- c.beginPath();c.moveTo(0,-11);c.bezierCurveTo(2,-4,-5,-5,-5,1);
- c.lineTo(-8,-3);c.bezierCurveTo(-15,15,15,14,7,-2);c.quadraticCurveTo(5,-8,0,-11);
- c.fillStyle='#228881';c.fill();
- c.beginPath();c.moveTo(1,-1);c.bezierCurveTo(11,10,-8,12,-2,4);c.closePath();
- c.fillStyle='#B5EEE5';c.fill();c.restore()
-}
-function drawGearSlot(g,slot,x,y,size,person,mark,hide,spot){
- const cx=x+size/2,cy=y+size/2;
- const label=shortSlot(slot).replace(/\s/g,'');
- if(!g){
-  box(x,y,size,size,'#FAFAFC',10,'#EEEFF3');
-  txt(label,cx,cy,23,'#A4A5AE',size-10,'center',610);return
- }
- const [edge,bg]=(!hide&&gridGrades[g.pot])||['#E7E8EC','#FDFDFE'];
- box(x,y,size,size,edge,10);
- box(x+3,y+3,size-6,size-6,bg,7);
- const stars=!hide&&g.stars>0?'★'+g.stars:'';
-
- const bonus=hide?'':grade(g,person);
- const ring=!hide&&g.ring>0?'Lv.'+g.ring:'';
- const top=stars,foot=ring||bonus;
-
- if(stars)txt(stars,cx,y+17,26,'#AE6800',size-12,'center',830);
-
- const side=Math.min(size-23,size-(top?31:10)-(foot?28:10));
- const iy=cy+((top?21:0)-(foot?18:0))/2;
- if(!g.icon||!pic(g.icon,cx-side/2,iy-side/2,side))
-  txt(label,cx,iy,25,paper.ink,size-10,'center',760);
- if(ring)txt(ring,cx,y+size-16,24,'#7253AD',size-10,'center',780);
- else if(bonus){
-  gridFire(x+17,y+size-16);
-  txt(bonus,x+31,y+size-16,24,'#146F69',size-38,'left',770)
- }
- if(mark){
-  box(x+size-19,y-4,23,23,'#FFF',12);
-  box(x+size-16,y-1,17,17,spot,9)
- }
+function drawGearSlot(g,slot,cx,y,height,options){
+ const w=182,x=cx-w/2;
+ if(!g){box(x,y,w,height,'#FAFAFC',10,'#EEEFF3');return}
+ const [edge,bg]=gridGrades[g.pot]||['#E7E8EC','#FDFDFE'];
+ box(x,y,w,height,edge,10);
+ box(x+3,y+3,w-6,height-6,bg,7);
+ const stars=g.stars>0?'★'+g.stars:'';
+ if(stars)txt(stars,cx,y+19,26,'#AE6800',160,'center',830);
+ const lines=options.length?options:g.ring>0?[['Lv.'+g.ring,'#7253AD']]:[];
+ const lineHeight=lines.length>3?23:26;
+ const top=y+(stars?36:10),bottom=y+height-10-lines.length*lineHeight;
+ const side=Math.min(146,bottom-top-4),cy=(top+bottom)/2;
+ if(!g.icon||!pic(g.icon,cx-side/2,cy-side/2,side))
+  txt(shortSlot(slot),cx,cy,24,paper.ink,160,'center',750);
+ lines.forEach(([v,color],k)=>txt(v,cx,bottom+(k+.5)*lineHeight,lines.length===1?26:23,color,168,'center',760))
 }
 function outfitPanel(i,date,y,after){
  const cx=209,profile=profileAt(i,date),weekday='일월화수목금토'[new Date(date).getUTCDay()];
@@ -2505,13 +2481,21 @@ function dailyIcons(){return (dailyPerson(dailyOwner)?.gear||[]).map(g=>g.icon).
 
 
 
-function dailyOptionText(g,job,x,y){
+function dailyOptionRows(g,job){
  const ink=rank=>({'레전드리':'#007755','레전':'#007755','유니크':'#996B00','에픽':'#873AC6','레어':'#1765C0'})[rank]||paper.ink;
+ if(weaponSlots.includes(g.slot)){
+  const rows=[];
+  for(const [lines,rank,extra] of [[g.lines,g.pot,false],[g.extraLines,g.extra,true]]){
+   const values=weeklyWeaponValues(g.slot,lines,job,extra).map(v=>v.replace('공격력','공').replace('마력','마'));
+   if(values.length>2)rows.push([values.shift(),ink(rank)]);
+   if(values.length)rows.push([values.join(' · '),ink(rank)]);
+  }
+  return rows
+ }
  const stat=potential({...g,extraLines:[]},job);
  const main=stat.total>0?stat.label+' '+stat.total+'%':'';
  const extra=weeklyExtraValues(g.slot,g.extraLines,job).map(v=>v.replace('공격력','공').replace('마력','마')).join(' · ');
- const rows=[[main,ink(g.pot)],[extra,ink(g.extra)]].filter(([v])=>v);
- rows.forEach(([v,color],j)=>txt(v,x,y+(rows.length===1?21:15+25*j),rows.length===1?26:23,color,182,'center',760))
+ return [[main,ink(g.pot)],[extra,ink(g.extra)]].filter(([v])=>v);
 }
 function fullInventory(i){
  const person=dailyPerson(i),color=paper.tone[i],date=day.value;
@@ -2531,7 +2515,9 @@ function fullInventory(i){
   return [slot,j<0?null:pool.splice(j,1)[0]]
  });
  for(const g of pool)cells.push([g.slot||'기타',g]);
- const rows=Math.ceil(cells.length/5),step=Math.floor(1440/rows),size=Math.min(182,step-58);
+ const rows=Math.ceil(cells.length/5);
+ const options=cells.map(([,g])=>g?dailyOptionRows(g,person.job):[]);
+ const step=Math.floor(1440/rows);
  box(40,243,1000,145,'white',26);
  const [counts,total]=dailyMesoLabel(person,i).split('  |  ');
  txt('사용 메소',72,291,36,color,230,'left',800);
@@ -2546,10 +2532,7 @@ function fullInventory(i){
  cells.forEach(([slot,g],j)=>{
   if(!slot)return;
   const x=152+(j%5)*194,y=435+Math.floor(j/5)*step;
-  drawGearSlot(g,slot,x-size/2,y,size,person,false,false,color);
-  if(g){
-   dailyOptionText(g,person.job,x,y+size)
-  }
+  drawGearSlot(g,slot,x,y,step-14,options[j])
  });
 
 }
