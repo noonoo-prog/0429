@@ -2505,6 +2505,14 @@ function dailyIcons(){return (dailyPerson(dailyOwner)?.gear||[]).map(g=>g.icon).
 
 
 
+function dailyOptionText(g,job,x,y){
+ const ink=rank=>({'레전드리':'#007755','레전':'#007755','유니크':'#996B00','에픽':'#873AC6','레어':'#1765C0'})[rank]||paper.ink;
+ const stat=potential({...g,extraLines:[]},job);
+ const main=stat.total>0?stat.label+' '+stat.total+'%':'';
+ const extra=weeklyExtraValues(g.slot,g.extraLines,job).map(v=>v.replace('공격력','공').replace('마력','마')).join(' · ');
+ const rows=[[main,ink(g.pot)],[extra,ink(g.extra)]].filter(([v])=>v);
+ rows.forEach(([v,color],j)=>txt(v,x,y+(rows.length===1?21:15+25*j),rows.length===1?26:23,color,182,'center',760))
+}
 function fullInventory(i){
  const person=dailyPerson(i),color=paper.tone[i],date=day.value;
  const profile=profileAt(i,date);
@@ -2523,7 +2531,7 @@ function fullInventory(i){
   return [slot,j<0?null:pool.splice(j,1)[0]]
  });
  for(const g of pool)cells.push([g.slot||'기타',g]);
- const rows=Math.ceil(cells.length/5),step=Math.floor(1440/rows),size=Math.min(182,step-46);
+ const rows=Math.ceil(cells.length/5),step=Math.floor(1440/rows),size=Math.min(182,step-58);
  box(40,243,1000,145,'white',26);
  const [counts,total]=dailyMesoLabel(person,i).split('  |  ');
  txt('사용 메소',72,291,36,color,230,'left',800);
@@ -2540,9 +2548,7 @@ function fullInventory(i){
   const x=152+(j%5)*194,y=435+Math.floor(j/5)*step;
   drawGearSlot(g,slot,x-size/2,y,size,person,false,false,color);
   if(g){
-   const stat=potential(g,person.job);
-   const opt=[stat.total>0?stat.label+' '+stat.total+'%':'',tilePower(g,person.job,true)].filter(Boolean).join(' · ');
-   if(opt)txt(opt,x,y+size+21,25,paper.ink,184,'center',760)
+   dailyOptionText(g,person.job,x,y+size)
   }
  });
 
