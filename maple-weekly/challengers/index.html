@@ -1907,9 +1907,7 @@ function shortsTier(i,x,y){
 function card(i,y,a,b){
  const color=paper.tone[i],bright=paper.accent[i],pale=paper.light[i],line=paper.rule;
  box(30,y,1020,867,'white',34,line);box(48,y+7,984,207,pale,24);
- c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
- c.beginPath();c.roundRect(58,y+38,145,145,14);c.clip();
- if(portraits[i]?.naturalWidth)c.drawImage(portraits[i],58,y+38,145,145);c.restore();
+ drawPortrait(i,58,y+38,145,14);
  const profile=profileAt(i,day.value);
  txt(profile.name,226,y+89,53,'#212332',shownMedals[i]?330:514,'left',830);
  const badgeX=226+Math.min(330,Math.ceil(c.measureText(profile.name).width))+16;
@@ -1994,13 +1992,33 @@ function legendMark(x,y,i,r,color){
  else c.arc(x,y,r,0,2*Math.PI);
  c.fillStyle=color;c.fill()
 }
-// The opening shows one result. Full stats and gear details have their own cuts.
-function castPortrait(i,x,y,w){
+// Both original portraits are 320px squares. Their nameplate borders and
+// lettering start at different rows. Align those guides once for every size.
+const portraitTiles=[];
+function drawPortrait(i,x,y,size,radius){
  const image=portraits[i];
  if(!image?.naturalWidth)return;
- c.save();c.beginPath();c.roundRect(x-w/2,y-w/2,w,w,w*.21);c.clip();
- c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
- c.drawImage(image,x-w/2,y-w/2,w,w);c.restore()
+ if(!portraitTiles[i]){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=320;
+  const ctx=tile.getContext('2d');
+  const src=i?[0,220,264,320]:[0,202,259,320],dest=[0,211,262,320];
+  ctx.imageSmoothingEnabled=false;
+  for(let k=0;k<3;k++){
+   ctx.drawImage(image,0,src[k],320,src[k+1]-src[k],0,dest[k],320,dest[k+1]-dest[k])
+  }
+  portraitTiles[i]=tile
+ }
+ c.save();c.beginPath();c.roundRect(x,y,size,size,radius);c.clip();
+ c.imageSmoothingEnabled=size<320;
+ c.imageSmoothingQuality='high';
+ c.drawImage(portraitTiles[i],x,y,size,size);
+ c.restore()
+}
+// Match the two large squares on the opening and closing cuts.
+const pairY=912,pairSide=364;
+function pairPortrait(i,x){
+ drawPortrait(i,x-pairSide/2,pairY-pairSide/2,pairSide,54)
 }
 function seasonDay(d){return 1+(Date.parse(d)-Date.parse(start))/86400000}
 function cover(d,s){
@@ -2014,11 +2032,11 @@ function cover(d,s){
  const cast=s.owner==null?[0,1]:[s.owner];
  cast.forEach((i,k)=>{
   const x=cast.length===1?540:294+k*492;
-  box(x-226,818,452,538,light[i],55);
-  castPortrait(i,x,1030,364);
-  txt(profileLabel(i,d),x,1263,50,tone[i],414,'center',850)
+  box(x-226,pairY-210,452,527,light[i],53);
+  pairPortrait(i,x);
+  txt(profileLabel(i,d),x,pairY+225,50,tone[i],414,'center',850)
  });
- center(mmdd(d)+' 기록을 불러와 주세요',1538,47,muted)
+ center(mmdd(d)+' 기록을 불러와 주세요',1390,47,muted)
 }
 function dailyThumbnail(d){
  const {ink,tone,light}=paper,now=names.map((_,i)=>xpPreview(active,d,i)),old=names.map((_,i)=>xpPreview(prior,shift(d,-1),i));
@@ -2041,37 +2059,37 @@ function dailyThumbnail(d){
  }
  const center=(v,y,size,color=ink)=>txt(v,540,y,size,color,980,'center',900);
  box(0,0,1080,1920,'#FFFCF7',0);
- box(168,318,744,96,ink,48);
- center('챌린저스 시즌5  ·  '+seasonDay(d)+'일차',366,56,'#fff');
- center(headline,566,91);
- center(result,746,151);
+ box(168,221,744,96,ink,48);
+ center('챌린저스 시즌5  ·  '+seasonDay(d)+'일차',269,56,'#fff');
+ center(headline,421,86);
+ center(result,576,146);
  names.forEach((_,i)=>{
   const x=294+i*492;
-  box(x-226,937,452,527,light[i],53);
-  castPortrait(i,x,1147,364);
-  txt(profileAt(i,d).name,x,1372,64,tone[i],404,'center',850)
+  box(x-226,pairY-210,452,527,light[i],53);
+  pairPortrait(i,x);
+  txt(profileAt(i,d).name,x,pairY+225,64,tone[i],404,'center',850)
  });
- center(d.replaceAll('-','.'),1560,43,paper.muted)
+ center(d.replaceAll('-','.'),1378,43,paper.muted)
 }
 function shorts(d){
  const {ink,tone,light,muted}=paper;
  const people=names.map((_,i)=>xpPreview(active,d,i));
  sheetBackground();
- txt('챌린저스 '+seasonDay(d)+'일차',503,232,44,muted,910,'center',720);
- txt('레벨·전투력 비교',503,347,89,ink,914,'center',900);
+ txt('챌린저스 '+seasonDay(d)+'일차',540,269,48,muted,910,'center',720);
+ txt('레벨·전투력 비교',540,470,89,ink,914,'center',900);
  names.forEach((_,i)=>{
-  const x=268+i*473,p=people[i];
-  surface(x-222,488,444,850,46);
-  box(x-222,488,444,495,light[i],46);
-  castPortrait(i,x,682,326);
-  txt(profileAt(i,d).name,x,899,63,tone[i],396,'center',860);
-  txt(p?.level?'Lv. '+p.level:'—',x,1071,57,ink,398,'center',800);
-  txt('최고 전투력',x,1171,37,muted,390,'center',700);
-  txt(p?.power>0?count(p.power):'—',x,1253,69,tone[i],404,'center',900)
+  const x=294+i*492,p=people[i];
+  surface(x-226,pairY-210,452,836,53);
+  box(x-226,pairY-210,452,527,light[i],53);
+  pairPortrait(i,x);
+  txt(profileAt(i,d).name,x,pairY+225,64,tone[i],404,'center',850);
+  txt(p?.level?'Lv. '+p.level:'—',x,1304,56,ink,398,'center',800);
+  txt('최고 전투력',x,1394,37,muted,390,'center',700);
+  txt(p?.power>0?count(p.power):'—',x,1470,69,tone[i],404,'center',900)
  });
  if(people.every(p=>p?.power>0)){
-  box(46,1400,917,140,ink,34);
-  txt('전투력 차이  '+count(Math.abs(people[0].power-people[1].power)),504,1470,57,'white',865,'center',830)
+  box(68,1582,944,116,ink,34);
+  txt('전투력 차이  '+count(Math.abs(people[0].power-people[1].power)),540,1640,55,'white',865,'center',830)
  }
 }
 function openingSheet(r){
@@ -2319,11 +2337,7 @@ function outfitPanel(i,date,y,after){
  box(62,y+30,110,54,after?paper.light[i]:'#F0F0F4',16);
  txt(after?'변경 후':'변경 전',117,y+58,30,after?col:paper.muted,99,'center',800);
  txt(mmdd(date)+' ('+weekday+')',356,y+58,36,paper.ink,176,'right',830);
- c.save();
- c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
- c.beginPath();c.roundRect(cx-110,y+107,220,220,22);c.clip();
- if(portraits[i]?.naturalWidth)c.drawImage(portraits[i],cx-110,y+107,220,220);
- c.restore();
+ drawPortrait(i,cx-110,y+107,220,22);
  txt(profile.name,cx,y+371,42,col,300,'center',830);
  txt(jobLabel(profile.job),cx,y+418,32,paper.muted,298,'center',680);
  const fallback=!item?.im?initialSprite(i,date):null;
@@ -2602,23 +2616,25 @@ function dailyOptionRows(g,job){
  const extra=weeklyExtraValues(g.slot,g.extraLines,job).map(v=>v.replace('공격력','공').replace('마력','마')).join(' · ');
  return [[main,ink(g.pot)],[extra,ink(g.extra)]].filter(([v])=>v);
 }
+// The title and portrait stay fixed across all four equipment cuts.
+// Fit both names to the narrower weekly layout so the type never jumps.
 function gearHeading(i,title,subtitle,daily=false){
  if(daily)box(32,31,1016,190,paper.light[i],26);
  box(44,43,166,166,paper.light[i],22);
- if(portraits[i]?.naturalWidth){
-  c.save();c.beginPath();c.roundRect(44,43,166,166,22);c.clip();
-  c.imageSmoothingEnabled=false;c.drawImage(portraits[i],44,43,166,166);c.restore()
- }
- txt(title,233,95,62,paper.ink,daily?777:462,'left',880);
- txt(subtitle,235,165,daily?40:34,daily?paper.tone[i]:paper.muted,daily?552:455,'left',daily?790:700)
+ drawPortrait(i,44,43,166,22);
+ const labels=names.map((_,j)=>profileAt(j,day.value).name+'의 주간 장비 변화');
+ let size=62;
+ do{
+  setCanvasType(size,880);
+  if(labels.every(t=>c.measureText(t).width<=460))break;
+ }while(--size>28);
+ txt(title,233,95,size,paper.ink,462,'left',880);
+ txt(subtitle,235,165,34,daily?paper.tone[i]:paper.muted,daily?552:455,'left',daily?790:700)
 }
 function fullInventory(i){
  sheetBackground();
  c.save();
- try{
-  if(!gearSpend.checked)c.translate(0,130);
-  paintInventory(i)
- }finally{c.restore()}
+ try{paintInventory(i)}finally{c.restore()}
 }
 function paintInventory(i){
  const person=dailyPerson(i),color=paper.tone[i],date=day.value;
@@ -2646,7 +2662,7 @@ function paintInventory(i){
  txt('사용 메소',72,291,36,color,230,'left',800);
  txt(counts,72,349,29,paper.muted,920,'left',650);
  drawWeeklyTotal(total.replace(/^총 /,''),color,291);
- }else c.translate(0,-165);
+ }else c.translate(0,-165); // Only the inventory moves when the expense row is hidden.
  box(40,408,1000,gridH,'white',26);
  c.save();
  const factor=(gridH-42)/1440;
