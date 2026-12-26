@@ -129,7 +129,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 #refreshHelp{font-size:12px;line-height:1.55}
 @media(max-width:370px){#refreshPair button{font-size:13px}}
 #weeklyExtras{margin-top:12px}
-#gearModes{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#EDECF0;padding:4px;margin-bottom:10px;border-radius:12px}
+#gearModes[hidden]{display:none}#gearModes #owner0[aria-pressed=true]{background:#fff2d2;color:#854606}#gearModes #owner1[aria-pressed=true]{background:#ffe0ee;color:#a22554}#gearModes{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#EDECF0;padding:4px;margin-bottom:10px;border-radius:12px}
 #gearModes button{min-height:38px;padding:7px 3px;color:#66646D;background:transparent;border:0;border-radius:9px;font-size:14px}
 #gearModes button[aria-pressed=true]{color:#22212A;background:#FFF;box-shadow:0 1px 4px #2421391A;font-weight:800}
 #gearHint{display:block;margin:6px 0 8px;font-size:12px;line-height:1.52;color:#696772}
@@ -172,10 +172,10 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 <button id="nightSwitch" hidden>자동 수집 시작</button></details>
 <div role="status" id="msg"></div><div id="xpNote" role="status"></div>
 </div>
-<div class="step" id="imageChoice"><h2><span class="num">3</span>이미지 선택</h2><fieldset id="mode" disabled><legend class="sr">저장할 이미지</legend><label><input type="radio" name="output" value="shorts" checked><span>숏츠 요약</span></label><label><input type="radio" name="output" value="thumb"><span>숏츠 썸네일</span></label><label><input type="radio" name="output" value=""><span>전체 성장표</span></label><label><input type="radio" name="output" value="week"><span>주간 그래프</span></label><label><input type="radio" name="output" value="0" ><span>오똑 일일 장비</span></label><label><input type="radio" name="output" value="1" ><span>츠죠 일일 장비</span></label><label><input type="radio" name="output" value="week0"><span>오똑 주간 장비</span></label><label><input type="radio" name="output" value="week1"><span>츠죠 주간 장비</span></label></fieldset>
+<div class="step" id="imageChoice"><h2><span class="num">3</span>이미지 선택</h2><fieldset id="mode" disabled><legend class="sr">저장할 이미지</legend><label><input type="radio" name="output" value="shorts" checked><span>숏츠 요약</span></label><label><input type="radio" name="output" value="thumb"><span>숏츠 썸네일</span></label><label><input type="radio" name="output" value=""><span>전체 성장표</span></label><label><input type="radio" name="output" value="week"><span>주간 그래프</span></label><label><input type="radio" name="output" value="week0"><span>오똑 주간 장비</span></label><label><input type="radio" name="output" value="week1"><span>츠죠 주간 장비</span></label><label style="grid-column:1/-1"><input type="radio" name="output" value="daily"><span>일일 장비</span></label><div id="gearModes" role="group" aria-label="일일 장비 캐릭터" hidden><button type="button" id="owner0" aria-pressed="true">오똑</button><button type="button" id="owner1" aria-pressed="false">츠죠</button></div></fieldset>
 <div id="weekNav" hidden><div class="row"><button id="backWeek" aria-label="지난주">‹</button><strong id="weekRange"></strong><button id="nextWeek" aria-label="다음 주">›</button></div>
 <small id="weekNote"></small><button id="loadWeek">주간 기록 불러오기</button><div id="weeklyExtras" hidden>
-<div id="gearModes" role="group" aria-label="주간 장비 보기 방식"><button id="gearGrid" aria-pressed="true">성장 리포트</button><button id="gearList" aria-pressed="false">전체 장비창</button></div>
+
 <label><input type="checkbox" id="changedOnly">달라진 장비만 보기</label><small id="gearHint">왼쪽은 변경 전, 오른쪽은 변경 후예요. 선택한 날짜의 코디를 표시해요.</small><button id="savePair" disabled>두 사람 PNG 한 번에 저장 (ZIP)</button></div><div id="weekProgress" role="status"></div></div>
 </div>
 </section>
@@ -935,12 +935,16 @@ function artStatus(d=day.value){
 const styleButtons=names.map((_,i)=>$('look'+i));
 const mode=$('mode');
 const initialView=new URLSearchParams(location.search).get('view');
-const viewNames={shorts:'shorts',thumb:'thumb',week:'week',full:'',0:'0',1:'1',week0:'week0',week1:'week1'};
-if(Object.hasOwn(viewNames,initialView))mode.querySelector('[value="'+viewNames[initialView]+'"]').checked=true;
+const paramsForGear=new URLSearchParams(location.search);
+const legacyInventory=paramsForGear.get('inventory')==='1'&&['week0','week1'].includes(initialView);
+const viewNames={shorts:'shorts',thumb:'thumb',week:'week',full:'',0:'daily',1:'daily',daily:'daily',week0:'week0',week1:'week1'};
+let dailyOwner=Number(initialView==='1'||legacyInventory&&initialView==='week1'||paramsForGear.get('owner')==='1');
+if(Object.hasOwn(viewNames,initialView))mode.querySelector('[value="'+(legacyInventory?'daily':viewNames[initialView])+'"]').checked=true;
 function syncView(){
  try{
  const url=new URL(location.href);
  url.searchParams.set('view',mode.value||'full');
+ url.searchParams.delete('inventory');if(mode.value==='daily')url.searchParams.set('owner',dailyOwner);else url.searchParams.delete('owner');
  if(day.value&&day.value!==today())url.searchParams.set('day',day.value);
  else url.searchParams.delete('day');
  if(url.href!==location.href)history.replaceState(history.state,'',url.href)
@@ -1238,43 +1242,48 @@ function mobilePreview(){
   $('preview').scrollIntoView({block:'start'})
 }
 function updateSave(){
+ $('gearModes').hidden=mode.value!=='daily';
+ names.forEach((_,i)=>$('owner'+i).setAttribute('aria-pressed',String(i===dailyOwner)));
  keyState();
  weeklyControls();
  const idx=weeklyIndex();
  if(idx>=0){
-  const r=weeklyOutput(idx);
+  const r=weeklyGear(idx);
   save.disabled=gearLoading||!r?.ready;
   save.textContent='PNG 저장';
   $('backToModes').hidden=!r?.ready;
-  $('previewState').textContent=profileAt(idx,r?.endDate||r?.startDate||day.value).name+(gridSelected()?' 주간 장비':' 전체 장비창');
+  $('previewState').textContent=profileAt(idx,r?.endDate||r?.startDate||day.value).name+' 주간 장비';
   $('saveHint').hidden=!save.disabled;
   $('saveHint').textContent=gearLoading?'장비와 코디 불러오는 중…':r?.missing||'주간 기록을 불러오세요.';
-  $('savePair').disabled=gearLoading||!names.every((_,i)=>weeklyOutput(i)?.ready);
+  $('savePair').disabled=gearLoading||!names.every((_,i)=>weeklyGear(i)?.ready);
   return
  }
  const weekly=mode.value==='week',hasData=weekly?week?.valid.length>0:!!active;
- const i=Number(mode.value);
- const ok=weekly||mode.value==='thumb'||mode.value==='shorts'||mode.value===''||changes(viewPerson(active?.people[i],i,day.value),viewPerson(prior?.people[i],i,shift(day.value,-1))).length>0;
+ const daily=mode.value==='daily';
+ const ok=!daily||!!dailyPerson(dailyOwner)?.gear?.length&&!gearLoading;
  save.disabled=!hasData||!ok;
  save.textContent='PNG 저장';
  $('backToModes').hidden=!hasData;
  $('saveHint').hidden=hasData&&ok;
- $('saveHint').textContent=!hasData?'기록을 조회하면 PNG로 저장할 수 있어요.':'전날과 비교해 저장할 장비 변화가 없어요.';
- $('previewState').textContent=weekly?'주간 성장 그래프':mode.querySelector(':checked + span').textContent;
+ $('saveHint').textContent=gearLoading?'장비 불러오는 중…':'선택한 날짜의 기록과 장비 프리셋을 확인해 주세요.';
+ $('previewState').textContent=daily?profileAt(dailyOwner,day.value).name+' 일일 장비':weekly?'주간 성장 그래프':mode.querySelector(':checked + span').textContent;
 
 }
 mode.onchange=()=>{syncView();return prepareGear()};
-function selectGearView(grid){
- $('gearGrid').setAttribute('aria-pressed',String(grid));
- $('gearList').setAttribute('aria-pressed',String(!grid));
- $('gearHint').hidden=!grid;
- $('changedOnly').parentElement.style.display=grid?'':'none';
- try{const u=new URL(location.href);if(grid)u.searchParams.delete('inventory');else u.searchParams.set('inventory','1');history.replaceState(history.state,'',u.href)}catch{}
- if(!mode.disabled){draw();updateSave()}
-}
-$('gearGrid').onclick=()=>selectGearView(true);
-$('gearList').onclick=()=>selectGearView(false);
-if(new URLSearchParams(location.search).get('inventory')==='1')selectGearView(false);
+names.forEach((_,i)=>$('owner'+i).onclick=()=>{
+ if(mode.disabled)return;
+ dailyOwner=i;syncView();prepareGear()
+});
+
+
+
+
+
+
+
+
+
+
 $('changedOnly').onchange=()=>{if(!mode.disabled){draw();updateSave()}};
 
 function moveArrow(x,y,size,color='#949bad'){
@@ -2090,8 +2099,8 @@ function gearWeekLabel(r){
 function weeklyIconUrls(){
  return [...new Set(names.flatMap((_,i)=>{
   const r=weeklyGear(i);
-  const latest=latestInventory(i);
-  return [...(r?.ready?[...r.b.gear,...r.a.gear]:[]),...(latest.ready?latest.a.gear:[])].map(g=>g.icon)
+
+  return [...(r?.ready?[...r.b.gear,...r.a.gear]:[]),].map(g=>g.icon)
  }).filter(Boolean))]
 }
 function lookSource(row,look,i){
@@ -2136,13 +2145,13 @@ function loadWeeklyLooks(w,selectedDate,selectedLoads){
 let gearLoading=false,gearRequest=0;
 async function prepareGear(){
  const request=++gearRequest;
- gearLoading=weeklyIndex()>=0;
+ gearLoading=weeklyIndex()>=0||mode.value==='daily';
  draw();updateSave();
  if(!gearLoading)return;
- try{await Promise.all([loadWeeklyLooks(week),...weeklyIconUrls().map(getPic)])}
+ try{if(mode.value==='daily')await Promise.all(dailyIcons().map(getPic));else await Promise.all([loadWeeklyLooks(week),...weeklyIconUrls().map(getPic)])}
  finally{if(request===gearRequest){gearLoading=false;draw();updateSave()}}
 }
-const gridSelected=()=>$('gearGrid').getAttribute('aria-pressed')==='true';
+
 // Five columns, with unused positions reserved for special equipment slots.
 const gearSlots=[
  '반지4',null,'모자',null,'엠블렘',
@@ -2192,13 +2201,13 @@ function drawGearSlot(g,slot,x,y,size,person,mark,hide,spot){
  box(x,y,size,size,edge,10);
  box(x+3,y+3,size-6,size-6,bg,7);
  const stars=!hide&&g.stars>0?'★'+g.stars:'';
- const scroll=!hide&&g.scroll>0?'+'+g.scroll:'';
+
  const bonus=hide?'':grade(g,person);
  const ring=!hide&&g.ring>0?'Lv.'+g.ring:'';
- const top=stars||scroll,foot=ring||bonus;
- const room=size-16-(mark?10:0);
- if(stars)txt(stars,x+7,y+17,25,'#BD7300',scroll?room*.55:room,'left',830);
- if(scroll)txt(scroll,x+7+(stars?room*.57:0),y+17,24,'#C53464',stars?room*.43:room,'left',740);
+ const top=stars,foot=ring||bonus;
+
+ if(stars)txt(stars,cx,y+17,26,'#AE6800',size-12,'center',830);
+
  const side=Math.min(size-23,size-(top?31:10)-(foot?28:10));
  const iy=cy+((top?21:0)-(foot?18:0))/2;
  if(!g.icon||!pic(g.icon,cx-side/2,iy-side/2,side))
@@ -2484,52 +2493,62 @@ function weeklyInventory(r,changed,only){
  });
  c.restore()
 }
-function latestInventory(i,w=week){
- const now=today();
- if(w)for(let j=6;j>=0;j--){
-  const endDate=w.days[j];
-  if(endDate>now)continue;
-  const a=viewPerson(w.records[j]?.people?.[i],i,endDate);
-  if(a?.gear?.length)return {i,a,endDate,ready:true}
- }
- return {i,ready:false,missing:'이번 주 선택한 프리셋의 장비 기록을 불러와 주세요.'}
-}
-function weeklyOutput(i){return gridSelected()?weeklyGear(i):latestInventory(i)}
+function dailyPerson(i){return viewPerson(active?.people?.[i],i,day.value)}
+function dailyIcons(){return (dailyPerson(dailyOwner)?.gear||[]).map(g=>g.icon).filter(Boolean)}
+
+
+
+
+
+
+
+
+
+
 function fullInventory(i){
- const r=latestInventory(i),color=paper.tone[i],date=r.endDate||week.days[0];
+ const person=dailyPerson(i),color=paper.tone[i],date=day.value;
  const profile=profileAt(i,date);
  sheetBackground();
  box(40,38,1000,185,paper.light[i],26);
  if(portraits[i]?.naturalWidth) c.drawImage(portraits[i],64,56,148,148);
- txt((week.index+1)+'주차 전체 장비창',242,100,56,paper.ink,530,'left',850);
+ txt('일일 장비',242,100,56,paper.ink,530,'left',850);
  txt(profile.name+' · '+jobLabel(profile.job),244,171,36,color,500,'left',780);
- txt(r.ready?mmdd(date)+' 기준':'조회 전',1002,103,36,color,220,'right',800);
- txt('프리셋 '+selected(i)[0],1002,170,29,paper.muted,205,'right');
- if(!r.ready){txt(r.missing,540,890,36,paper.muted,944,'center');return}
- const gear=gearOf(r.a),slots=inventorySlots([gear]);
+ txt(date.replaceAll('-','.'),1002,103,36,color,230,'right',800);
+ txt('Lv. '+(person?.level||'—'),1002,170,32,paper.muted,205,'right');
+ if(!person?.gear?.length){txt('선택한 날짜의 장비 기록이 없어요',540,890,36,paper.muted,944,'center');return}
+ const gear=gearOf(person),slots=inventorySlots([gear]);
  const pool=gear.slice();
  const cells=slots.map(slot=>{
   const j=pool.findIndex(g=>g.slot===slot);
   return [slot,j<0?null:pool.splice(j,1)[0]]
  });
  for(const g of pool)cells.push([g.slot||'기타',g]);
- const rows=Math.ceil(cells.length/5),step=Math.min(221,Math.floor(1310/rows)),size=Math.min(182,step-35);
- box(40,246,1000,1436,'white',26);
- txt('착용 장비 '+gear.length+'개',68,302,36,paper.ink,330,'left',800);
- Object.entries(gridGrades).forEach(([name,[edge]],k)=>{
-  box(489+k*134,289,22,22,6,edge);
-  txt(name==='레전드리'?'레전':name,520+k*134,301,26,paper.muted,85)
- });
+ const rows=Math.ceil(cells.length/5),step=Math.floor(1440/rows),size=Math.min(182,step-46);
+ box(40,243,1000,145,'white',26);
+ const [counts,total]=dailyMesoLabel(person,i).split('  |  ');
+ txt('사용 메소',72,291,36,color,230,'left',800);
+ txt(counts,72,349,29,paper.muted,920,'left',650);
+ c.save();c.translate(0,291-1745);drawWeeklyTotal(total.replace(/^총 /,''),color);c.restore();
+ box(40,408,1000,1482,'white',26);
+
+
+
+
+
  cells.forEach(([slot,g],j)=>{
   if(!slot)return;
-  const x=152+(j%5)*194,y=346+Math.floor(j/5)*step;
-  drawGearSlot(g,slot,x-size/2,y,size,r.a,false,false,color);
-  if(g)txt(shortSlot(slot),x,y+size+16,24,paper.muted,185,'center',700)
+  const x=152+(j%5)*194,y=435+Math.floor(j/5)*step;
+  drawGearSlot(g,slot,x-size/2,y,size,person,false,false,color);
+  if(g){
+   const stat=potential(g,person.job);
+   const opt=[stat.total>0?stat.label+' '+stat.total+'%':'',tilePower(g,person.job,true)].filter(Boolean).join(' · ');
+   if(opt)txt(opt,x,y+size+21,25,paper.ink,184,'center',760)
+  }
  });
- drawWeekExpenses(i,week.days[6]<today()?week.days[6]:today())
+
 }
 function weeklyGearSheet(i){
- if(!gridSelected())return fullInventory(i);
+
  const r=weeklyGear(i);if(!r)return;
  const {ink,muted,tone,accent,light}=paper,col=tone[i],tint=light[i];
  const changed=r.entries.filter(e=>!e.stable),only=$('changedOnly').checked;
@@ -2546,7 +2565,7 @@ function weeklyGearSheet(i){
  txt(gearWeekLabel(r),235,165,34,muted,455);
 
  drawWeekExpenses(i,week.days[6]<today()?week.days[6]:today());
- if(r.ready&&gridSelected()&&(!only||changed.length))return weeklyInventory(r,changed,only);
+ if(r.ready&&(!only||changed.length))return weeklyInventory(r,changed,only);
  if(!r.ready||!entries.length){
   txt(r.missing||'기간 중 장비 변화가 없어요',540,907,48,ink,956,'center',800);
   txt(!r.ready?'주간 기록과 장비 프리셋을 확인해 주세요.':'목요일과 비교한 결과예요.',540,989,34,muted,960,'center');
@@ -2615,9 +2634,9 @@ function weeklyControls(){
  $('loadWeek').hidden=!targets.length;
  $('loadWeek').textContent='미조회·미마감 기록 불러오기 ('+targets.length+'일)';
  if(idx>=0){
-  const r=weeklyOutput(idx);
+  const r=weeklyGear(idx);
   $('loadWeek').textContent='주간 장비 조회 · '+targets.map(mmdd).join(' / ');
-  $('weekNote').textContent=!gridSelected()?(r.ready?mmdd(r.endDate)+' 기준 · 프리셋 '+selected(idx)[0]+'번 · 전체 착용 장비':r.missing):(r.ready?gearWeekLabel(r)+(r.pending?' 중간 집계':' 마감 정산'):r.missing)+' · 프리셋 '+selected(idx)[0]+'번. 도전자 세트는 일반 장비로 교체할 때만 표시해요.';
+  $('weekNote').textContent=(r.ready?gearWeekLabel(r)+(r.pending?' 중간 집계':' 마감 정산'):r.missing)+' · 프리셋 '+selected(idx)[0]+'번. 도전자 세트는 일반 장비로 교체할 때만 표시해요.';
   return
  }
  $('weekNote').textContent=w.valid.length+'일 기록됨 · '+(w.valid.length?mmdd(w.days[w.last])+'까지의 일별 최고 전투력과 레벨이에요.':'목요일부터 수요일까지의 기록을 불러오세요.')+' 기록 없는 날은 선을 잇지 않아요.';
@@ -2717,11 +2736,11 @@ function draw(){
  if(mode.value==='week')return weekChart();
  if(mode.value==='thumb')return dailyThumbnail(d);
  if(mode.value==='shorts')return shorts(d);
- if(mode.value!==''){
-  const i=Number(mode.value),a=viewPerson(active?.people[i],i,day.value),b=viewPerson(prior?.people[i],i,shift(day.value,-1));
-  gearSheet(changes(a,b),i,profileAt(i,d).name,a?.gear&&b?.gear?'변경 없음':'비교할 장비 기록이 없어요',a,b);
-  return
- }
+ if(mode.value==='daily')return fullInventory(dailyOwner);
+
+
+
+
  sheetBackground();box(30,36,57,7,'#F5B942',0);box(87,36,57,7,'#F47FA6',0);
  txt('챌린저스 '+(1+(Date.parse(d)-Date.parse(start))/86400000)+'일차',35,97,62,'#25252B',610,'left',850);
  txt(d.replaceAll('-','.')+' · '+'일월화수목금토'[new Date(d).getUTCDay()]+'요일',1044,100,35,'#5F5E66',405,'right');
@@ -2850,7 +2869,7 @@ async function showRecord(d,note,force,v){
  const characterLoads=lookPeople.map(loadCharacter);
  const [loaded]=await Promise.all([
   Promise.all(characterLoads),mesoReady,weeklyBagReady,
-  Promise.all([...new Set([...urls,...medalUrls,...(weeklyIndex()>=0||d===week.days[6]?weeklyIconUrls():[])])].map(getPic)),
+  Promise.all([...new Set([...urls,...medalUrls,...(mode.value==='daily'?dailyIcons():[]),...(weeklyIndex()>=0||d===week.days[6]?weeklyIconUrls():[])])].map(getPic)),
   weeklyIndex()>=0?loadWeeklyLooks(week,d,characterLoads):null
  ]);
  if(v!==version)return;
@@ -3286,18 +3305,18 @@ function gearZip(files){
  return new Blob([...parts,...directory,end.bytes],{type:'application/zip'})
 }
 function gearFilename(i){
- const r=weeklyOutput(i);
- if(!gridSelected())return '챌린저스_'+(week.index+1)+'주차_'+profileAt(i,r.endDate).name+'_'+r.endDate+'_전체장비창.png';
- return '챌린저스_'+(week.index+1)+'주차_'+profileAt(i,r.endDate).name+'_'+r.startDate+'_'+r.endDate+(r.pending?'_중간':'')+($('changedOnly').checked?'_장비변화':'_장비정산')+(gridSelected()?'_성장리포트':'')+'.png'
+ const r=weeklyGear(i);
+
+ return '챌린저스_'+(week.index+1)+'주차_'+profileAt(i,r.endDate).name+'_'+r.startDate+'_'+r.endDate+(r.pending?'_중간':'')+($('changedOnly').checked?'_장비변화':'_장비정산')+'_성장리포트'+'.png'
 }
 $('savePair').onclick=()=>{
- if(mode.disabled||save.disabled||gearLoading||!names.every((_,i)=>weeklyOutput(i)?.ready))return;
+ if(mode.disabled||save.disabled||gearLoading||!names.every((_,i)=>weeklyGear(i)?.ready))return;
  const files=names.map((_,i)=>{
   const raw=atob(renderPng(()=>weeklyGearSheet(i)).split(',')[1]);
   return [gearFilename(i),Uint8Array.from(raw,ch=>ch.charCodeAt(0))]
  });
  const a=document.createElement('a'),url=URL.createObjectURL(gearZip(files));
- a.href=url;a.download='챌린저스_'+(week.index+1)+'주차_장비정산'+(gridSelected()?'_성장리포트':'_전체장비창')+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
+ a.href=url;a.download='챌린저스_'+(week.index+1)+'주차_장비정산'+'_성장리포트'+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
 };
 function renderPng(paint){
  const output=document.createElement('canvas'),preview=c;
@@ -3311,7 +3330,7 @@ function renderPng(paint){
 }
 save.onclick=()=>{
  const a=document.createElement('a');
- a.download=weeklyIndex()>=0?gearFilename(weeklyIndex()):mode.value==='week'?'챌린저스_'+(week.index+1)+'주차_'+week.days[0]+'_'+week.days[6]+'.png':'챌린저스_'+day.value+(mode.value==='thumb'?'_숏츠썸네일':mode.value==='shorts'?'_숏츠요약':mode.value===''?'':'_'+profileAt(Number(mode.value),day.value).name+'_장비변화')+'.png';a.href=renderPng(draw);a.click()
+ a.download=weeklyIndex()>=0?gearFilename(weeklyIndex()):mode.value==='week'?'챌린저스_'+(week.index+1)+'주차_'+week.days[0]+'_'+week.days[6]+'.png':'챌린저스_'+day.value+(mode.value==='thumb'?'_숏츠썸네일':mode.value==='shorts'?'_숏츠요약':mode.value===''?'':'_'+profileAt(dailyOwner,day.value).name+'_일일장비')+'.png';a.href=renderPng(draw);a.click()
 };
 Promise.all([keysRestored,migrateManualArt().catch(()=>{})]).then(()=>show(new URLSearchParams(location.search).get('day')?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0]||day.value||today())).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
 </script></html>
