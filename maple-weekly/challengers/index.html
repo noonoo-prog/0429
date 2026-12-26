@@ -1700,7 +1700,8 @@ names.forEach((name,i)=>{
 const fixedPurchases=[
  {name:'콩똑',date:'2026-12-23',item:'보조무기',options:'잡레전',amount:2300000000},
  {name:'츠탁',date:'2026-12-23',item:'보조무기',options:'잡레전 · 에디 잡에픽',amount:2200000000},
- {name:'츠탁',date:'2026-12-25',item:'루즈 컨트롤 머신 마크',options:'레전 · DEX 21% · 올스탯 9%',amount:6900000000}];
+ {name:'츠탁',date:'2026-12-25',item:'루즈 컨트롤 머신 마크',options:'레전 · DEX 21% · 올스탯 9%',amount:6900000000,shortLabel:'루컨마'},
+ {name:'츠탁',date:'2026-12-27',item:'루즈 컨트롤 머신 마크 노작',options:'18성 도전 중 파괴로 재구매',amount:2300000000,shortLabel:'루컨마 노작 재구매'}];
 let gearPurchases=fixedPurchases;
 function hasMitra(person){
  const match=g=>g?.slot==='엠블렘'&&g.name?.includes('미트라');
@@ -1822,7 +1823,7 @@ function drawWeekExpenses(i,end,top){
  box(44,top+12,992,58,light[i],13);
  txt('주간 사용  '+mmdd(week.days[0])+' ~ '+mmdd(end),66,top+41,30,tone[i],450,'left',800);
  drawWeeklyTotal(money(costAmount(parts,bought)),tone[i],top+41);
- const detail=bought.length?bought.map(p=>p.item+' '+mesoText(p.amount)).join(' · '):'없음';
+ const detail=bought.length?bought.map(p=>(bought.length>1&&p.shortLabel||p.item)+' '+mesoText(p.amount)).join(' · '):'없음';
  txt('강화 '+costAmount(parts,[])+'   |   구매 : '+detail,66,top+103,26,ink,948,'left',650);
  txt('시즌 누적',66,top+152,27,muted,250,'left',700);
  txt(money(lifetime),1014,top+152,29,ink,710,'right',700)
