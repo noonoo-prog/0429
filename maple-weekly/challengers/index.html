@@ -158,6 +158,7 @@ body{background:#f5f5f8;letter-spacing:-.018em;font-variant-numeric:tabular-nums
 #preview{min-width:0}.previewTitle{flex-wrap:wrap}
 #save{background:#fdd06a}#sheet{border-radius:14px}
 @media(max-width:800px){input[type=password],input[type=text],input[type=number]{font-size:16px}#mode label span{font-size:clamp(13px,3.6vw,14px)}.panel,aside,#tools{min-width:0}}
+#lookRepair button{font-size:14px;margin-top:7px}#lookRepair .row{gap:8px}#lookRepair{padding:4px 12px 12px;background:white;border-radius:12px}
 </style>
 <main>
 <header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#25252B"/><rect x="8" y="19" width="5" height="9" rx="2" fill="#F5B942"/><rect x="16" y="13" width="5" height="15" rx="2" fill="#F47FA6"/><rect x="24" y="8" width="5" height="20" rx="2" fill="#fff"/></svg><div><small>오똑과 츠죠의</small><h1>챌린저스 성장일기</h1></div></div><a href="../">← 0429 홈</a></header>
@@ -197,7 +198,7 @@ body{background:#f5f5f8;letter-spacing:-.018em;font-variant-numeric:tabular-nums
 <div id="weekNav" hidden><div class="row"><button id="backWeek" aria-label="지난주">‹</button><strong id="weekRange"></strong><button id="nextWeek" aria-label="다음 주">›</button></div>
 <small id="weekNote"></small><button id="loadWeek">주간 기록 불러오기</button><div id="weeklyExtras" hidden>
 
-<small id="gearHint">변경된 장비만 왼쪽에 변경 전, 오른쪽에 변경 후로 표시해요.</small><button id="savePair" disabled>두 사람 PNG 한 번에 저장 (ZIP)</button></div><div id="weekProgress" role="status"></div></div>
+<small id="gearHint">변경된 장비만 왼쪽에 변경 전, 오른쪽에 변경 후로 표시해요.</small><div id="lookRepair" hidden><small id="lookProblem" role="status"></small><button id="retryLooks">코디 다시 불러오기</button><div class="row"><button id="uploadStart"></button><button id="uploadEnd"></button></div><input type="file" id="weekImage" accept="image/png,image/webp" hidden></div><button id="savePair" disabled>두 사람 PNG 한 번에 저장 (ZIP)</button></div><div id="weekProgress" role="status"></div></div>
 </div>
 </section>
 <section id="tools" class="panel"><h2>세부 설정<span>선택 사항</span></h2>
@@ -990,6 +991,7 @@ async function datedSprite(i,d,look,source,v,force=false,weekly=false){
  const chosen=await selectedLook(i,d,force?null:look,source,v);
  if(v!==version)return {};
  if(!result||chosen.pic!==source.pic)result=await read(chosen);
+ else if(!result.im&&chosen.selected)result=await spriteFor(chosen,i,d,[],{force:true,sameDayOnly:true});
  let verified=chosen;
  if(!result.im&&getKey(i)&&!chosen.autoFailed&&!chosen.selected){
   verified=await selectedLook(i,d,null,source,v);
@@ -2174,7 +2176,27 @@ function lookSource(row,look,i){
   ?{pic:look.pic,lookTime:look.time}:{pic,lookTime:row?.time}
 }
 // Keep both endpoints tied to their week, even if the selected day changes during a download.
+async function closedLook(date,i,pending){
+ if(!nightProof||date>today())return;
+ const proof=nightProof;
+ if(!pending.has(date))pending.set(date,(async()=>{
+  const res=await nightRequest('close:'+date);
+  if(res.ok)return res.json()
+ })().catch(()=>null));
+ const rows=await pending.get(date);
+ if(!proof||proof!==nightProof||!Array.isArray(rows))return;
+ const basic=rows[i]?.basic;
+ if(!basic||!matchesCharacter(basic.character_name,names[i],date))return;
+ const pic=avatarURL(basic.character_image)?.href;
+ if(!pic)return;
+ const shot=await spriteFor({pic},i,date,[],{sameDayOnly:true,force:true});
+ if(shot.api&&shot.im){
+  await record('put',{pic,time:Date.now(),verifiedDate:date,historical:date<today()},lookKey(date,i)).catch(()=>{});
+  return shot
+ }
+}
 function loadWeeklyLooks(w,selectedDate,selectedLoads){
+ const pending=new Map();
  if(!w)return Promise.resolve();
  const looks=w.outfits??=new Map();
  const tasks=[];
@@ -2198,9 +2220,10 @@ function loadWeeklyLooks(w,selectedDate,selectedLoads){
     }
     const row=w.records[w.days.indexOf(date)];
     const look=await record('get',null,lookKey(date,i)).catch(()=>null);
-    const result=await datedSprite(i,date,look,lookSource(row,look,i),version,false,true);
-    item.im=result.im;item.manual=!!result.manual
-   })().catch(()=>{}).finally(()=>{item.loading=null});
+    let result=await datedSprite(i,date,look,lookSource(row,look,i),version,false,true).catch(()=>null);
+    if(!result?.im)result=await closedLook(date,i,pending);
+    item.im=result?.im;item.manual=!!result?.manual
+   })().catch(()=>{item.failed=true}).finally(()=>{item.loading=null});
    tasks.push(item.loading)
   }
  });
@@ -2358,7 +2381,7 @@ function weeklyOutfitFrame(im,b){
  return {w,h,scale:zoom,x:weeklyOutfitTile.w/2-(cx-b.left)*zoom,y:baseline-(foot-b.top)*zoom}
 }
 function weeklyOutfitImage(i,date){
- return week.outfits?.get(i+'|'+date)?.im||manualSprite(date,i)?.im
+ return manualSprite(date,i)?.im||week.outfits?.get(i+'|'+date)?.im||(date===day.value?sprites[i]?.im:null)||initialSprite(i,date).im
 }
 function weeklyWeaponValues(slot,lines,job,extra){
  const {stat,values:[ignore,boss,power]}=weaponStats({lines},job);
@@ -2406,7 +2429,7 @@ function weeklyInventory(r,until){
    c.save();c.imageSmoothingEnabled=false;
    c.beginPath();c.roundRect(tx,ty,weeklyOutfitTile.w,weeklyOutfitTile.h,15);c.clip();
    c.drawImage(im,b.left,b.top,w,h,tx+dx,ty+dy,w*scale,h*scale);c.restore();
-  }else txt('코디 없음',tx+weeklyOutfitTile.w/2,354.5,25,muted,weeklyOutfitTile.w-16,'center',650);
+  }else txt(week.outfits?.get(i+'|'+date)?.loading?'조회 중…':'코디 미확인',tx+weeklyOutfitTile.w/2,354.5,25,muted,weeklyOutfitTile.w-16,'center',650);
   
   txt(mmdd(date)+' ('+'일월화수목금토'[new Date(date).getUTCDay()]+')',x+211,276,26,muted,253,'left',830);
   txt(profile.name,x+211,313,32,ink,253,'left',850);
@@ -2662,6 +2685,37 @@ function weekTargets(){
  }
  return week.days.filter((d,j)=>d<=today()&&(!week.rows[j]||(!week.records[j]?.closed&&d<today()))&&(d===today()||Date.now()>=closeTime(d)))
 }
+function repairLooksUI(r){
+ const missing=r?.ready?[r.startDate,r.endDate].filter(d=>!weeklyOutfitImage(r.i,d)):[];
+ $('lookRepair').hidden=!missing.length||gearLoading||mode.disabled;
+ if(!missing.length)return;
+ $('lookProblem').textContent=names[r.i]+' · '+missing.map(mmdd).join(' / ')+' 코디 미확인'+(!getKey(r.i)?' · 캐릭터 연결이 필요해요.':'');
+ for(const [id,date] of [['uploadStart',r.startDate],['uploadEnd',r.endDate]]){
+  const el=$(id);
+  el.hidden=!missing.includes(date);
+  el.textContent=mmdd(date)+' 코디 등록';
+  el.onclick=()=>{
+   const picker=$('weekImage'),i=r.i;
+   picker.value='';
+   picker.onchange=async()=>{
+    const file=picker.files[0];if(!file)return;
+    try{
+     if(!['image/png','image/webp'].includes(file.type)||file.size>5000000)throw Error();
+     const blob=new Blob([await file.arrayBuffer()],{type:file.type});
+     const im=await customArt(blob);
+     await storeManualArt(date,i,blob,true,im);
+     if(week?.days.includes(date))await show(day.value)
+    }catch{msg.textContent='코디 등록 실패 · 투명 PNG 또는 WebP 파일을 확인해 주세요.'}
+   };
+   picker.click()
+  }
+ }
+}
+$('retryLooks').onclick=async()=>{
+ const i=weeklyIndex();if(i<0||gearLoading||mode.disabled)return;
+ if(!getKey(i)){needKey(i);return}
+ await prepareGear()
+};
 function weeklyControls(){
  const w=week;
  const idx=weeklyIndex();
@@ -2676,6 +2730,7 @@ function weeklyControls(){
  $('loadWeek').textContent='미조회·미마감 기록 불러오기 ('+targets.length+'일)';
  if(idx>=0){
   const r=weeklyGear(idx);
+  repairLooksUI(r);
   $('loadWeek').textContent='주간 장비 조회 · '+targets.map(mmdd).join(' / ');
   $('weekNote').textContent=(r.ready?gearWeekLabel(r)+(r.pending?' 중간 집계':' 마감 정산'):r.missing)+' · 프리셋 '+selected(idx)[0]+'번. 도전자 세트는 일반 장비로 교체할 때만 표시해요.';
   return
