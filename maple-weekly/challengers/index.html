@@ -2188,9 +2188,10 @@ function drawGearSlot(g,slot,cx,y,height,options){
  const [edge,bg]=gridGrades[g.pot]||['#E7E8EC','#FDFDFE'];
  box(x,y,w,height,edge,10);
  box(x+3,y+3,w-6,height-6,bg,7);
- const stars=g.stars>0?'★'+g.stars:'';
+ const hideStats=isChallengerGear(g);
+ const stars=!hideStats&&g.stars>0?'★'+g.stars:'';
  if(stars)txt(stars,cx,y+19,26,'#AE6800',160,'center',830);
- const lines=options.length?options:g.ring>0?[['Lv.'+g.ring,'#7253AD']]:[];
+ const lines=hideStats?[]:options.length?options:g.ring>0?[['Lv.'+g.ring,'#7253AD']]:[];
  const lineHeight=lines.length>3?23:26;
  const top=y+(stars?36:10),bottom=y+height-10-lines.length*lineHeight;
  const side=Math.min(146,bottom-top-4),cy=(top+bottom)/2;
@@ -2516,7 +2517,7 @@ function fullInventory(i){
  });
  for(const g of pool)cells.push([g.slot||'기타',g]);
  const rows=Math.ceil(cells.length/5);
- const options=cells.map(([,g])=>g?dailyOptionRows(g,person.job):[]);
+ const options=cells.map(([,g])=>g&&!isChallengerGear(g)?dailyOptionRows(g,person.job):[]);
  const step=Math.floor(1440/rows);
  box(40,243,1000,145,'white',26);
  const [counts,total]=dailyMesoLabel(person,i).split('  |  ');
