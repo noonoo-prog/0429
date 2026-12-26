@@ -172,9 +172,13 @@ aside{display:contents}
 #mode .char1.shot input:checked+span{background:#fff1f6;border-color:#f8dce7}
 #mode .char0.shot input:checked+span .num{background:#ffd266;color:#543907}
 #mode .char1.shot input:checked+span .num{background:#ff9fbe;color:#591732}
-#mode .graph{order:2;margin-top:8px;border-top:1px solid #f0eff2;padding-top:6px}
-#mode .graph span,#mode .graph input:checked+span{display:flex;gap:6px;border:none;box-shadow:none;font-size:13px;min-height:34px;background:none;color:#6d6a78;justify-content:flex-start;padding-left:12px}
-#mode .graph input:checked+span{background:#efeff3;color:#292734}
+#studioViews{display:grid;grid-template-columns:0.85fr 1.35fr;gap:4px;margin-top:12px;background:#f1f1f5;border-radius:12px;padding:4px}
+#studioViews button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:39px;padding:6px 2px;font-size:14px;color:#55525f;background:none;border:1px solid transparent;border-radius:9px}
+#studioViews button[aria-pressed=true]{background:white;color:#24232d;border-color:#e6e5ec;box-shadow:0 2px 4px #2928380c;font-weight:800}
+#studioViews button:hover:enabled{border-color:#d1cfd9}
+#studioViews svg{width:18px;height:18px;flex:none}
+#imageChoice.chart #weekNav{margin:0;background:none;border:none;padding:0}
+@media(max-width:365px){#studioViews button{font-size:13px;gap:4px}}
 #bundle{display:flex;gap:8px;justify-content:center;align-items:center;background:#2d2c37;color:white;border:none;font-size:15px;margin-top:10px}
 #bundle b{font-size:11px;border-radius:5px;padding:1px 5px;color:#e8e7ef;background:#ffffff25}
 #bundle:disabled{opacity:1;background:#eeedf1;color:#797883}#bundle:disabled b{background:#dfdee5;color:#72717d}
@@ -228,7 +232,6 @@ aside{display:contents}
  #imageChoice{padding-block:13px}
  #keys,.workflow .step{padding:11px 0}
  .sequenceTitle{margin-bottom:6px}
- #mode .graph{margin-top:4px;padding-top:3px}
  #bundle{margin-top:7px}
 }
 #tools #nightPanel summary{font-size:14px;color:#56525e;font-weight:650}
@@ -247,6 +250,10 @@ aside{display:contents}
 <div class="step"><h2>기록 날짜<span id="dayCount"></span></h2>
 <div class="row date"><button id="prev" aria-label="전날">‹</button><select id="day" aria-label="기록 날짜" disabled></select><button id="next" aria-label="다음 날">›</button><button id="jumpToday" disabled>오늘</button></div>
 
+<div id="studioViews" role="group" aria-label="화면 선택">
+<button id="showShots" type="button" aria-pressed="true" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10L5 17Z" fill="currentColor"/></svg>일일 쇼츠</button>
+<button id="showGraph" type="button" aria-pressed="false" disabled><svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16L8 9L13 12L20 4" stroke="#d28819"/><path d="M2 10L8 14L13 7L20 10" stroke="#d94781"/></svg>레벨·전투력 그래프</button>
+</div>
 <div id="refreshPair" hidden><button id="historyRefresh">전체 기록 불러오기</button><button id="refresh" disabled>실시간 반영하기</button></div>
 <small id="refreshHelp" hidden>전체는 1일차부터 어제까지 빠진 성장 기록과 강화 이력을 채워요. 실시간은 오늘을 갱신하고 어제 마감을 확인해요.</small>
 <progress id="historyProgress" aria-label="과거 기록 조회 진행률" hidden></progress>
@@ -1058,33 +1065,34 @@ const scenes=[
 ];
 const pad=n=>String(n).padStart(2,'0');
 const duration=scenes.at(-1).end;
-const graph={view:'week',title:'주간 성장 그래프'};
+const graph={view:'week',title:'레벨·전투력 그래프'};
 const allViews=[...scenes,graph];
 const paramsForGear=new URLSearchParams(location.search),initialView=paramsForGear.get('view');
 const inventoryLink=paramsForGear.get('inventory')==='1'&&['week0','week1'].includes(initialView);
 let dailyOwner=Number(initialView==='1'||inventoryLink&&initialView==='week1'||paramsForGear.get('owner')==='1');
 const requested=inventoryLink||['0','1'].includes(initialView)?'daily':initialView==='full'?'':initialView;
 const startIndex=Math.max(0,allViews.findIndex(s=>s.view===requested&&(s.view!=='daily'||s.owner===dailyOwner)));
-const currentIndex=()=>Number(mode.querySelector(':checked').dataset.idx);
+let lastShot=startIndex===scenes.length?0:startIndex;
+let chartOpen=startIndex===scenes.length;
+const currentIndex=()=>chartOpen?scenes.length:Number(mode.querySelector(':checked').dataset.idx);
 const currentScene=()=>allViews[currentIndex()];
 const sceneTitle=s=>(s.owner==null?'':profileAt(s.owner,day.value||today()).name+'의 ')+s.title;
-const choices=allViews.map((s,i)=>{
+const choices=scenes.map((s,i)=>{
  const label=document.createElement('label');
- label.className=s===graph?'graph':'shot'+(s.owner==null?'':' char'+s.owner);
- label.innerHTML='<input type="radio" name="output" data-idx="'+i+'" value="'+s.view+'" '+(i===startIndex?'checked':'')+'>'+
- (s===graph?'<span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M6 15l5-6 4 3 6-8"/></svg>주간 성장 그래프</span>':
- '<span><b class="num">'+pad(i+1)+'</b><strong>'+sceneTitle(s)+'</strong><em>'+s.detail+'</em><time>'+s.start+'–'+s.end+'초</time></span>');
+ label.className='shot'+(s.owner==null?'':' char'+s.owner);
+ label.innerHTML='<input type="radio" name="output" data-idx="'+i+'" value="'+s.view+'" '+(i===lastShot?'checked':'')+'>'+
+ '<span><b class="num">'+pad(i+1)+'</b><strong>'+sceneTitle(s)+'</strong><em>'+s.detail+'</em><time>'+s.start+'–'+s.end+'초</time></span>';
  mode.append(label);
- if(s!==graph){
-  const segment=document.createElement('button');
-  segment.className=label.className;
-  segment.style.flex=s.end-s.start;
-  segment.setAttribute('aria-label',sceneTitle(s)+' '+s.start+'초부터');
-  segment.onclick=()=>chooseScene(i);
-  $('meter').append(segment)
- }
+ const segment=document.createElement('button');
+ segment.className=label.className;
+ segment.style.flex=s.end-s.start;
+ segment.setAttribute('aria-label',sceneTitle(s)+' '+s.start+'초부터');
+ segment.onclick=()=>chooseScene(i);
+ $('meter').append(segment);
  return label
 });
+$('showShots').onclick=()=>{if(chartOpen)return chooseScene(lastShot)};
+$('showGraph').onclick=()=>{if(!chartOpen)return chooseScene(scenes.length)};
 function syncView(){
  try{
  const url=new URL(location.href);
@@ -1411,7 +1419,10 @@ $('expand').onclick=()=>{
 $('dismiss').onclick=()=>$('full').close();
 $('full').onclick=e=>{if(e.target===$('full'))$('full').close()};
 $('full').onclose=()=>$('fullImage').removeAttribute('src');
-$('backToModes').onclick=()=>$('imageChoice').scrollIntoView({block:'start'});
+$('backToModes').onclick=()=>{
+ if(chartOpen)$('showShots').click();
+ $('imageChoice').scrollIntoView({block:'start'})
+};
 function mobilePreview(){
  if(matchMedia('(max-width:800px)').matches)
   $('preview').scrollIntoView({block:'start'})
@@ -1437,8 +1448,8 @@ function updateSave(){
  const ok=!daily||!!dailyPerson(dailyOwner)?.gear?.length&&!gearLoading;
  save.disabled=!hasData||!ok;
  save.textContent='PNG 저장';
- $('backToModes').hidden=!hasData;
- $('saveHint').hidden=hasData&&ok||!active&&!weekly;
+ $('backToModes').hidden=!hasData&&!weekly;
+ $('saveHint').hidden=weekly||hasData&&ok||!active;
  $('saveHint').textContent=gearLoading?'장비 불러오는 중…':'선택한 날짜의 기록과 장비 프리셋을 확인해 주세요.';
  $('previewState').textContent=sceneTitle(currentScene());
 
@@ -1450,8 +1461,9 @@ mode.addEventListener('click',event=>{
 });
 const phoneLayout=matchMedia('(max-width:800px)');
 function placeWeekControls(){
- if(phoneLayout.matches)$('preview').after($('weekNav'));
- else $('imageChoice').append($('weekNav'))
+ const onPhone=phoneLayout.matches&&!chartOpen;
+ if(onPhone&&$('weekNav').parentElement===$('imageChoice'))$('preview').after($('weekNav'));
+ if(!onPhone&&$('weekNav').parentElement!==$('imageChoice'))$('imageChoice').append($('weekNav'))
 }
 phoneLayout.addEventListener('change',placeWeekControls);
 placeWeekControls();
@@ -2756,7 +2768,7 @@ function weeklyControls(){
   $('weekNote').textContent=r.ready?(r.opening?'목요일은 이번 주의 시작 장비를 기록해요.':gearWeekLabel(r)+(r.pending?' · 중간 집계':' · 마감 정산')):r.missing;
   return
  }
- $('weekNote').textContent=w.valid.length+'일 기록됨 · '+(w.valid.length?mmdd(w.days[w.last])+'까지의 일별 최고 전투력과 레벨이에요.':'목요일부터 수요일까지의 기록을 불러오세요.')+' 기록 없는 날은 선을 잇지 않아요.';
+ $('weekNote').textContent=w.valid.length?w.valid.length+'일 기록 · '+mmdd(w.days[w.last])+'까지의 레벨과 일별 최고 전투력':'저장된 기록이 없어요. 아래에서 이번 주 기록을 불러오세요.';
 }
 function weekChart(){
  const w=week;if(!w)return;
@@ -2771,7 +2783,10 @@ function weekChart(){
   txt(i?'츠죠':'오똑',x+78,353,51,ink,147,'left',860);
   txt(profileAt(i,has?w.days[w.last]:day.value).name,x+28,420,35,paper.tone[i],210,'left',720);
   c.save();c.beginPath();c.roundRect(x,289,442,207,30);c.clip();
-  c.translate(x+342-878,282);drawCharacter(i,0);c.restore()
+  if(characterLayout()[i]){
+   c.translate(x+342-878,282);drawCharacter(i,0)
+  }else drawPortrait(i,x+253,310,166,22);
+  c.restore()
  });
  function plot(key,title,y){
   const values=w.series(key),level=key==='level';
@@ -3506,7 +3521,7 @@ function stopPlayback(){
 }
 function resetStudio(){
  stopPlayback();task++;busy=false;elapsed=currentScene().start||0;
- $('play').disabled=$('bundle').disabled=true;
+ $('showShots').disabled=$('showGraph').disabled=$('play').disabled=$('bundle').disabled=true;
  $('bundleNote').textContent=''
 }
 function syncClock(){
@@ -3528,6 +3543,13 @@ function missingScenes(){
 function updateStudio(){
  const idx=currentIndex(),extra=currentScene()===graph,missing=missingScenes();
  if(!playing)elapsed=currentScene().start||0;
+ $('showShots').disabled=$('showGraph').disabled=mode.disabled;
+ $('showShots').setAttribute('aria-pressed',String(!extra));
+ $('showGraph').setAttribute('aria-pressed',String(extra));
+ $('imageChoice').classList.toggle('chart',extra);
+ $('imageChoice').querySelector('.sequenceTitle').hidden=mode.hidden=extra;
+ $('backToModes').textContent=extra?'↑ 일일 쇼츠로 돌아가기':'↑ 쇼츠 순서로 돌아가기';
+ placeWeekControls();
  $('preview').querySelector('.transport').hidden=extra;
  $('rew').disabled=idx<=0||busy;
  $('fwd').disabled=idx>=scenes.length-1||busy;
@@ -3544,7 +3566,11 @@ function updateStudio(){
 }
 function setScene(i){
  const scene=allViews[i];
- choices[i].querySelector('input').checked=true;
+ chartOpen=scene===graph;
+ if(!chartOpen){
+  lastShot=i;
+  choices[i].querySelector('input').checked=true
+ }
  if(scene.view==='daily')dailyOwner=scene.owner;
  syncView()
 }
@@ -3638,7 +3664,7 @@ function renderPng(paint){
 save.onclick=()=>{
  if(mode.disabled||save.disabled)return;
  const a=document.createElement('a');
- a.download=mode.value==='week'?'챌린저스_'+(week.index+1)+'주차_'+week.days[0]+'_'+week.days[6]+'.png':shotFilename(currentIndex());
+ a.download=mode.value==='week'?'챌린저스_'+(week.index+1)+'주차_레벨_전투력_그래프_'+week.days[0]+'_'+week.days[6]+'.png':shotFilename(currentIndex());
  a.href=renderPng(draw);a.click()
 };
 Promise.all([keysRestored,migrateManualArt().catch(()=>{})]).then(()=>show(new URLSearchParams(location.search).get('day')?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0]||day.value||today())).then(()=>{if(nightProof)return syncNight()}).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
