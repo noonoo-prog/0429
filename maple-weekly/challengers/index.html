@@ -2194,6 +2194,27 @@ async function closedLook(date,i,pending){
   return shot
  }
 }
+async function displayLook(i,d,look,source,v,force,pending,existing){
+ const current=await datedSprite(i,d,look,source,v,force).catch(()=>null);
+ if(current?.im||v!==version)return current||{};
+ const closed=await closedLook(d,i,pending).catch(()=>null);
+ if(closed?.im)return closed;
+ if(existing?.im&&!existing.fallbackDate)return existing;
+ if(v!==version)return {};
+ // One calendar day only. Never cache the substitute under the requested date.
+ const prev=shift(d,-1);
+ await loadManualArt(prev,i);
+ let prior=manualSprite(prev,i);
+ if(!prior){
+  const [row,saved]=await Promise.all([data('get',prev).catch(()=>null),record('get',null,lookKey(prev,i)).catch(()=>null)]);
+  const pic=lookSource(row,saved,i);
+  prior=await spriteFor(pic,i,prev,[],{sameDayOnly:true}).catch(()=>null);
+  if(!prior?.im&&v===version)prior=await datedSprite(i,prev,saved,pic,v).catch(()=>null);
+  if(!prior?.im&&v===version&&prev>=start)prior=await closedLook(prev,i,pending).catch(()=>null)
+ }
+ if(prior?.im)return {im:prior.im,fallbackDate:prev,label:prev+' 전날 코디 사용'};
+ return existing?.im?existing:current||{}
+}
 function loadWeeklyLooks(w,selectedDate,selectedLoads,refreshIndex=-1){
  const pending=new Map();
  if(!w)return Promise.resolve();
@@ -2205,7 +2226,7 @@ function loadWeeklyLooks(w,selectedDate,selectedLoads,refreshIndex=-1){
   for(const date of [r.startDate,r.endDate]){
    const key=i+'|'+date;
    const existing=looks.get(key);
-   if(existing?.im&&refreshIndex!==i)continue;
+   if(existing?.im&&!existing.fallbackDate&&refreshIndex!==i)continue;
    if(existing?.loading){tasks.push(existing.loading);continue}
    const item={};
    looks.set(key,item);
@@ -2219,10 +2240,8 @@ function loadWeeklyLooks(w,selectedDate,selectedLoads,refreshIndex=-1){
     }
     const row=w.records[w.days.indexOf(date)];
     const look=await record('get',null,lookKey(date,i)).catch(()=>null);
-    let result=await datedSprite(i,date,look,lookSource(row,look,i),version,refreshIndex===i).catch(()=>null);
-    const issue=result?.issue;
-    if(!result?.im)result=await closedLook(date,i,pending);
-    Object.assign(item,result?.im?result:{im:existing?.im}, {issue});
+    const result=await displayLook(i,date,look,lookSource(row,look,i),version,refreshIndex===i,pending,existing);
+    Object.assign(item,result);
     if(refreshIndex===i&&date===day.value&&w===week&&result?.im){sprites[i]=result;artStatus()}
    })().catch(()=>{item.failed=true}).finally(()=>{item.loading=null});
    tasks.push(item.loading)
@@ -2687,7 +2706,7 @@ function weekTargets(){
  return week.days.filter((d,j)=>d<=today()&&(!week.rows[j]||(!week.records[j]?.closed&&d<today()))&&(d===today()||Date.now()>=closeTime(d)))
 }
 function repairLooksUI(r){
- const missing=r?.ready?[r.startDate,r.endDate].filter(d=>!weeklyOutfitImage(r.i,d)):[];
+ const missing=r?.ready?[r.startDate,r.endDate].filter(d=>!weeklyOutfitImage(r.i,d)||week.outfits?.get(r.i+'|'+d)?.fallbackDate):[];
  $('lookRepair').hidden=!r?.ready||gearLoading||mode.disabled;
  if(!r?.ready)return;
  $('retryLooks').textContent=getKey(r.i)?names[r.i]+' 주간 코디 다시 조회':'캐릭터 연결하기';
@@ -2962,10 +2981,11 @@ async function showRecord(d,note,force,v){
  });
  const urls=(a?.people||[]).flatMap((p,i)=>[...(p?.symbols||[]).map(s=>s?.icon),...changes(viewPerson(p,i,d),viewPerson(b?.people[i],i,shift(d,-1))).flatMap(({g,o})=>[g?.icon,o?.icon])]).filter(Boolean);
  const medalUrls=shownMedals.filter(m=>m&&!tierArt[m.rank]?.naturalWidth).map(m=>m.icon).filter(Boolean);
+ const dailyClosed=new Map();
  const loadCharacter=async(p,i)=>{
   let sprite;
   try{
-   sprite=await datedSprite(i,d,looks[i],p,v,force&&!!a);
+   sprite=await displayLook(i,d,looks[i],p,v,force&&!!a,dailyClosed);
   }
   catch{sprite={notice:d+' 코디 조회 실패'}}
   if(v===version){sprites[i]=sprite;artStatus();draw()}
