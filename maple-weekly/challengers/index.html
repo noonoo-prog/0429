@@ -2182,12 +2182,42 @@ function inventorySlots(sets){
  }
  return slots
 }
+function inventoryFigure(i){
+ c.save();
+ c.translate(540,454);
+ c.lineWidth=12;c.lineCap='round';c.lineJoin='round';
+ c.fillStyle=i?'#FFF2F7':'#FFF7DF';
+ c.strokeStyle=i?'#F2A5C3':'#EBC06F';
+ const shape=path=>{c.beginPath();path();c.closePath();c.fill();c.stroke()};
+ const oval=(x,y,w,h)=>shape(()=>c.ellipse(x,y,w,h,0,0,Math.PI*2));
+ const mirror=fn=>{for(const side of [-1,1]){c.save();c.scale(side,1);fn();c.restore()}};
+ // Small rounded shoes, a simple tunic and mitten hands under the equipment.
+ mirror(()=>{
+  shape(()=>{c.moveTo(12,974);c.lineTo(40,1264);c.quadraticCurveTo(44,1310,78,1310);
+   c.lineTo(196,1310);c.bezierCurveTo(239,1309,216,1246,161,1232);
+   c.lineTo(146,976)});
+  shape(()=>{c.moveTo(115,733);c.bezierCurveTo(195,745,243,876,225,967);
+   c.bezierCurveTo(252,1060,120,1074,129,977);c.lineTo(85,829)});
+ });
+ shape(()=>{c.moveTo(-64,657);c.bezierCurveTo(-164,702,-150,890,-174,1004);
+  c.quadraticCurveTo(0,1050,174,1004);c.bezierCurveTo(150,890,164,702,64,657)});
+ mirror(()=>{
+  oval(332,460,55,82);
+  if(i)shape(()=>{c.moveTo(148,135);c.quadraticCurveTo(251,129,295,22);c.quadraticCurveTo(338,144,272,212)});
+  else oval(233,132,97,97)
+ });
+ shape(()=>{c.moveTo(0,78);c.bezierCurveTo(-268,78,-349,220,-349,429);
+  c.bezierCurveTo(-349,640,-203,694,0,694);
+  c.bezierCurveTo(203,694,349,640,349,429);c.bezierCurveTo(349,220,268,78,0,78)});
+ c.restore()
+}
 function drawGearSlot(g,slot,cx,y,height,options){
  const w=182,x=cx-w/2;
- if(!g){box(x,y,w,height,'#FAFAFC',10,'#EEEFF3');return}
+ if(!g){box(x,y,w,height,'#FAFAFC55',10,'#E6E6EF');return}
  const [edge,bg]=gridGrades[g.pot]||['#E7E8EC','#FDFDFE'];
- box(x,y,w,height,edge,10);
- box(x+3,y+3,w-6,height-6,bg,7);
+ c.save();c.lineWidth=3;
+ box(x+1.5,y+1.5,w-3,height-3,bg+'99',9,edge);
+ c.restore();
  const hideStats=isChallengerGear(g);
  const stars=!hideStats&&g.stars>0?'★'+g.stars:'';
  if(stars)txt(stars,cx,y+19,26,'#AE6800',160,'center',830);
@@ -2525,6 +2555,7 @@ function fullInventory(i){
  txt(counts,72,349,29,paper.muted,920,'left',650);
  c.save();c.translate(0,291-1745);drawWeeklyTotal(total.replace(/^총 /,''),color);c.restore();
  box(40,408,1000,1482,'white',26);
+ inventoryFigure(i);
 
 
 
