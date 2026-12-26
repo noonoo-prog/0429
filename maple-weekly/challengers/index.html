@@ -176,7 +176,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 <div id="weekNav" hidden><div class="row"><button id="backWeek" aria-label="지난주">‹</button><strong id="weekRange"></strong><button id="nextWeek" aria-label="다음 주">›</button></div>
 <small id="weekNote"></small><button id="loadWeek">주간 기록 불러오기</button><div id="weeklyExtras" hidden>
 <div id="gearModes" role="group" aria-label="주간 장비 보기 방식"><button id="gearGrid" aria-pressed="true">성장 리포트</button><button id="gearList" aria-pressed="false">전체 장비창</button></div>
-<label><input type="checkbox" id="changedOnly">달라진 장비만 보기</label><small id="gearHint">왼쪽은 변경 전, 오른쪽은 변경 후예요. 날짜별 코디가 없으면 등록 이미지나 랭킹 코디를 사용해요.</small><button id="savePair" disabled>두 사람 PNG 한 번에 저장 (ZIP)</button></div><div id="weekProgress" role="status"></div></div>
+<label><input type="checkbox" id="changedOnly">달라진 장비만 보기</label><small id="gearHint">왼쪽은 변경 전, 오른쪽은 변경 후예요. 선택한 날짜의 코디를 표시해요.</small><button id="savePair" disabled>두 사람 PNG 한 번에 저장 (ZIP)</button></div><div id="weekProgress" role="status"></div></div>
 </div>
 </section>
 <section id="tools" class="panel"><h2>세부 설정<span>선택 사항</span></h2>
@@ -195,7 +195,7 @@ h1{font-size:22px;line-height:1.25}header a{padding:8px}
 <small>스타포스와 잠재 재설정 비용이에요. 실패한 시도도 포함해요.</small>
 <div id="mesoBody"></div>
 <small>보정값을 비우면 강화비는 추정액으로 표시돼요. 강화권·큐브·복구비는 제외해요.</small><h4>솔 에르다 · 당일 / 누적</h4><p id="coreSummary" style="white-space:pre-line"></p><small>코어 레벨 기준 추정치예요. HEXA 스탯과 이벤트 지원은 제외해요.</small></details>
-<details><summary>기록 기준과 저장 위치</summary><p>전투력은 직접 조회와 하루 두 번의 자동 수집에서 확인한 값 중 그날 가장 높은 값이에요. 자동 수집 전투력은 서버에 저장되며 비밀번호로 연결하면 불러와요. 매일 23:59에 조회한 레벨·경험치·장비·심볼과 어빌리티·헥사 코어 정보도 서버에 저장해요. 자동 마감이 빠진 날은 다음 날 오전 2시 이후 과거 기록으로 보완할 수 있어요.</p><p>그 외 성장 기록과 코디, 프리셋 설정은 현재 브라우저에 저장돼요. 다른 기기와 자동으로 동기화되지 않아요.</p><p>비밀번호 보관함에는 암호화된 API 키만 저장돼요. 사이트 데이터를 지우면 이 기기의 기록과 직접 올린 이미지가 사라져요. 전체 기록을 다시 조회해도 당일에만 확인한 최고 전투력은 달라질 수 있어요.</p></details>
+<details><summary>기록 기준과 저장 위치</summary><p>전투력은 직접 조회와 하루 두 번의 자동 수집에서 확인한 값 중 그날 가장 높은 값이에요. 자동 수집 전투력은 서버에 저장되며 비밀번호로 연결하면 불러와요. 매일 23:59에 조회한 레벨·경험치·장비·심볼과 어빌리티·헥사 코어 정보도 서버에 저장해요. 자동 마감이 빠진 날은 다음 날 오전 2시 이후 과거 기록으로 보완할 수 있어요.</p><p>API 키 연결 시 날짜를 선택하면 두 캐릭터의 코디를 자동 조회해요. 과거 코디는 캐릭터와 날짜별로 저장하고 직접 등록한 코디를 우선해요. 그 외 성장 기록과 코디 이미지 파일, 프리셋 설정은 현재 브라우저에 저장돼요. 다른 기기와 자동으로 동기화되지 않아요.</p><p>비밀번호 보관함에는 암호화된 API 키만 저장돼요. 사이트 데이터를 지우면 이 기기의 기록과 직접 올린 이미지가 사라져요. 전체 기록을 다시 조회해도 당일에만 확인한 최고 전투력은 달라질 수 있어요.</p></details>
 </section>
 </aside>
 <section id="preview"><div class="previewTitle"><h2>미리보기</h2><span id="previewState">숏츠 요약</span><button id="expand" aria-label="미리보기 확대" title="크게 보기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="save" disabled>PNG 저장</button></div><canvas width="1080" height="1920" id="sheet" aria-label="오똑과 츠죠의 일별 성장표"></canvas><button id="backToModes" hidden>↑ 다른 이미지 선택</button><small id="saveHint">기록을 조회하면 PNG로 저장할 수 있어요.</small></section>
@@ -910,6 +910,21 @@ const costRefresh=$('costRefresh');
 const styleLocks=[$('historyRefresh'),$('loadWeek'),$('backWeek'),$('nextWeek'),$("xpFix"),costRefresh,mode,...tierInputs,...styleButtons,...[0,1].flatMap(i=>[$('file'+i),$('reset'+i),$('prefer'+i)])];
 const lookKey=(d,i)=>'look-'+d+'-'+storageNames[i];
 const sourceTime=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'});
+async function selectedLook(i,d,look,source,v){
+ const key=getKey(i),past=d<today();
+ if(!key||manualSprite(d,i)||v!==version)return source;
+ if(look?.verifiedDate===d&&avatarURL(look.pic)&&(past?look.historical:Date.now()-look.time<300000))return {pic:look.pic,lookTime:look.time};
+ try{
+  const {ocid}=await api('id',{character_name:names[i]},key);
+  if(!ocid||v!==version||key!==getKey(i))return source;
+  const basic=await api('character/basic',{ocid,...(past?{date:d}:{})},key);
+  if(v!==version||key!==getKey(i)||(!past&&today()!==d))return source;
+  if(!matchesCharacter(basic.character_name,names[i],d))throw Error();
+  const pic=basic.character_image?.trim();
+  if(!avatarURL(pic))throw Error();
+  return {pic,lookTime:Date.now(),selected:true,historical:past}
+ }catch{return {...source,autoFailed:true}}
+}
 async function refreshLook(i){
  const key=getKey(i),d=day.value;
  if(!key){msg.textContent=names[i]+' API 키를 입력해 주세요.';needKey(i);return}
@@ -928,7 +943,7 @@ async function refreshLook(i){
   const fresh=await spriteFor({pic},i,d,[],{force:true,apiOnly:true});
   if(!fresh.api)throw Error(fresh.reason||'이미지를 불러올 수 없어요.');
   if(v!==version)return;
-  await record('put',{pic,time:Date.now()},lookKey(d,i));
+  await record('put',{pic,time:Date.now(),verifiedDate:d,historical:d<today()},lookKey(d,i));
   await setManualPreference(d,i,false);
   $('prefer'+i).checked=false;
   note=names[i]+' 코디 갱신 완료 · '
@@ -2220,7 +2235,7 @@ function weeklyOutfitFrame(im,b){
  return {w,h,scale:zoom,x:weeklyOutfitTile.w/2-(cx-b.left)*zoom,y:baseline-(foot-b.top)*zoom}
 }
 function weeklyOutfitImage(i,date){
- return week.outfits?.get(i+'|'+date)?.im||initialSprite(i,date).im
+ return week.outfits?.get(i+'|'+date)?.im||manualSprite(date,i)?.im
 }
 function weeklyWeaponValues(slot,lines,job,extra){
  const {stat,values:[ignore,boss,power]}=weaponStats({lines},job);
@@ -2772,8 +2787,17 @@ async function showRecord(d,note,force,v){
  const medalUrls=shownMedals.filter(m=>m&&!tierArt[m.rank]?.naturalWidth).map(m=>m.icon).filter(Boolean);
  const loadCharacter=async(p,i)=>{
   let sprite;
-  try{sprite=await spriteFor(p,i,d,dates,{force:force&&!!a})}
-  catch{const fallback=initialSprite(i,d);sprite={...fallback,notice:names[i]+' 이미지 조회 실패'+(fallback.label?' · '+fallback.label+' 사용':'')}}
+  try{
+   const source=await selectedLook(i,d,looks[i],p,v);
+   if(v!==version)return {};
+   sprite=await spriteFor(source,i,d,[],{force:force&&!!a,sameDayOnly:true});
+   if(source.selected&&sprite.api&&v===version){
+    await record('put',{pic:source.pic,time:source.lookTime,verifiedDate:d,historical:source.historical},lookKey(d,i)).catch(()=>{sprite.notice='코디 저장 실패 · 브라우저 저장 공간 확인'});
+   }
+   if(!sprite.im)sprite={notice:d+' 코디 미확인 · '+(getKey(i)?'코디 갱신으로 다시 시도해 주세요.':'API 키를 연결해 주세요.')};
+   else if(source.autoFailed)sprite.notice=d+' 자동 조회 실패 · 선택일 저장 이미지 사용';
+  }
+  catch{sprite={notice:d+' 코디 조회 실패'}}
   if(v===version){sprites[i]=sprite;artStatus();draw()}
   return sprite
  };
@@ -2983,7 +3007,7 @@ async function openVault(){
   sessionKeys=values;remember.checked=false;
   $('key0').value=$('key1').value='';
   vaultUI();notice.textContent='두 키를 불러왔어요.';$('keys').open=false;
-  nightProof=proof;syncNight();
+  nightProof=proof;if(day.value&&!day.disabled)await show(day.value);syncNight();
  }catch{notice.textContent='보관함 연결 실패 · 일반 페이지에서 다시 불러오세요.'}
  finally{enter.disabled=refresh.disabled=false}
 }
@@ -3013,7 +3037,7 @@ async function clearKeys(clearFields){
 forget.onclick=()=>clearKeys(true);
 remember.onchange=()=>{if(!remember.checked&&!forget.hidden)return clearKeys(false);
  localNote.textContent=remember.checked?'다음 갱신 성공 후 두 키를 저장해요.':'입력한 키를 저장하지 않아요.'};
-restore();
+const keysRestored=restore();
 costRefresh.onclick=async()=>{
  const d=day.value,keys=names.map((_,i)=>getKey(i));
  if(!active||!keys.some(Boolean)){needKey(0);msg.textContent='조회할 캐릭터의 API 키가 필요해요.';return}
@@ -3238,5 +3262,5 @@ save.onclick=()=>{
  const a=document.createElement('a');
  a.download=weeklyIndex()>=0?gearFilename(weeklyIndex()):mode.value==='week'?'챌린저스_'+(week.index+1)+'주차_'+week.days[0]+'_'+week.days[6]+'.png':'챌린저스_'+day.value+(mode.value==='thumb'?'_숏츠썸네일':mode.value==='shorts'?'_숏츠요약':mode.value===''?'':'_'+profileAt(Number(mode.value),day.value).name+'_장비변화')+'.png';a.href=renderPng(draw);a.click()
 };
-migrateManualArt().catch(()=>{}).then(()=>show(new URLSearchParams(location.search).get('day')?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0]||day.value||today())).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
+Promise.all([keysRestored,migrateManualArt().catch(()=>{})]).then(()=>show(new URLSearchParams(location.search).get('day')?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0]||day.value||today())).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
 </script></html>
