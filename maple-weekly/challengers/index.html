@@ -1777,7 +1777,7 @@ function mesoEok(n){
  if(n>0&&n<1e6)return '0.01억 미만';
  return (n/1e8).toLocaleString('ko-KR',{maximumFractionDigits:2})+'억'
 }
-function expenseLine(parts,items){
+function expenseAmounts(parts,items){
  const amounts=[0,1].map(j=>{
   const values=parts.map(p=>p.split[j]);
   const sum=values.reduce((a,v)=>a+(v?.total||0),0);
@@ -1787,7 +1787,11 @@ function expenseLine(parts,items){
   return mesoEok(sum)
  });
  const purchases=items.reduce((n,p)=>n+p.amount,0);
- return '강화 : '+amounts[0]+' / 잠재 : '+amounts[1]+'\n구매 : '+mesoEok(purchases)
+ return [...amounts,mesoEok(purchases)]
+}
+function expenseLine(parts,items){
+ const amounts=expenseAmounts(parts,items);
+ return '강화 : '+amounts[0]+' / 잠재 : '+amounts[1]+'\n구매 : '+amounts[2]
 }
 function selectedCosts(person,i){
  const part=adjustedCost(day.value,i,person?.spend,$('cost'+i).value.replace(/,/g,''));
@@ -1976,6 +1980,93 @@ function expenseCard(i,top,label,total,line,note,broken){
  }
  return top+expenseHeight(broken)
 }
+// The weekly card has a separate layout so daily inventory positions stay fixed.
+function costGlyph(j,x,y){
+ c.save();c.translate(x,y);c.lineJoin=c.lineCap='round';
+ if(j===0){
+  c.beginPath();
+  for(let n=0;n<10;n++){
+   const angle=n*Math.PI/5-Math.PI/2,r=n%2?9.5:18;
+   c.lineTo(Math.cos(angle)*r,Math.sin(angle)*r)
+  }
+  c.closePath();c.fillStyle='#FFCD4D';c.fill();
+  c.lineWidth=2.4;c.strokeStyle='#CC8110';c.stroke()
+ }else if(j===1){
+  const face=(a,b,d,e,color)=>{
+   c.beginPath();c.moveTo(...a);c.lineTo(...b);c.lineTo(...d);c.lineTo(...e);
+   c.closePath();c.fillStyle=color;c.fill();c.stroke()
+  };
+  c.strokeStyle='#8052CB';c.lineWidth=2.4;
+  face([0,-17],[15,-9],[0,0],[-15,-9],'#E5D6FF');
+  face([-15,-9],[0,0],[0,17],[-15,8],'#C49BFF');
+  face([15,-9],[0,0],[0,17],[15,8],'#A47FED')
+ }else{
+  box(-15,-8,30,24,'#8ADCD2',5);
+  c.strokeStyle='#14847D';c.lineWidth=2.6;c.stroke();
+  c.beginPath();c.arc(0,-8,8,Math.PI,2*Math.PI);c.stroke();
+  c.beginPath();c.arc(0,0,6,0,Math.PI);c.stroke()
+ }
+ c.restore()
+}
+function weeklyCostCard(i,y,total,lifetime,amounts,broken){
+ const {ink,tone,light,rule}=paper;
+ c.save();
+ const muted='#4E4B57';
+ const [loss,items]=broken.split('  |  ');
+ // Wrap at item boundaries rather than shrinking the entire destruction history.
+ const lines=[];
+ if(items){
+  setCanvasType(33,700);
+  for(const name of items.split(' · ')){
+   const next=lines.length?lines.at(-1)+'   ·   '+name:name;
+   if(!lines.length||c.measureText(next).width>668)lines.push(name);
+   else lines[lines.length-1]=next
+  }
+ }
+ // Keep room for the equipment table even on unusually busy weeks.
+ if(lines.length>3){
+  const names=items.split(' · '),n=Math.ceil(names.length/3);
+  lines.length=0;
+  for(let k=0;k<names.length;k+=n)lines.push(names.slice(k,k+n).join(' · '))
+ }
+ const extra=broken?74+Math.max(0,lines.length-1)*44:0;
+ const height=270+extra;
+ box(32,y,1016,height,'#FFFFFF',24,rule);
+ c.clip();
+ const wash=c.createLinearGradient(32,y,1048,y);
+ wash.addColorStop(0,light[i]);wash.addColorStop(1,i?'#FFFAFC':'#FFFDF9');
+ box(32,y,1016,128,wash,0);
+ const bag=weeklyBag.naturalWidth>0;
+ if(bag){
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  c.drawImage(weeklyBag,58,y+31,70,68)
+ }
+ const left=bag?143:66;
+ txt('이번 주 사용 메소',left,y+34,34,tone[i],400,'left',750);
+ txt(total,left,y+88,48,tone[i],614-left,'left',900);
+ txt('시즌 누적',1014,y+35,32,muted,344,'right',600);
+ txt(lifetime,1014,y+88,37,ink,387,'right',730);
+ const labels=['강화','잠재','구매'];
+ amounts.forEach((amount,j)=>{
+  const x=208+332*j;
+  if(j)box(x-167,y+151,2,90,'#DDDCE3',1);
+  costGlyph(j,x-41,y+165);
+  txt(labels[j],x+22,y+165,35,muted,140,'center',700);
+  txt(amount,x,y+220,45,ink,302,'center',840)
+ });
+ if(broken){
+  box(50,y+259,980,extra-7,'#FFF1F3',15);
+  const cy=y+259+(extra-7)/2;
+  setCanvasType(33,700);
+  const widest=Math.max(0,...lines.map(v=>c.measureText(v).width));
+  const inset=Math.max(0,(668-widest)/2);
+  txt(loss,181+inset,cy,32,'#AD1F43',229,'center',800);
+  box(315+inset,cy-14,2,28,'#EFBBC8',1);
+  lines.forEach((line,k)=>txt(line,339+inset,cy+(k-(lines.length-1)/2)*44,33,'#87334B',668,'left',700))
+ }
+ c.restore();
+ return y+height
+}
 function drawWeekExpenses(i,end,top){
  const parts=[];
  for(let j=0;j<week.days.length&&week.days[j]<=end;j++){
@@ -1988,10 +2079,8 @@ function drawWeekExpenses(i,end,top){
  const prior=previousCosts[i]?.slice(0,week.index*7);
  const lifetime=prior?.length===week.index*7?costAmount([...prior,...parts],items):'—';
  const money=v=>v==='—'?v:v+' 메소';
- const label='이번 주 사용 메소';
  const broken=breakSummary(i,week.days[0],end);
- return expenseCard(i,top,label,money(costAmount(parts,bought)),expenseLine(parts,bought),
-  '시즌 누적  '+money(lifetime),broken)
+ return weeklyCostCard(i,top,money(costAmount(parts,bought)),money(lifetime),expenseAmounts(parts,bought),broken)
 }
 function gearSheet(entries,i,name,empty,a,b){
  const n=entries.length,cols=n>8?2:1,rows=Math.ceil(n/cols),h=Math.min(306,Math.floor(1620/Math.max(rows,1)));
@@ -2282,13 +2371,13 @@ function shorts(d){
 }
 function openingSheet(r){
  const i=r.i;
- drawWeekExpenses(i,r.startDate,254);
+ const offset=Math.max(0,drawWeekExpenses(i,r.startDate,254)-522);
  const items=gearOf(r.a).filter(g=>g.slot!=='훈장');
- txt('이번 주 시작 장비',540,582,62,paper.ink,960,'center',850);
- txt('장착 '+items.length+'개',540,696,54,paper.tone[i],920,'center',800);
+ txt('이번 주 시작 장비',540,582+offset,62,paper.ink,960,'center',850);
+ txt('장착 '+items.length+'개',540,696+offset,54,paper.tone[i],920,'center',800);
  const priority=['무기','보조무기','엠블렘'];
  items.filter(g=>priority.includes(g.slot)).sort((a,b)=>priority.indexOf(a.slot)-priority.indexOf(b.slot)).forEach((g,k)=>{
-  const y=805+k*198;
+  const y=805+offset+k*198;
   surface(44,y,992,176,26);
   if(g.icon)pic(g.icon,88,y+32,112);
   txt(g.slot,245,y+51,32,paper.tone[i],730);
