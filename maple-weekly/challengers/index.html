@@ -1697,6 +1697,21 @@ names.forEach((name,i)=>{
  };
  $('mesoBody').append(label,info,input)
 });
+// Player-reported destructions are separate from purchases and enhancement costs.
+const gearBreaks=[
+ {name:'츠탁',date:'2026-12-27',item:'가엔링',count:2},
+ {name:'츠탁',date:'2026-12-27',item:'루컨마',count:1}
+];
+function breakSummary(i,from,to=from){
+ const counts=new Map();
+ for(const e of gearBreaks){
+  if(e.name!==names[i]||e.date<from||e.date>to)continue;
+  counts.set(e.item,(counts.get(e.item)||0)+e.count)
+ }
+ if(!counts.size)return '';
+ const total=[...counts.values()].reduce((sum,n)=>sum+n,0);
+ return '강화 중 파괴 '+total+'회  |  '+[...counts].map(([item,n])=>item+' '+n+'회').join(' · ')
+}
 const fixedPurchases=[
  {name:'콩똑',date:'2026-12-23',item:'보조무기',options:'잡레전',amount:2300000000},
  {name:'츠탁',date:'2026-12-23',item:'보조무기',options:'잡레전 · 에디 잡에픽',amount:2200000000},
@@ -1728,6 +1743,8 @@ function displayCosts(){
    const missing=(v.missing||[]).map(([name,n])=>'  '+name+' 미확인 '+n+'회').join('\n');
    return title+' '+v.tries+'회 · '+(!v.unknown?sum:(v.unknown<v.tries?'확인분 '+sum+' · ':'')+v.unknown+'회 제외')+(missing?'\n'+missing:'')
   }).join('\n');
+  const broken=breakSummary(i,day.value);
+  if(broken)$('costDetails'+i).textContent+='\n'+broken;
   const purchase=purchaseOn(i);
   if(purchase)$('costDetails'+i).textContent+='\n'+purchaseText(purchase)+' (강화비와 별도 합산)'
  })
@@ -1826,8 +1843,14 @@ function drawWeekExpenses(i,end,top){
  drawWeeklyTotal(money(costAmount(parts,bought)),tone[i],top+41);
  const detail=bought.length?bought.map(p=>(bought.length>1&&p.shortLabel||p.item)+' '+mesoText(p.amount)).join(' · '):'없음';
  txt('강화 '+costAmount(parts,[])+'   |   구매 : '+detail,66,top+103,26,ink,948,'left',650);
- txt('시즌 누적',66,top+152,27,muted,250,'left',700);
- txt(money(lifetime),1014,top+152,29,ink,710,'right',700)
+ const broken=breakSummary(i,week.days[0],end);
+ if(broken){
+  txt(broken,66,top+152,27,'#B52E4F',518,'left',800);
+  txt('시즌 누적  '+money(lifetime),1014,top+152,27,ink,405,'right',700)
+ }else{
+  txt('시즌 누적',66,top+152,27,muted,250,'left',700);
+  txt(money(lifetime),1014,top+152,29,ink,710,'right',700)
+ }
 }
 function gearSheet(entries,i,name,empty,a,b){
  const n=entries.length,cols=n>8?2:1,rows=Math.ceil(n/cols),h=Math.min(306,Math.floor(1620/Math.max(rows,1)));
@@ -2465,7 +2488,7 @@ function weeklyInventory(r,until){
 
  drawWeekExpenses(i,until,474);
  if(!entries.length){
-  txt('기간 중 장비 변화가 없어요',540,960,46,ink,950,'center',800);
+  txt(breakSummary(i,r.startDate,until)?'비교할 장비 변경 내역이 없어요':'기간 중 장비 변화가 없어요',540,960,46,ink,950,'center',800);
   return
  }
  // Use one shared set of column guides for every comparison.
@@ -2667,16 +2690,28 @@ function paintInventory(i){
  const subtitle=(dt.getUTCMonth()+1)+'월 '+dt.getUTCDate()+'일 ('+'일월화수목금토'[dt.getUTCDay()]+') · '+jobLabel(profile.job);
  gearHeading(i,profile.name+'의 오늘 장비',subtitle,true);
  txt('Lv. '+(person?.level||'—'),1002,165,38,color,183,'right',800);
- if(!person?.gear?.length){txt('선택한 날짜의 장비 기록이 없어요',540,890,36,paper.muted,944,'center');return}
+ const broken=breakSummary(i,date);
+ if(!person?.gear?.length){
+  if(broken)txt(broken,540,294,35,'#B52E4F',920,'center',800);
+  txt('선택한 날짜의 장비 기록이 없어요',540,890,36,paper.muted,944,'center');return
+ }
  const options=cells.map(([,g])=>g&&!isChallengerGear(g)?dailyOptionRows(g,person.job):[]);
 
  if(gearSpend.checked){
  box(40,243,1000,145,'white',26);
  const [counts,total]=dailyMesoLabel(person,i).split('  |  ');
  txt('사용 메소',72,291,36,color,230,'left',800);
- txt(counts,72,349,29,paper.muted,920,'left',650);
+ txt(counts,72,349,29,paper.muted,broken?405:920,'left',650);
+ if(broken)txt(broken,1008,349,27,'#B52E4F',510,'right',800);
  drawWeeklyTotal(total.replace(/^총 /,''),color,291);
- }else c.translate(0,-165); // Only the inventory moves when the expense row is hidden.
+ }else{
+  c.translate(0,-165);
+  if(broken){
+   const top=408+gridH+18;
+   box(40,top,1000,78,'#FFF0F3',22);
+   txt(broken,540,top+39,35,'#B52E4F',920,'center',800)
+  }
+ }
  box(40,408,1000,gridH,'white',26);
  c.save();
  const factor=(gridH-42)/1440;
