@@ -1819,7 +1819,8 @@ names.forEach((name,i)=>{
 // Player-reported destructions are separate from purchases and enhancement costs.
 const gearBreaks=[
  {name:'츠탁',date:'2026-12-27',item:'가엔링',count:2},
- {name:'츠탁',date:'2026-12-27',item:'루컨마',count:1}
+ {name:'츠탁',date:'2026-12-27',item:'루컨마',count:1},
+ {name:'츠탁',date:'2026-12-27',item:'데브펜',count:2}
 ];
 function breakSummary(i,from,to=from){
  const counts=new Map();
@@ -4008,7 +4009,7 @@ async function pullJournal(d,force=false){
  const {players,snapshot,seed}=r.value;
  if(r.value.format!==1||players?.length!==2)throw Error('format');
  if(seed){
-  if(!readJournal(d))localStorage.setItem(journalKey(d),JSON.stringify(players));
+  if(!readJournal(d)||(base?.seed&&!token))localStorage.setItem(journalKey(d),JSON.stringify(players));
   updateMeta(d,{rev:r.rev,at:r.at,seed:true});return false
  }
  if(!force&&(token||((!base||base.seed)&&await hasPersonalEdits(d)))){
