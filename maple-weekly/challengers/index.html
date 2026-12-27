@@ -300,12 +300,37 @@ aside{display:contents}
 #dayEditor .stickySave{position:sticky;bottom:0;background:white;padding:12px 0 17px;border-top:1px solid #eeedf1}
 #dayEditor .stickySave button{min-height:44px}
 @media(max-width:380px){#editForm{padding-inline:12px}#editPlayers section{padding:10px}#editPlayers .entry{grid-template-columns:minmax(0,1fr) 68px 26px}}
+#calendarButton{font-size:13px;min-height:32px;padding:4px 10px;width:auto;color:#4a455a;background:#f4f3f7;border:0}
+#expenseCalendar{width:min(550px,96vw);max-width:96vw;max-height:92dvh;border:none;border-radius:20px;padding:18px;color:var(--ink);overscroll-behavior:contain}
+#expenseCalendar::backdrop{background:#24213476}
+#expenseCalendar .row{justify-content:space-between;margin-bottom:10px}
+#expenseCalendar .row button{width:36px;padding:0;font-size:20px;min-height:34px}
+#calOwner{width:auto;font-size:14px;padding:6px;min-height:34px;margin-left:auto}
+#calGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;font-size:13px}
+#calGrid>b{padding:4px}
+#calGrid button{display:flex;flex-direction:column;align-items:center;padding:4px 0;min-height:59px;border:1px solid transparent;background:#f7f7fa;overflow:hidden}
+#calGrid button:disabled{background:white;opacity:.36}
+#calGrid>:nth-child(7n+1){color:#bf3660}
+#calGrid>:nth-child(7n){color:#2760b5}
+#calGrid button[aria-pressed=true]{background:#302e3b;color:white}
+#calGrid button span{font-size:clamp(10px,2.7vw,12px);letter-spacing:-.05em;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#calGrid button div{display:flex;gap:3px;margin-top:auto}
+#calGrid i{width:6px;height:6px;border-radius:50%;background:#efac28}
+#calGrid i.owner1{background:#f478a3}
+#calDetail section{border-radius:12px;background:#fff7e5;padding:10px 14px;margin:9px 0;font-size:14px}
+#calDetail .owner1{background:#fff0f5}
+#calDetail b{color:#905512}
+#calDetail .owner1 b,.loss{color:#a52652}
+#calDetail div{white-space:pre-line;font-weight:650;margin-top:4px}
+#calDetail p{margin-top:4px}
+#calOpen{background:#302e3b;color:white;position:sticky;bottom:0}
+@media(max-width:440px){#expenseCalendar{padding:12px}#calGrid{gap:2px}}
 </style>
 <main>
 <header><div class="brand"><div id="sisters" aria-hidden="true"></div><div><small>오똑과 츠죠의 성장일기</small><h1>챌린저스 일일 쇼츠</h1></div></div><a href="../">← 0429 홈</a></header>
 <aside>
 <section class="panel workflow">
-<div class="step"><h2>기록 날짜<span id="dayCount"></span></h2>
+<div class="step"><h2>기록 날짜<button id="calendarButton">메소 달력</button><span id="dayCount"></span></h2>
 <div class="row date"><button id="prev" aria-label="전날">‹</button><select id="day" aria-label="기록 날짜" disabled></select><button id="next" aria-label="다음 날">›</button><button id="jumpToday" disabled>오늘</button></div>
 
 <div id="journalActions">
@@ -381,6 +406,13 @@ aside{display:contents}
 <div id="meter" aria-label="쇼츠 구간"></div>
 <div class="player"><button id="rew" aria-label="이전 컷">❮</button><button id="play" disabled>▶ 재생</button><button id="fwd" aria-label="다음 컷">❯</button><label id="gearOptions" hidden><input type="checkbox" id="gearSpend" aria-label="일일 장비창에 사용 메소와 강화 횟수 표시">메소 표시</label><output id="clock">00:00 / 00:25</output></div>
 </div><button id="backToModes" hidden>↑ 쇼츠 순서로 돌아가기</button><small id="saveHint"></small></section>
+<dialog id="expenseCalendar" aria-labelledby="calLabel">
+<div class="row"><h2 id="calLabel">메소 달력</h2><select id="calOwner" aria-label="캐릭터 선택"><option value="all">둘 다</option><option value="0">콩똑</option><option value="1">츠탁</option></select><button id="calClose" aria-label="닫기">×</button></div>
+<div class="row"><button id="calPrev" aria-label="이전 달">‹</button><strong id="calTitle"></strong><button id="calNext" aria-label="다음 달">›</button></div>
+<div id="calGrid"></div>
+<small>확인된 금액 합계 · 🟡 콩똑　🩷 츠탁<br>날짜를 누르면 상세 내역이 보여요. — 표시는 금액 미확인이에요.</small>
+<div id="calDetail"></div><button id="calOpen"></button>
+</dialog>
 <dialog id="dayEditor" aria-labelledby="editTitle"><form id="editForm">
 <div class="row"><h2 id="editTitle">장비 기록 수정</h2><button type="button" id="discardEdits" aria-label="닫기">×</button></div>
 <small>금액은 억 단위로 입력해 주세요. 강화와 잠재를 비우면 자동 계산해요.</small>
@@ -4161,6 +4193,85 @@ $('editDay').onclick=()=>{
  $('editForm').onsubmit=e=>{e.preventDefault();apply(true)};
  $('dayEditor').showModal();$('dayEditor').scrollTop=0
 };
+const cal=$('expenseCalendar');
+let calMonth='',calDate='',calData;
+function monthShift(n){
+ const dt=new Date(calMonth+'-01T00:00:00Z');
+ dt.setUTCMonth(dt.getUTCMonth()+n);
+ return dt.toISOString().slice(0,7)
+}
+function calNode(parent,tag,label,cls=''){
+ const el=document.createElement(tag);el.textContent=label;el.className=cls;parent.append(el);return el
+}
+function calendarDay(d){
+ const rec=calData.records.get(d);
+ return names.map((name,i)=>{
+  const buys=calData.buys.filter(v=>v.date===d&&v.name===name);
+  const losses=calData.losses.filter(v=>v.date===d&&v.name===name);
+  const part=adjustedCost(d,i,rec?.people?.[i]?.spend,readLocal(costKey(i,d)));
+  return {buys,losses,part,i,sum:part.sum+buys.reduce((a,b)=>a+b.amount,0)}
+ }).filter(v=>$('calOwner').value==='all'||String(v.i)===$('calOwner').value)
+}
+function paintCalendar(){
+ const grid=$('calGrid'),last=today();
+ grid.replaceChildren();
+ $('calTitle').textContent=calMonth.slice(0,4)+'년 '+Number(calMonth.slice(5))+'월';
+ $('calPrev').disabled=calMonth<=start.slice(0,7);
+ $('calNext').disabled=calMonth>=last.slice(0,7);
+ const first=calMonth+'-01';
+ for(const w of '일월화수목금토')calNode(grid,'b',w);
+ for(let n=0;n<new Date(first).getUTCDay();n++)calNode(grid,'span','');
+ for(let d=first;d.startsWith(calMonth);d=shift(d,1)){
+  const b=calNode(grid,'button',Number(d.slice(8)));
+  if(d<start||d>last){b.disabled=true;continue}
+  const rows=calendarDay(d),total=rows.reduce((s,r)=>s+r.sum,0);
+  const amount=total?total<1e6?'<0.01억':mesoEok(total):rows.every(r=>!r.part.partial)?'0억':'';
+  calNode(b,'span',amount);
+  const dots=calNode(b,'div','');
+  for(const r of rows)if(r.sum||r.losses.length)calNode(dots,'i','','owner'+r.i);
+  b.setAttribute('aria-pressed',String(calDate===d));
+  b.setAttribute('aria-label',mmdd(d)+' '+amount);
+  b.onclick=()=>{calDate=d;paintCalendar();$('calGrid').querySelector('[aria-pressed=true]').focus({preventScroll:true})}
+ }
+ const detail=$('calDetail');detail.replaceChildren();
+ for(const {buys,losses,part,i} of calendarDay(calDate)){
+  const card=calNode(detail,'section','','owner'+i);
+  calNode(card,'b',profileAt(i,calDate).name);
+  calNode(card,'div',expenseLine([part],buys));
+  if(!part.split.length&&part.known)calNode(card,'div','강화·잠재 합계 보정 '+mesoEok(part.sum));
+  for(const v of buys)calNode(card,'p',v.item+' · '+mesoEok(v.amount)+(v.options?' · '+v.options:''));
+  if(losses.length)calNode(card,'p','파괴 · '+losses.map(v=>v.item+' '+v.count+'회').join(' / '),'loss')
+ }
+ $('calOpen').textContent=mmdd(calDate)+' 기록 열기';
+}
+$('calendarButton').onclick=async()=>{
+ if(day.disabled||syncing)return;
+ calDate=day.value;calMonth=calDate.slice(0,7);
+ $('calendarButton').disabled=true;
+ try{
+  const base=await db,records=new Map(),first=[null,null];
+  await new Promise((ok,no)=>{
+   const tx=base.transaction('days'),cursor=tx.objectStore('days').openCursor();
+   cursor.onsuccess=()=>{
+    const r=cursor.result;if(!r)return;
+    const people=r.value.people||[];
+    people.forEach((p,i)=>{if(!first[i]&&hasMitra(p))first[i]=r.key});
+    records.set(r.key,{people:people.map(p=>({spend:p?.spend}))});r.continue()
+   };
+   tx.oncomplete=ok;tx.onabort=no
+  });
+  calData={records,buys:datedPurchases(first),losses:ledgerRows(gearBreaks,'breaks')};
+  paintCalendar();cal.showModal();cal.scrollTop=0
+ }catch{journalStatus('달력 기록을 불러오지 못했어요.',true)}
+ finally{$('calendarButton').disabled=false}
+};
+for(const [id,n] of [['calPrev',-1],['calNext',1]])$(id).onclick=()=>{
+ calMonth=monthShift(n);calDate=calMonth+'-01';if(calDate<start)calDate=start;paintCalendar()
+};
+$('calOwner').onchange=paintCalendar;
+$('calClose').onclick=()=>cal.close();
+$('calOpen').onclick=()=>{cal.close();show(calDate)};
+
 Promise.all([keysRestored,migrateManualArt().catch(()=>{})]).then(async()=>{
  const initialDay=new URLSearchParams(location.search).get('day')?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0]||day.value||today();
  if(nightProof)await syncJournal(false);
