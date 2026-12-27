@@ -692,3 +692,29 @@ html[data-theme="dark"] .party-app .rate-char-picker.owner-themed{
  .party-app .rate-owner-grid,.party-app .rate-character-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .party-app .rate-remaster .rate-grid.is-readonly{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Shared rate fields in the planning roster and party cards */
+#partyBossPanel .pb-rate{position:relative;display:block;min-width:0;margin:0}
+#partyBossPanel .party-boss-member .pb-rate{flex:0 0 80px;margin-left:auto}
+#partyBossPanel .pb-rate::after{
+  content:"%";position:absolute;right:5px;top:50%;transform:translateY(-50%);
+  pointer-events:none;color:var(--muted);font-size:11px
+}
+#partyBossPanel .pb-rate:has(input:placeholder-shown)::after{display:none}
+#partyBossPanel .pb-rate input[data-pb-rate]{
+  width:100%;height:32px;min-width:0;box-sizing:border-box;padding:0 16px 0 3px;
+  appearance:textfield;border:1px solid var(--line-strong);border-radius:6px;
+  background:var(--surface);color:var(--text);
+  font-family:inherit;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;
+  text-align:right;scroll-margin-block:90px;
+}
+#partyBossPanel .pb-rate input:placeholder-shown{padding-right:4px;text-align:center}
+#partyBossPanel .pb-rate input::-webkit-inner-spin-button,
+#partyBossPanel .pb-rate input::-webkit-outer-spin-button{appearance:none;margin:0}
+#partyBossPanel .pb-rate input.is-dirty{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface))}
+#partyBossPanel .pb-rate input:focus{outline:2px solid var(--accent);outline-offset:1px}
+#partyBossPanel .pb-rate input:invalid{outline:2px solid #db5246}
+#partyBossPanel [data-pb-rate-bar]{margin-top:10px}
+#partyBossPanel [data-pb-rate-bar] button{padding:6px 10px;min-width:0;white-space:nowrap}
+/* Keep the viewport as the scroll container for the save bar. */
+body:has(#partyBossPanel:not([hidden])){overflow-x:clip;overflow-y:visible}

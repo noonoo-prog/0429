@@ -134,6 +134,9 @@ function applyThemeUI(){
 }
 function activateTab(tab,writeHash=true){
   if(!TABS[tab])tab="rates";
+  if(tab!==currentTab&&currentTab==="plan"&&window.canLeavePartyPlan&&!window.canLeavePartyPlan()){
+    history.replaceState(null,"","#plan");return;
+  }
   if(tab!==currentTab&&saving){notify("저장 중에는 이동할 수 없어요.");if(location.hash!=="#"+currentTab)history.replaceState(null,"","#"+currentTab);return;}
   if(tab!==currentTab&&edits.size){
     if(!window.confirm("저장하지 않은 배율 "+edits.size+"개가 있어요. 이동하면 수정 내용이 사라집니다. 계속할까요?")){
@@ -154,7 +157,7 @@ function activateTab(tab,writeHash=true){
   const description=document.getElementById("partyDescription");
   if(description)description.textContent={
     rates:"캐릭터 · 보스 · 난이도별 배율을 한 번에 관리합니다.",
-    plan:"저장된 배율로 파티를 편성하고 결과를 비교합니다.",
+    plan:"편집에서 캐릭터 배율을 수정하고 파티를 편성할 수 있어요.",
     recruit:"캐릭터 배율을 보며 보스 파티를 직접 편성하고 저장합니다."
   }[tab];
   document.title=TABS[tab]+" | 파티";
@@ -233,6 +236,15 @@ async function refreshRates(){
   }catch(e){loadError=e.message||"배율을 새로고침하지 못했어요."}
   finally{fetching=false;if(!editingRates&&!saving)renderRates()}
 }
+window.addEventListener("party-rates-saved",e=>{
+  for(const {boss,difficulty,key,value} of e.detail){
+    rates[boss]??={};
+    rates[boss][difficulty]??={};
+    rates[boss][difficulty][key]=value;
+  }
+  lastLoaded=0;
+  if(initialLoaded)renderRates();
+});
 function makeKey(character,boss,difficulty){return JSON.stringify([character,boss,difficulty])}
 function readRate(character,boss,difficulty){
   const byDiff=rates[boss]&&rates[boss][difficulty];
