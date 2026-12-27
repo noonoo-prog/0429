@@ -493,6 +493,7 @@ function ownerTheme(name){
   if(name==="꿈품은")return"dream";
   if(name==="달하늘의별을")return"sky";
   if(name==="띵스")return"ochre";
+  if(name==="뱅욱아")return"teal";
   return"default";
 }
 function charKey(ownerId,name){return String(ownerId||"")+"|"+String(name||"").trim()}

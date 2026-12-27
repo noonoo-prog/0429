@@ -180,7 +180,8 @@ function ownerThemeFor(name){
     "피콕":"peacock",
     "꿈품은":"dream",
     "달하늘의별을":"sky",
-    "띵스":"ochre"
+    "띵스":"ochre",
+    "뱅욱아":"teal"
   })[String(name||"").trim()]||"default";
 }
 function chooseCharacters(owners,guests,manuals){
