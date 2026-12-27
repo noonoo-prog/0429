@@ -635,7 +635,16 @@ html[data-theme="dark"] .party-app .rate-char-picker.owner-themed{
 .party-app .rate-selected-info small,.party-app .rate-selected-info span{font-size:11px;color:var(--muted)}
 .party-app .rate-selected-info h2{font-size:21px;line-height:1.2;margin:0;color:var(--text);overflow-wrap:anywhere}
 .party-app .rate-start-edit{flex:none;min-height:44px;padding:8px 14px;font-size:13px}
-.party-app .rate-edit-mode{color:var(--text);font-size:12px;font-weight:800}
+.party-app .rate-selected.is-editing{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:20;align-self:start;
+  box-shadow:0 4px 12px #0001;
+}
+.party-app .rate-selected .rate-editor-actions{flex:none;flex-wrap:nowrap}
+.party-app .rate-selected .rate-editor-actions button{min-height:44px;min-width:58px;font-size:13px}
+.party-app .rate-selected .rate-save{min-width:74px}
+.party-app .rate-selected .rate-editor-status{padding:0;white-space:normal}
+html[data-theme="dark"] .rate-selected .rate-editor-status.is-pending{color:#7dd3fc}
+.party-app .rate-remaster :is(input,textarea,summary,button){scroll-margin-top:110px}
 .party-app .rate-remaster .rate-import-simple{display:block;margin:0;padding:10px 12px}
 .party-app .rate-import-simple summary{cursor:pointer;color:var(--text);font-size:13px;font-weight:850;line-height:1.5;min-height:28px}
 .party-app .rate-import-simple summary span{display:block;padding-left:17px;font-size:10px;color:var(--muted);font-weight:600}
@@ -717,4 +726,4 @@ html[data-theme="dark"] .party-app .rate-char-picker.owner-themed{
 #partyBossPanel [data-pb-rate-bar]{margin-top:10px}
 #partyBossPanel [data-pb-rate-bar] button{padding:6px 10px;min-width:0;white-space:nowrap}
 /* Keep the viewport as the scroll container for the save bar. */
-body:has(#partyBossPanel:not([hidden])){overflow-x:clip;overflow-y:visible}
+body:has(#partyBossPanel:not([hidden]),#rateManagerPanel:not([hidden])){overflow-x:clip;overflow-y:visible}

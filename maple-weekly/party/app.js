@@ -91,7 +91,7 @@ function importBossCutText(text){
     if(value===stored)edits.delete(ref);
     else edits.set(ref,value);
   });
-  pasteMessage="40개 배율을 입력칸에 채웠어요. 첫 항목 "+parsed.numbers[0]+"% · 마지막 항목 "+parsed.numbers[39]+"%. 아직 저장되지 않았어요. 값을 확인한 뒤 ‘변경 저장’을 눌러 주세요.";
+  pasteMessage="40개 배율을 입력칸에 채웠어요. 첫 항목 "+parsed.numbers[0]+"% · 마지막 항목 "+parsed.numbers[39]+"%. 아직 저장되지 않았어요. 값을 확인한 뒤 상단 ‘저장’을 눌러 주세요.";
   pasteIsError=false;pasteParsedCount=parsed.numbers.length;
   renderRates();
 }
@@ -306,9 +306,13 @@ function renderRates(){
   });
   const filled=BOSSES.reduce((n,b)=>n+b.diff.filter(d=>effectiveRate(b.name,d)!=="").length,0);
   code+='</div></section>';
-  code+='<section class="rate-selected owner-themed" data-theme="'+theme+'"><div class="rate-selected-info"><small>선택한 캐릭터</small><h2>'+htmlEscape(chosen.name)+'</h2><span>'+filled+' / 40개 배율 입력됨</span></div>';
-  if(!editingRates)code+='<button type="button" class="rate-save rate-start-edit" id="rateEditToggle"'+disable+'>배율 입력·수정</button>';
-  else code+='<span class="rate-edit-mode">입력 중</span>';
+  code+='<section class="rate-selected owner-themed'+(editingRates?' is-editing':'')+'" data-theme="'+theme+'"><div class="rate-selected-info"><small>선택한 캐릭터</small><h2>'+htmlEscape(chosen.name)+'</h2>';
+  if(editingRates){
+    code+='<span id="rateSaveStatus" role="status" class="rate-editor-status'+(dirty?' is-pending':'')+'">'+(saving?"저장 중…":dirty?"변경 "+dirty+"개 · 미저장":"변경사항 없음")+'</span></div>';
+    code+='<div class="rate-editor-actions"><button type="button" class="rate-edit-toggle" id="rateEditToggle"'+disable+'>취소</button><button type="button" class="rate-save" id="rateSave"'+(!dirty||saving?' disabled':'')+'>'+(saving?'저장 중…':'저장')+'</button></div>';
+  }else{
+    code+='<span>'+filled+' / 40개 배율 입력됨</span></div><button type="button" class="rate-save rate-start-edit" id="rateEditToggle"'+disable+'>배율 입력·수정</button>';
+  }
   code+='</section>';
   if(editingRates){
     code+='<details class="rate-import rate-import-simple" id="rateImportDetails"'+(importOpen?' open':'')+'><summary>환산주스탯 배율 한 번에 입력 <span>40개 자동 입력</span></summary><p>환산주스탯에서 전체 보기를 복사한 뒤 아래에 붙여넣으세요. 익스트림 발드릭스부터 노말 세렌까지의 40개 배율을 채웁니다.</p>';
@@ -344,9 +348,6 @@ function renderRates(){
   }
   if((rateView==="empty"&&filled===40)||(rateView==="filled"&&filled===0))code+='<p class="rate-empty">표시할 배율이 없어요.</p>';
   if(loadError)code+='<p class="rate-error" role="alert">'+htmlEscape(loadError)+'</p>';
-  if(editingRates){
-    code+='<div class="rate-bottom-save"><div><strong>'+htmlEscape(chosen.name)+'</strong><span id="rateSaveStatus" class="rate-editor-status'+(dirty?' is-pending':'')+'">'+(saving?"저장 중…":dirty?"변경 "+dirty+"개 · 미저장":"변경사항 없음")+'</span></div><button type="button" class="rate-edit-toggle" id="rateEditToggle"'+disable+'>취소</button><button type="button" class="rate-save" id="rateSave"'+(!dirty||saving?' disabled':'')+'>'+(saving?'저장 중…':'저장')+'</button></div>';
-  }
   root.innerHTML=code+'</div>';
 }
 function fieldChanged(input){
