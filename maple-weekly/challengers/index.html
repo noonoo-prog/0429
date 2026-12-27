@@ -271,6 +271,35 @@ aside{display:contents}
  #sisters canvas{width:32px;height:32px}
 }
 @media(max-width:350px){.player{flex-wrap:wrap}#gearOptions{order:1;width:100%;justify-content:center}}
+#journalActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#journalActions button,#dayEditor button,#syncTools button{font-size:14px;min-height:39px;padding:7px 4px}
+#pushDay,#saveEdits{background:#302e3b;color:white;border:0}
+#journalLine{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}
+#journalState{margin:0;font-size:12px}
+#journalState[data-warn=true],#editWarning{color:#a84039}
+#pullDay{width:auto;padding:0;min-height:27px;white-space:nowrap;border:0;color:#545075;font-size:12px;text-decoration:underline}
+#syncTools button{margin-top:10px}
+#dayEditor{padding:0;border:none;border-radius:22px;color:var(--ink);width:min(500px,95vw);max-height:91dvh;overscroll-behavior:contain}
+#dayEditor::backdrop{background:#24213476}
+#editForm{padding:16px 19px 0}
+#editTitle{font-size:18px}
+#dayEditor #discardEdits{margin-left:auto;font-size:23px;line-height:1;width:36px;border:none}
+#editPlayers section{margin:15px 0;padding:12px 14px;border-radius:16px;border:1px solid #efe4ca;background:#fffbf2;--tone:#8e500a}
+#editPlayers section+section{background:#fff6f9;--tone:#ae2f5b;border-color:#f4dfe9}
+#editPlayers h3{margin:0;font-size:16px;color:var(--tone)}
+#editPlayers h4,#editPlayers label{font-size:13px;margin:0}
+#editPlayers label{flex:1;min-width:0}
+#editPlayers .row{margin-top:9px;gap:6px}
+#editPlayers input{padding:7px 9px;font-size:15px;min-height:38px;border-radius:9px}
+#editPlayers label input{display:block;margin-top:5px}
+#editPlayers .entry{display:grid;grid-template-columns:minmax(0,1fr) 85px 32px;gap:6px;margin-top:7px}
+#editPlayers .option{grid-column:1/3;font-size:13px;min-height:32px}
+#editPlayers button{width:auto;min-height:32px;font-size:13px;border:0;background:transparent;color:var(--tone)}
+#editPlayers .row button{margin-left:auto}
+#editPlayers .entry button{font-size:18px}
+#dayEditor .stickySave{position:sticky;bottom:0;background:white;padding:12px 0 17px;border-top:1px solid #eeedf1}
+#dayEditor .stickySave button{min-height:44px}
+@media(max-width:380px){#editForm{padding-inline:12px}#editPlayers section{padding:10px}#editPlayers .entry{grid-template-columns:minmax(0,1fr) 68px 26px}}
 </style>
 <main>
 <header><div class="brand"><div id="sisters" aria-hidden="true"></div><div><small>오똑과 츠죠의 성장일기</small><h1>챌린저스 일일 쇼츠</h1></div></div><a href="../">← 0429 홈</a></header>
@@ -279,6 +308,11 @@ aside{display:contents}
 <div class="step"><h2>기록 날짜<span id="dayCount"></span></h2>
 <div class="row date"><button id="prev" aria-label="전날">‹</button><select id="day" aria-label="기록 날짜" disabled></select><button id="next" aria-label="다음 날">›</button><button id="jumpToday" disabled>오늘</button></div>
 
+<div id="journalActions">
+ <button id="editDay" disabled>비용·파괴 수정</button>
+ <button id="pushDay" disabled>홈페이지 저장</button>
+</div>
+<div id="journalLine"><small id="journalState" role="status"></small><button id="pullDay" hidden>다시 불러오기</button></div>
 <div id="studioViews" role="group" aria-label="화면 선택">
 <button id="showShots" type="button" aria-pressed="true" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10L5 17Z" fill="currentColor"/></svg>일일 쇼츠</button>
 <button id="showGraph" type="button" aria-pressed="false" disabled><svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16L8 9L13 12L20 4" stroke="#d28819"/><path d="M2 10L8 14L13 7L20 10" stroke="#d94781"/></svg>레벨·전투력 그래프</button>
@@ -308,6 +342,9 @@ aside{display:contents}
 <button id="unlock" style="margin:8px 0">비밀번호로 불러오기</button></details>
 </section>
 <section id="tools" class="panel"><h2>기록 관리</h2>
+<details id="syncTools"><summary>홈페이지에 기존 기록 옮기기</summary>
+<small>비밀번호로 연결한 뒤 이 기기의 날짜별 성장 기록, 등급, 비용과 직접 올린 코디를 저장해요. 이미 직접 저장한 날짜는 그대로 둬요.</small>
+<button id="backupDays">미저장 날짜 한 번에 저장</button><small id="backupState" role="status"></small></details>
 <details id="artPanel"><summary>챌린저스 등급</summary><div id="tiers">
 <p id="tierStatus" style="white-space:pre-line;margin:6px 0" aria-live="polite"></p>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0">
@@ -327,7 +364,7 @@ aside{display:contents}
 <small id="nightInfo" role="status">캐릭터 연결에서 비밀번호로 보관함을 열어 주세요.</small>
 <small>한국 시간 기준<br>평일 21:00 · 23:59<br>주말·공휴일 19:00 · 23:59<br>매일 23:59에 레벨·경험치·장비·심볼도 함께 저장해요.<br>2027년까지 발표된 한국 공휴일과 대체공휴일을 반영했어요.</small><small>시작하면 Supabase에 수집용 API 키를 암호화해 보관하고, 중지하면 수집용 키만 삭제해요. 탭을 닫거나 잠가도 수집은 계속돼요.</small>
 <button id="nightSwitch" hidden>자동 수집 시작</button></details>
-<details><summary>기록 기준과 저장 위치</summary><p>전투력은 직접 조회와 하루 두 번의 자동 수집에서 확인한 값 중 그날 가장 높은 값이에요. 자동 수집 전투력은 서버에 저장되며 비밀번호로 연결하면 불러와요. 매일 23:59에 조회한 레벨·경험치·장비·심볼과 어빌리티·헥사 코어 정보도 서버에 저장해요. 자동 마감이 빠진 날은 다음 날 오전 2시 이후 과거 기록으로 보완할 수 있어요.</p><p>API 키 연결 시 날짜를 선택하면 두 캐릭터의 코디를 자동 조회해요. 과거 코디는 캐릭터와 날짜별로 저장하고 직접 등록한 코디를 우선해요. 그 외 성장 기록과 코디 이미지 파일, 프리셋 설정은 현재 브라우저에 저장돼요. 다른 기기와 자동으로 동기화되지 않아요.</p><p>비밀번호 보관함에는 암호화된 API 키만 저장돼요. 사이트 데이터를 지우면 이 기기의 기록과 직접 올린 이미지가 사라져요. 전체 기록을 다시 조회해도 당일에만 확인한 최고 전투력은 달라질 수 있어요.</p></details>
+<details><summary>기록 기준과 저장 위치</summary><p>전투력은 직접 조회와 하루 두 번의 자동 수집에서 확인한 값 중 그날 가장 높은 값이에요. 자동 수집 전투력은 서버에 저장되며 비밀번호로 연결하면 불러와요. 매일 23:59에 조회한 레벨·경험치·장비·심볼과 어빌리티·헥사 코어 정보도 서버에 저장해요. 자동 마감이 빠진 날은 다음 날 오전 2시 이후 과거 기록으로 보완할 수 있어요.</p><p>API 키 연결 시 날짜를 선택하면 두 캐릭터의 코디를 자동 조회해요. 과거 코디는 캐릭터와 날짜별로 저장하고 직접 등록한 코디를 우선해요. 홈페이지 저장을 누르면 선택한 날짜의 성장 기록, 강화·잠재 보정, 구매·파괴 내역, 직접 지정한 등급과 업로드한 코디를 함께 저장해요. 같은 비밀번호로 연결하면 저장본을 불러와요.</p><p>저장하지 않은 수정, 프리셋과 메소 표시 설정은 이 브라우저에만 남아요. 직접 등록한 기록은 자동 마감과 별개예요. 로그아웃 후에도 이 기기의 기록은 남아요.</p></details>
 </section>
 </aside>
 <section class="panel" id="imageChoice">
@@ -344,6 +381,13 @@ aside{display:contents}
 <div id="meter" aria-label="쇼츠 구간"></div>
 <div class="player"><button id="rew" aria-label="이전 컷">❮</button><button id="play" disabled>▶ 재생</button><button id="fwd" aria-label="다음 컷">❯</button><label id="gearOptions" hidden><input type="checkbox" id="gearSpend" aria-label="일일 장비창에 사용 메소와 강화 횟수 표시">메소 표시</label><output id="clock">00:00 / 00:25</output></div>
 </div><button id="backToModes" hidden>↑ 쇼츠 순서로 돌아가기</button><small id="saveHint"></small></section>
+<dialog id="dayEditor" aria-labelledby="editTitle"><form id="editForm">
+<div class="row"><h2 id="editTitle">장비 기록 수정</h2><button type="button" id="discardEdits" aria-label="닫기">×</button></div>
+<small>금액은 억 단위로 입력해 주세요. 강화와 잠재를 비우면 자동 계산해요.</small>
+<div id="editPlayers"></div>
+<p id="editWarning" role="alert"></p>
+<div class="row stickySave"><button type="button" id="applyEdits">이 기기에만 적용</button><button id="saveEdits" type="submit">홈페이지 저장</button></div>
+</form></dialog>
 <dialog id="full" aria-label="큰 화면 미리보기"><button id="dismiss" aria-label="닫기">×</button><img id="fullImage" alt="선택한 성장 이미지"></dialog>
 <footer>Data based on NEXON Open API</footer></main>
 <script>
@@ -530,7 +574,8 @@ const tierInputs=names.map((name,i)=>{
   const d=day.value;
   try{
    if(input.value==='')localStorage.removeItem(tierKey(d,i));
-   else localStorage.setItem(tierKey(d,i),input.value)
+   else localStorage.setItem(tierKey(d,i),input.value);
+   flagDay(d)
   }catch{input.value=chosenTier(d,i);$('tierStatus').textContent=name+' 등급을 저장하지 못했어요.';return}
   await show(d)
  };
@@ -1015,6 +1060,7 @@ async function loadManualArt(d,i){
 async function storeManualArt(d,i,blob,preferred,im){
  const item={blob,preferred,time:Date.now()};
  await record('put',item,manualKey(d,i));
+ flagDay(d);
  manualByDate.set(manualKey(d,i),{...item,im:im||await customArt(blob)});
 }
 async function setManualPreference(d,i,preferred){
@@ -1065,7 +1111,7 @@ for(let i=0;i<2;i++){
  };
  reset.onclick=async()=>{
   const d=day.value;reset.disabled=true;
-  try{await record('delete',null,manualKey(d,i));manualByDate.delete(manualKey(d,i));if(day.value===d)await show(d)}
+  try{await record('delete',null,manualKey(d,i));flagDay(d);manualByDate.delete(manualKey(d,i));if(day.value===d)await show(d)}
   catch{if(day.value===d)info.textContent='선택일 코디를 삭제하지 못했어요.'}
   finally{reset.disabled=false}
  };
@@ -1712,7 +1758,7 @@ function expenseLine(parts,items){
  return '강화 : '+amounts[0]+' / 잠재 : '+amounts[1]+'\n구매 : '+mesoEok(purchases)
 }
 function selectedCosts(person,i){
- const part=costPart(person?.spend,$('cost'+i).value.replace(/,/g,''));
+ const part=adjustedCost(day.value,i,person?.spend,$('cost'+i).value.replace(/,/g,''));
  const items=purchaseOn(i)?.items||[];
  return {part,items,line:expenseLine([part],items)}
 }
@@ -1724,7 +1770,7 @@ names.forEach((name,i)=>{
  input.oninput=()=>{
   const raw=input.value.replace(/[^0-9]/g,'').slice(0,15);
   input.value=raw?Number(raw).toLocaleString('ko-KR'):'';
-  try{if(raw)localStorage.setItem(costKey(i),raw);else localStorage.removeItem(costKey(i))}
+  try{if(raw)localStorage.setItem(costKey(i),raw);else localStorage.removeItem(costKey(i));flagDay(day.value)}
   catch{$('costDetails'+i).textContent='이 브라우저에 보정값을 저장하지 못했어요.'}
   $('expenseSummary'+i).textContent=selectedCosts(active?.people?.[i],i).line;
   draw()
@@ -1745,7 +1791,7 @@ const gearBreaks=[
 ];
 function breakSummary(i,from,to=from){
  const counts=new Map();
- for(const e of gearBreaks){
+ for(const e of ledgerRows(gearBreaks,'breaks')){
   if(e.name!==names[i]||e.date<from||e.date>to)continue;
   counts.set(e.item,(counts.get(e.item)||0)+e.count)
  }
@@ -1759,13 +1805,13 @@ const fixedPurchases=[
  {name:'츠탁',date:'2026-12-25',item:'루즈 컨트롤 머신 마크',options:'레전 · DEX 21% · 올스탯 9%',amount:6900000000,shortLabel:'루컨마'},
  {name:'츠탁',date:'2026-12-27',item:'루즈 컨트롤 머신 마크 노작',options:'18성 도전 중 파괴로 재구매',amount:2300000000,shortLabel:'루컨마 노작'},
  {name:'츠탁',date:'2026-12-27',item:'가디언 엔젤 링',options:'30%',amount:4000000000,shortLabel:'가엔링 30%'}];
-let gearPurchases=fixedPurchases;
+let gearPurchases=fixedPurchases,firstMitra=[];
 function hasMitra(person){
  const match=g=>g?.slot==='엠블렘'&&g.name?.includes('미트라');
  return person?.gear?.some(match)||person?.sets?.some(set=>set?.gear?.some(match))
 }
 function datedPurchases(first){
- return fixedPurchases.concat(first.flatMap((date,i)=>date?[{name:names[i],date,item:'미트라',options:i?'잡레전':'노작 → 레잠 주문서 사용',amount:i?5700000000:2500000000}]:[]))
+ return ledgerRows(fixedPurchases,'buys').concat(first.flatMap((date,i)=>date?[{name:names[i],date,item:'미트라',options:i?'잡레전':'노작 → 레잠 주문서 사용',amount:i?5700000000:2500000000}]:[]))
 }
 function purchaseOn(i){
  const items=gearPurchases.filter(p=>p.name===names[i]&&p.date===day.value);
@@ -1782,7 +1828,11 @@ function purchaseText(p){
 function displayCosts(){
  names.forEach((_,i)=>{
   const person=active?.people[i],saved=readLocal(costKey(i));
-  const field=$('cost'+i);field.disabled=!person;field.value=saved?Number(saved).toLocaleString('ko-KR'):'';
+  const field=$('cost'+i),edit=readJournal(day.value)?.[i];
+  const split=edit?.sf!=null||edit?.pt!=null;
+  field.disabled=!person||split;
+  field.placeholder=split?'항목별 보정은 비용·파괴 수정에서 변경':'강화 + 잠재 합계 입력 (구매비 제외)';
+  field.value=saved?Number(saved).toLocaleString('ko-KR'):'';
   $('expenseSummary'+i).textContent=selectedCosts(person,i).line;
   $('costDetails'+i).textContent=!person?.spend?'선택일 갱신 후 자동 계산해요.':['스타포스','잠재'].map((title,j)=>{
    const v=person.spend[j];
@@ -1830,7 +1880,7 @@ async function costsBefore(d){
   for(let date=start;date<d;date=shift(date,1)){
    let manual=null;
    try{manual=readLocal(costKey(i,date))}catch{}
-   parts.push(costPart(rows.get(date)?.[i],manual))
+   parts.push(adjustedCost(date,i,rows.get(date)?.[i],manual))
   }
   return parts
  });
@@ -1898,7 +1948,7 @@ function drawWeekExpenses(i,end,top){
  for(let j=0;j<week.days.length&&week.days[j]<=end;j++){
   const d=week.days[j];let manual=null;
   try{manual=d===day.value?$('cost'+i).value.replace(/,/g,''):readLocal(costKey(i,d))}catch{}
-  parts.push(costPart(week.records[j]?.people?.[i]?.spend,manual))
+  parts.push(adjustedCost(d,i,week.records[j]?.people?.[i]?.spend,manual))
  }
  const items=gearPurchases.filter(p=>p.name===names[i]&&p.date<=end);
  const bought=items.filter(p=>p.date>=week.days[0]);
@@ -3032,6 +3082,7 @@ $('keys').ontoggle=()=>{if(!refresh.disabled)keyState()};
 names.forEach((_,i)=>$('key'+i).addEventListener('input',keyState));
 const msg=$('msg'),save=$('save'),refresh=$('refresh');
 async function show(d,note='',force=false){
+ $('editDay').disabled=$('pushDay').disabled=$('pullDay').disabled=$('backupDays').disabled=true;
  resetStudio();
  const v=++version;
  $('jumpToday').disabled=true;
@@ -3045,7 +3096,7 @@ async function show(d,note='',force=false){
  $('next').disabled=!day.value||day.value>=today();
  $('previewState').textContent='조회 실패';
  msg.textContent='기록을 표시하지 못했어요. 날짜를 다시 선택하거나 오늘 버튼을 눌러 주세요.';
- }finally{if(v===version)$('jumpToday').disabled=false}
+ }finally{if(v===version){$('jumpToday').disabled=false;journalStatus('',false)}}
 }
 async function showRecord(d,note,force,v){
  tierInputs.forEach(el=>el.disabled=true);
@@ -3056,7 +3107,7 @@ async function showRecord(d,note,force,v){
  const days=weekDates(d);
  const [records,dates,medals,costs]=await Promise.all([Promise.all([shift(days[0],-1),...days].map(t=>t>=start&&t<=last?data('get',t):null)),data('getAllKeys'),medalsUntil(d).catch(()=>resolveTiers(d)),costsBefore(days[6]<last?days[6]:last).catch(()=>[]),ready]);
  const idx=days.indexOf(d),a=records[idx+1],b=records[idx];
- if(v!==version)return; 
+ if(v!==version)return;
  if(a?.people?.some((p,i)=>needsSpend(p)&&getKey(i))){
   msg.textContent=mmdd(d)+' 강화 이력 확인 중…';
   try{await fillSpend(d,a,names.map((_,i)=>getKey(i)))}catch{note+='강화 이력 저장 실패 · '}
@@ -3064,7 +3115,7 @@ async function showRecord(d,note,force,v){
  }
  week=makeWeek(days,records.slice(1),d);$('weekProgress').textContent='';
  previousCosts=costs.history||[];
- gearPurchases=datedPurchases(costs.first||[]);
+ firstMitra=costs.first||[];gearPurchases=datedPurchases(firstMitra);
  shownMedals=medals;
  tierInputs.forEach((el,i)=>{
   const event=promotionOn(d,i);
@@ -3084,7 +3135,7 @@ async function showRecord(d,note,force,v){
  const savedDays=new Set(dates),options=[];
  for(let date=last;date>=start;date=shift(date,-1)){
   const label=date.slice(5).replace('-','.')+' ('+'일월화수목금토'[new Date(date).getUTCDay()]+')';
-  options.push(new Option((date===last?'오늘 · ':'')+label+(date===changeDate?' · 자유전직':'')+(savedDays.has(date)?' · 저장됨':''),date))
+  options.push(new Option((date===last?'오늘 · ':'')+label+(date===changeDate?' · 자유전직':'')+(conflicts.has(date)?' · 확인 필요':savedDays.has(date)?' · 기록 있음':''),date))
  }
  day.replaceChildren(...options);day.value=d;day.disabled=false;if(initialView||new URLSearchParams(location.search).has("day")||d!==last)syncView();
  const shownName=profileAt(0,d).name;
@@ -3282,6 +3333,7 @@ function lockKeys(){
  if(waitingDay){clearTimeout(xpTimer);waitingDay='';xpNote.textContent='잠금으로 마감 조회 예약을 취소했어요.'}
  nightProof=null;++nightSeq;nightButton.disabled=false;nightButton.hidden=true;nightState.textContent='연결 필요';nightInfo.textContent='비밀번호로 보관함을 열면 수집 상태를 확인할 수 있어요.';
  sessionKeys=null;pass.value=$('confirmPass').value='';
+ revisions.clear();conflicts.clear();journalStatus('',false);
  $('key0').value=$('key1').value='';
  notice.textContent='잠겼어요.';vaultUI();$('keys').open=true;
 }
@@ -3379,7 +3431,7 @@ async function openVault(){
   $('key0').value=$('key1').value='';
   vaultUI();notice.textContent='두 키를 불러왔어요.';$('keys').open=false;
   if(stay.checked)await persistLogin();
-   if(day.value&&!day.disabled)await show(day.value);
+   await syncJournal();
  }catch{notice.textContent='보관함 연결 실패 · 일반 페이지에서 다시 불러오세요.'}
  finally{enter.disabled=refresh.disabled=false;keyState();if(nightProof)syncNight()}
 }
@@ -3785,5 +3837,336 @@ save.onclick=()=>{
  a.download=mode.value==='week'?'챌린저스_'+(week.index+1)+'주차_레벨_전투력_그래프_'+week.days[0]+'_'+week.days[6]+'.png':shotFilename(currentIndex());
  a.href=renderPng(draw);a.click()
 };
-Promise.all([keysRestored,migrateManualArt().catch(()=>{})]).then(()=>show(new URLSearchParams(location.search).get('day')?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0]||day.value||today())).then(()=>{if(nightProof)return syncNight()}).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
+// Only date-scoped game data goes into the journal. Device keys and login state never do.
+const journalKey=d=>'challengers-journal-v1-'+d;
+const marker=d=>journalKey(d)+'-dirty';
+const stampKey=d=>journalKey(d)+'-rev';
+const revisions=new Map(),conflicts=new Map();
+let syncing=false,journalMessage='',journalError=false;
+function readJournal(d){
+ const raw=readLocal(journalKey(d));
+ if(!raw)return null;
+ return JSON.parse(raw)
+}
+function dayEntries(d){
+ return readJournal(d)||names.map(name=>{
+  const take=src=>src.filter(e=>e.name===name&&e.date===d).map(({date,name,...row})=>row);
+  return {buys:take(fixedPurchases),breaks:take(gearBreaks),sf:null,pt:null}
+ })
+}
+function ledgerRows(source,key){
+ const rows=source.filter(e=>!readJournal(e.date)),last=today();
+ for(let d=start;d<=last;d=shift(d,1)){
+  const pair=readJournal(d);
+  if(pair)pair.forEach((p,i)=>p[key].forEach(row=>rows.push({...row,date:d,name:names[i]})))
+ }
+ return rows
+}
+function adjustedCost(d,i,spend,manual){
+ const p=readJournal(d)?.[i];
+ if(!p||(p.sf==null&&p.pt==null))return costPart(spend,manual);
+ const pair=[p.sf,p.pt].map((n,j)=>n==null?spend?.[j]:{total:n,unknown:0});
+ const part=costPart(pair,null);
+ part.estimated=pair.some((v,j)=>v?.total>0&&[p.sf,p.pt][j]==null);
+ return part
+}
+function flagDay(d){
+ localStorage.setItem(marker(d),String(Date.now())+Math.random());
+ if(day.value===d){journalMessage='';journalStatus()}
+}
+function journalStatus(message=journalMessage,error=journalError){
+ journalMessage=message;journalError=error;
+ const d=day.value,meta=revisions.get(d),dirty=readLocal(marker(d)),clash=conflicts.has(d);
+ $('editDay').disabled=$('pushDay').disabled=!d||syncing||day.disabled;
+ $('pullDay').hidden=!nightProof;
+ $('pullDay').disabled=$('backupDays').disabled=syncing||!d||day.disabled;
+ $('pushDay').textContent=clash?'내 기록으로 덮어쓰기':'홈페이지 저장';
+ $('pullDay').textContent=clash?'서버 기록 선택':'다시 불러오기';
+ const label=!nightProof&&dirty?'이 기기에서 수정됨 · 비밀번호로 연결한 뒤 저장하세요.':!nightProof?'비밀번호로 연결하면 다른 기기에서도 불러올 수 있어요.':
+ clash?'다른 저장본이 있어요. 어느 쪽을 유지할지 선택하세요.':
+ dirty?'이 기기에서 수정됨 · 홈페이지 저장 필요':
+ meta?.seed?'구매·파괴 기록 저장됨 · 전체 기록 저장 가능':
+ meta?'홈페이지 저장본 · '+new Date(meta.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'}):
+ '선택한 날짜의 두 캐릭터를 함께 저장해요.';
+ $('journalState').textContent=message||label;
+ $('journalState').dataset.warn=String(message?error:!!(clash||dirty));
+}
+function loginForJournal(){
+ if(nightProof)return true;
+ $('keys').open=true;chooseMethod(false);pass.focus();
+ journalStatus('캐릭터 연결에서 비밀번호로 로그인한 뒤 저장해 주세요.',true);return false
+}
+async function journalRequest(day_in=null,expected=null,value_in=null){
+ const proof=nightProof;
+ if(!proof)throw Error('로그인이 필요해요.');
+ const r=await fetch('https://ibqpjcedzcllacbamrnu.supabase.co/rest/v1/rpc/challengers_journal',{
+  method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+  headers:{apikey:'sb_publishable_s-EiUNh66D17Xd3JFGUyvA_aNEDNMKq','Content-Type':'application/json'},
+  body:JSON.stringify({proof,day_in,expected,value_in}),signal:AbortSignal.timeout(45000)
+ });
+ if(!r.ok)throw Error('서버 응답 오류');
+ const result=await r.json();
+ if(!result||proof!==nightProof)throw Error('연결을 다시 확인해 주세요.');
+ if(result.error==='conflict'){
+  conflicts.set(day_in,null);
+  const list=await journalRequest();
+  conflicts.set(day_in,list.days.find(row=>row[0]===day_in)?.[1]||null);
+  throw Error('conflict')
+ }
+ if(result.error)throw Error('저장할 날짜와 내용을 확인해 주세요.');
+ return result
+}
+function asDataUrl(blob){
+ return new Promise((ok,no)=>{
+  const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>no(f.error);f.readAsDataURL(blob)
+ })
+}
+function unpackArt(src){
+ if(!/^data:image\/(png|webp);base64,/.test(src)||src.length>6666800)throw Error('image');
+ const bytes=Uint8Array.from(atob(src.split(',')[1]),v=>v.charCodeAt(0));
+ if(bytes.length>5000000)throw Error('size');
+ return new Blob([bytes],{type:src.slice(5,src.indexOf(';'))})
+}
+async function collectDay(d){
+ const snapshot=await data('get',d)||null,entries=dayEntries(d);
+ const players=await Promise.all(entries.map(async (e,i)=>{
+  const upload=await record('get',null,manualKey(d,i));
+  const art=upload?.blob?{src:await asDataUrl(upload.blob),preferred:!!upload.preferred}:null;
+  return {...e,manual:readLocal(costKey(i,d))||'',tier:chosenTier(d,i),art}
+ }));
+ return {format:1,players,snapshot}
+}
+function updateMeta(d,meta){
+ localStorage.setItem(stampKey(d),JSON.stringify(meta));
+ revisions.set(d,meta);conflicts.delete(d)
+}
+function localMeta(d){
+ const raw=readLocal(stampKey(d));return raw?JSON.parse(raw):null
+}
+async function hasPersonalEdits(d){
+ if(readLocal(marker(d))||(readJournal(d)&&!localMeta(d)?.seed))return true;
+ for(const i of [0,1])if(chosenTier(d,i)||readLocal(costKey(i,d))||await record('get',null,manualKey(d,i)))return true;
+ return false
+}
+async function restoreSnapshot(d,incoming){
+ if(!incoming?.people||incoming.people.length!==2)return;
+ const base=await db;
+ await new Promise((ok,no)=>{
+  const tx=base.transaction('days','readwrite'),store=tx.objectStore('days'),get=store.get(d);
+  get.onsuccess=()=>{
+   const old=get.result;
+   if(!old){store.put(incoming,d);return}
+   const keep=old.nightAt||(!incoming.nightAt&&(old.closed!==incoming.closed?old.closed:old.time>=incoming.time));
+   const next=keep?old:incoming;
+   next.people.forEach((p,i)=>{
+    const other=(keep?incoming:old).people[i];
+    p.peak={power:highPower(d,i,p,other)};
+    if(other?.spend)p.spend=mergeSpend(other.spend,p.spend);
+    if(!p.pic&&avatarURL(other?.pic))p.pic=other.pic
+   });
+   store.put(next,d)
+  };
+  tx.oncomplete=ok;tx.onabort=()=>no(tx.error)
+ })
+}
+async function pullJournal(d,force=false){
+ const proof=nightProof,token=readLocal(marker(d)),base=localMeta(d);
+ const r=await journalRequest(d);
+ if(!r.rev)return false;
+ const {players,snapshot,seed}=r.value;
+ if(r.value.format!==1||players?.length!==2)throw Error('format');
+ if(seed){
+  if(!readJournal(d))localStorage.setItem(journalKey(d),JSON.stringify(players));
+  updateMeta(d,{rev:r.rev,at:r.at,seed:true});return false
+ }
+ if(!force&&(token||((!base||base.seed)&&await hasPersonalEdits(d)))){
+  conflicts.set(d,r.rev);return false
+ }
+ const edits=players.map(({sf,pt,buys,breaks})=>({sf,pt,buys,breaks}));
+ const images=players.map(p=>p.art?unpackArt(p.art.src):null);
+ for(const blob of images)if(blob){const im=await customArt(blob);im.close?.()}
+ if(proof!==nightProof||readLocal(marker(d))!==token||localMeta(d)?.rev!==base?.rev)throw Error('changed');
+ await restoreSnapshot(d,snapshot);
+ if(proof!==nightProof||readLocal(marker(d))!==token)throw Error('changed');
+ const device=await vault;
+ await new Promise((ok,no)=>{
+  const tx=device.transaction('settings','readwrite'),s=tx.objectStore('settings');
+  players.forEach((p,i)=>{
+   const k=manualKey(d,i);
+   if(images[i])s.put({blob:images[i],preferred:p.art.preferred,time:Date.now()},k);
+   else s.delete(k);
+   manualByDate.delete(k)
+  });
+  tx.oncomplete=ok;tx.onabort=()=>no(tx.error)
+ });
+ if(proof!==nightProof||readLocal(marker(d))!==token)throw Error('changed');
+ localStorage.setItem(journalKey(d),JSON.stringify(edits));
+ const set=(k,v)=>v?localStorage.setItem(k,v):localStorage.removeItem(k);
+ players.forEach((p,i)=>{set(costKey(i,d),p.manual);set(tierKey(d,i),p.tier)});
+ updateMeta(d,{rev:r.rev,at:r.at});localStorage.removeItem(marker(d));return true
+}
+async function pushJournal(d,rev){
+ const token=readLocal(marker(d)),proof=nightProof;
+ const body=await collectDay(d);
+ if(!body.snapshot&&!body.players.some(p=>p.buys.length||p.breaks.length||p.art||p.manual||p.tier||p.sf!=null||p.pt!=null)&&!rev)throw Error('empty');
+ if(proof!==nightProof||readLocal(marker(d))!==token)throw Error('changed');
+ const r=await journalRequest(d,rev,body);
+ if(!Number.isInteger(r.rev)||r.rev!==rev+1)throw Error('revision');
+ updateMeta(d,{rev:r.rev,at:r.at});
+ if(readLocal(marker(d))===token)localStorage.removeItem(marker(d))
+}
+async function journalTask(work,refreshView=false){
+ if(syncing||!loginForJournal())return false;
+ syncing=true;const proof=nightProof;
+ $('tools').inert=true;journalStatus('홈페이지 기록 확인 중…',false);
+ try{
+  const result=await work();
+  if(proof!==nightProof)return false;
+  if(refreshView&&day.value&&!day.disabled)await show(day.value);
+  journalStatus(result||'',false);return true
+ }catch(e){
+  if(proof!==nightProof)return false;
+  const notice={conflict:'다른 기기에서 먼저 저장했어요. 두 기록을 그대로 유지했어요.',empty:'저장할 기록이 없어요. 먼저 조회하거나 비용을 입력해 주세요.',changed:'수정 중인 내용이 있어요. 다시 시도해 주세요.'};
+  journalStatus(notice[e.message]||'홈페이지 저장 상태를 확인하지 못했어요. 연결 후 다시 시도해 주세요.',true);return false
+ }finally{syncing=false;$('tools').inert=false;journalStatus()}
+}
+async function syncJournal(refreshView=true){
+ if(!nightProof)return;
+ return journalTask(async()=>{
+  const {days}=await journalRequest();
+  for(const [d,rev] of days){
+   if(d<start||d>today())continue;
+   const cached=localMeta(d);
+   if(cached?.rev===rev){revisions.set(d,cached);continue}
+   await pullJournal(d)
+  }
+  return conflicts.size?'다른 저장본이 있는 날짜 · '+[...conflicts.keys()].map(mmdd).join(', '):''
+ },refreshView)
+}
+async function saveSelected(){
+ if(!loginForJournal())return;
+ const d=day.value;
+ let rev=revisions.get(d)?.rev||0;
+ if(conflicts.has(d)){
+  rev=conflicts.get(d);
+  if(!rev){await syncJournal();return}
+  if(!confirm(mmdd(d)+' 홈페이지 기록을 이 기기의 두 캐릭터 기록으로 덮어쓸까요?'))return;
+ }
+ await journalTask(async()=>{
+  await pushJournal(d,rev);
+  if(d!==day.value)return mmdd(d)+' 홈페이지 저장 완료';
+  return readLocal(marker(d))?'저장한 뒤 추가로 수정한 내용이 있어요.':mmdd(d)+' · 홈페이지 저장 완료'
+ })
+}
+$('pushDay').onclick=saveSelected;
+$('pullDay').onclick=()=>{
+ const d=day.value;
+ if((readLocal(marker(d))||conflicts.has(d))&&!confirm(mmdd(d)+' 홈페이지 저장본을 불러올까요? 이 기기의 해당 날짜 수정 내용과 직접 등록한 코디가 교체돼요.'))return;
+ journalTask(async()=>await pullJournal(d,true)?mmdd(d)+' 홈페이지 기록을 불러왔어요.':'직접 저장한 기록이 아직 없어요.',true)
+};
+$('backupDays').onclick=()=>{
+ if(!loginForJournal()||!confirm('이 기기의 성장 기록과 직접 올린 코디, 등급, 비용을 홈페이지에 저장할까요? 이미 직접 저장한 날짜는 건너뛰어요.'))return;
+ journalTask(async()=>{
+  const {days}=await journalRequest(),remote=new Map(days.map(([d,rev])=>[d,rev]));
+  const dates=new Set(await data('getAllKeys'));let n=0;
+  for(let d=start;d<=today();d=shift(d,1)){
+   if(remote.has(d)&&!revisions.get(d)?.seed)continue;
+   if(!dates.has(d)&&!await hasPersonalEdits(d))continue;
+   journalStatus(mmdd(d)+' 저장 중 · '+n+'일 완료',false);
+   await pushJournal(d,revisions.get(d)?.rev||0);n++
+  }
+  return n+'일 저장 완료 · 기존 저장본 유지'
+ }).then(()=>{$('backupState').textContent=$('journalState').textContent})
+};
+function entryInput(label,value='',amount=false){
+ const el=document.createElement('input');
+ el.setAttribute('aria-label',label);el.placeholder=label;el.value=value;
+ el.maxLength=amount?16:55;if(amount)el.inputMode='decimal';return el
+}
+function control(text,fn){
+ const el=document.createElement('button');el.type='button';el.textContent=text;el.onclick=fn;return el
+}
+function parseEok(input){
+ const s=input.value.trim();
+ if(!s)return null;
+ if(!/^\d{1,6}(?:\.\d{1,8})?$/.test(s)){input.focus();throw Error('금액은 억 단위 숫자로 입력하세요. 예시 2.5')}
+ const [whole,frac='']=s.split('.');
+ return Number(whole)*1e8+Number(frac.padEnd(8,'0'))
+}
+const eokInput=n=>n==null?'':(n/1e8).toFixed(8).replace(/\.?0+$/,'');
+function drawEditor(p,i,d){
+ const section=document.createElement('section'),title=document.createElement('h3');
+ title.textContent=profileAt(i,d).name;
+ const pair=document.createElement('div');pair.className='row';
+ const money=['강화','잠재'].map((text,j)=>{
+  const label=document.createElement('label'),el=entryInput('자동',eokInput(j?p.pt:p.sf),true);
+  const cost=active?.people?.[i]?.spend?.[j];
+  if(cost&&!cost.unknown)el.placeholder='자동 '+mesoEok(cost.total);
+  el.setAttribute('aria-label',title.textContent+' '+text+' 비용 (억)');
+  label.textContent=text+' (억)';label.append(el);pair.append(label);return el
+ });
+ section.append(title,pair);
+ if(readLocal(costKey(i,d))){
+  const note=document.createElement('small');note.textContent='기존 합계 보정값이 있어요. 항목별 금액을 입력하면 합계 보정은 해제돼요.';section.append(note)
+ }
+ function group(kind,items){
+  const buy=kind==='구매',head=document.createElement('div'),caption=document.createElement('h4'),list=document.createElement('div');
+  head.className='row';caption.textContent=kind+(buy?' 내역 (억)':' 횟수');
+  function add(v={}){
+   const row=document.createElement('div');row.className='entry';
+   const item=entryInput('장비명',v.item),number=entryInput(buy?'금액':'횟수',buy?eokInput(v.amount):v.count,true);
+   if(v.item)item.title=v.item;
+   const remove=control('×',()=>row.remove());remove.setAttribute('aria-label',kind+' 행 삭제');
+   row.append(item,number,remove);
+   const opt=entryInput('옵션·메모 (선택)',v.options);opt.className='option';
+   if(buy)row.append(opt);list.append(row);
+   row.readEntry=()=>{
+    const name=item.value.trim(),options=opt.value.trim();
+    if(!name&&!number.value&&!options)return null;
+    if(!name||!number.value.trim()){(!name?item:number).focus();throw Error('장비명과 '+(buy?'구매 금액':'파괴 횟수')+'를 입력하세요.')}
+    if(buy)return {item:name,amount:parseEok(number),options,...(v.shortLabel&&v.item===name&&v.options===options?{shortLabel:v.shortLabel}:{})};
+    if(!/^[1-9]\d{0,3}$/.test(number.value)){number.focus();throw Error('파괴 횟수는 1 이상의 정수로 입력하세요.')}
+    return {item:name,count:Number(number.value)}
+   };
+   return item
+  }
+  head.append(caption,control('+ '+kind+' 추가',()=>add().focus()));section.append(head,list);
+  items.forEach(add);
+  return ()=>[...list.children].map(row=>row.readEntry()).filter(Boolean)
+ }
+ const buys=group('구매',p.buys),breaks=group('파괴',p.breaks);
+ $('editPlayers').append(section);
+ return ()=>({sf:parseEok(money[0]),pt:parseEok(money[1]),buys:buys(),breaks:breaks()})
+}
+$('discardEdits').onclick=()=>$('dayEditor').close();
+$('editDay').onclick=()=>{
+ const d=day.value;
+ stopPlayback();$('editPlayers').replaceChildren();$('editWarning').textContent='';
+ $('editTitle').textContent=mmdd(d)+' 장비 기록 수정';
+ const readers=dayEntries(d).map((p,i)=>drawEditor(p,i,d));
+ function apply(push){
+  if(day.value!==d||syncing){$('editWarning').textContent='날짜와 연결 상태를 확인해 주세요.';return}
+  try{
+   const edits=readers.map(read=>read());
+   localStorage.setItem(journalKey(d),JSON.stringify(edits));
+   edits.forEach((p,i)=>{if(p.sf!=null||p.pt!=null)localStorage.removeItem(costKey(i,d))});
+   flagDay(d);
+  }catch(e){$('editWarning').textContent=e.message;return}
+  $('dayEditor').close();
+  gearPurchases=datedPurchases(firstMitra);
+  displayCosts();draw();
+  if(push)saveSelected()
+ }
+ $('applyEdits').onclick=()=>apply(false);
+ $('editForm').onsubmit=e=>{e.preventDefault();apply(true)};
+ $('dayEditor').showModal();$('dayEditor').scrollTop=0
+};
+Promise.all([keysRestored,migrateManualArt().catch(()=>{})]).then(async()=>{
+ const initialDay=new URLSearchParams(location.search).get('day')?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0]||day.value||today();
+ if(nightProof)await syncJournal(false);
+ const warn=journalError&&journalMessage;
+ await show(initialDay);
+ if(nightProof)await syncNight();
+ if(warn)journalStatus(warn,true)
+}).catch(()=>msg.textContent='브라우저의 저장 공간을 사용할 수 없어요.');
 </script></html>
