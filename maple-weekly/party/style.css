@@ -813,3 +813,24 @@ html[data-theme="dark"] .plan-grid li b{color:color-mix(in srgb,var(--owner-acce
 }
 
 .plan-rebuild{font-size:13px;font-weight:750;background:#2959a5;color:white;border:none;border-radius:9px;padding:10px 14px;margin:6px 8px 6px 0}
+
+/* Align the six roster positions across party cards. */
+.plan-title ~ .plan-grid {
+  --roster-row: 35px;
+  align-items: stretch;
+  grid-auto-rows: 1fr;
+}
+.plan-title ~ .plan-grid article {
+  display: flex;
+  flex-direction: column;
+}
+.plan-title ~ .plan-grid ul {
+  flex: 1;
+  display: grid;
+  grid-template-rows: repeat(6, minmax(var(--roster-row), 1fr));
+  grid-template-columns: minmax(0, 1fr);
+}
+.plan-title ~ .plan-grid li span { flex-shrink: 0; }
+@media (max-width: 740px) {
+  .plan-title ~ .plan-grid { --roster-row: 31px; }
+}
