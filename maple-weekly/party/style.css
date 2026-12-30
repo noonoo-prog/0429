@@ -946,3 +946,18 @@ html[data-theme=dark] .party-app .party-tabs .party-tab.active{background:transp
 html[data-theme=dark] .party-app .plan-overview{--ink:var(--brand);--tint:var(--wash);--edge:var(--line)}
 .party-app .party-footer{max-width:1180px;margin-inline:auto}
 .party-app :is(.rate-pick-section,.rate-selected,.recruit-section,.party-boss-result){border-radius:14px;box-shadow:var(--lift)}
+
+.party-app .plan-choices{padding-bottom:20px;border-bottom:1px solid var(--line)}
+.party-app .plan-title{margin:20px 0 16px}
+.party-app .plan-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.party-app #partyBossPanel .plan-tools button{margin:0;min-height:38px;padding:8px 13px;font-size:13px;border-radius:9px;line-height:1.25}
+.party-app #partyBossPanel :is(.plan-edit-primary,[data-pb-edit]){background:#5355cd;color:white;border:1px solid transparent;font-weight:700}
+.party-app #partyBossPanel :is(.plan-edit-primary,[data-pb-edit]):hover{background:#4345b8}
+.party-app #partyBossPanel .plan-tools [data-pb-save].needs-save{background:var(--wash);color:var(--brand);border-color:var(--brand)}
+.party-app .plan-management-title{margin:22px 0 12px;padding-top:20px;border-top:1px solid var(--line);font-size:16px}
+@media(max-width:740px){
+ .party-app .plan-tools{width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+ .party-app #partyBossPanel .plan-tools button{padding:8px 3px;font-size:12px;min-width:0;white-space:normal}
+ .party-app .plan-choices{padding-bottom:14px}
+ .party-app .plan-title{margin:16px 0 12px;gap:12px}
+}
