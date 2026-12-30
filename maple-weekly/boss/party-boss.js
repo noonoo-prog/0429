@@ -509,7 +509,7 @@ function resolveFormation(slot,chars,ask){
   Object.keys(slot.multipliers||{}).forEach(function(k){multipliers[currentKey(k)]=slot.multipliers[k]});
   return Object.assign({},slot,{result:result,selected:(slot.selected||keys).map(currentKey),multipliers:multipliers});
 }
-function loadResultSlot(index){
+function loadResultSlot(index,openEditor){
   if(SAVING||BUILDING||COMPARING)return;
   index=Number(index);
   if(RATE_PENDING.size){notify("수정한 배율을 먼저 저장하거나 되돌려 주세요.");return}
@@ -561,6 +561,7 @@ function loadResultSlot(index){
   markDirty();
   persistLocalCache();
   viewedSlot=-1;
+  if(openEditor)EDIT_MODE=true;
   render();
   notify((index+1)+"번 슬롯을 불러왔어요. 상단 저장을 누르면 현재 공용 편성에도 반영됩니다.");
 }
@@ -1455,7 +1456,7 @@ function planOverview(chars){
     html+='</div>';
     var missingKeys=saved.result.flatMap(function(p){return p.memberKeys}).filter(function(k){return !lookup.has(k)});
     if(missingKeys.length)html+='<p class="plan-note">현재 미등록 · '+esc(missingKeys.map(function(k){return k.split("|")[1]}).join(", "))+' · 불러올 때 현재 캐릭터와 연결을 확인해 주세요.</p>';
-    if(!shared)html+='<p class="plan-note">슬롯 이름을 누르면 명단만 볼 수 있어요. 불러온 뒤 저장하면 공용 편성에 반영돼요.</p>';
+    if(!shared)html+='<p class="plan-note">불러와서 편집한 뒤 저장하면 공용 편성에 반영돼요. 원본 슬롯은 그대로 유지돼요.</p>';
   }
   if(!saved&&!RESULT.length&&!EDIT_MODE){
     var owners=new Map();
@@ -1485,6 +1486,25 @@ function wireOverview(panel){
       panel.querySelector('[data-plan-view="'+viewedSlot+'"]').focus({preventScroll:true});
     };
   });
+  var tools=overview.querySelector(".plan-tools");
+  var shell=panel.querySelector(".party-boss-shell");
+  if(tools&&shell.hidden){
+    var open=document.createElement("button");
+    open.type="button";
+    open.className="plan-edit-primary";
+    open.textContent="불러와서 편집";
+    open.disabled=SAVING||BUILDING||COMPARING;
+    open.onclick=function(){loadResultSlot(viewedSlot,true)};
+    tools.appendChild(open);
+  }else if(tools&&!EDIT_MODE){
+    var edit=shell.querySelector("[data-pb-edit]");
+    edit.classList.add("plan-edit-primary");
+    tools.append(shell.querySelector("[data-pb-save]"),edit);
+    var heading=document.createElement("h3");
+    heading.className="plan-management-title";
+    heading.textContent="공용 편성 관리";
+    shell.prepend(heading);
+  }
   var rates=overview.querySelector("[data-plan-rates]");
   if(rates)rates.onclick=function(){
     showPlanRates=!showPlanRates;
