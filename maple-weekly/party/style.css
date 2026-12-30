@@ -764,7 +764,7 @@ html[data-theme="dark"] .plan-overview{--ink:#c2dbff;--tint:#293950;--edge:#4258
 .plan-grid li+li{border-top:1px solid var(--line)}
 .plan-grid li b{font-size:16px;font-weight:800;color:color-mix(in srgb,var(--owner-accent,#637490) 79%,#101928);overflow-wrap:anywhere}
 html[data-theme="dark"] .plan-grid li b{color:color-mix(in srgb,var(--owner-accent,#8592a4) 61%,white)}
-.plan-grid [data-theme=guest]{--owner-accent:#8550de!important}
+
 .plan-grid.with-rates li,.plan-grid.with-rates header{justify-content:space-between}
 .plan-grid.with-rates header{padding:0 14px}
 .plan-grid.with-rates header strong{margin-left:auto}
@@ -834,3 +834,22 @@ html[data-theme="dark"] .plan-grid li b{color:color-mix(in srgb,var(--owner-acce
 @media (max-width: 740px) {
   .plan-title ~ .plan-grid { --roster-row: 31px; }
 }
+
+/* Party owner markers and legible roster text */
+.party-app .owner-themed[data-theme="ottok"]{--owner-accent:#ff7a00;--roster-text:#c45100;--roster-dark:#ffa348}
+.party-app .owner-themed[data-theme="tsujyo"]{--owner-accent:#ff5fa2;--roster-text:#cf176e;--roster-dark:#ff77c2}
+.party-app .owner-themed[data-theme="peacock"]{--owner-accent:#7b2943;--roster-text:#7b2943;--roster-dark:#e995a8}
+.party-app .owner-themed[data-theme="dream"]{--owner-accent:#39a52d;--roster-text:#287c16;--roster-dark:#88e466}
+.party-app .owner-themed[data-theme="sky"]{--owner-accent:#279aff;--roster-text:#006ac9;--roster-dark:#70bbff}
+.party-app .owner-themed[data-theme="ochre"]{--owner-accent:#be9314;--roster-text:#896700;--roster-dark:#e5cd56}
+.party-app .owner-themed[data-theme="teal"]{--owner-accent:#00af9b;--roster-text:#007970;--roster-dark:#42e5cd}
+.party-app .owner-themed[data-theme="violet"]{--owner-accent:#8951ed;--roster-text:#7431cf;--roster-dark:#bda0ff}
+.party-app .owner-themed[data-theme="guest"]{--owner-accent:#768699;--roster-text:#536579;--roster-dark:#acc0d6}
+.party-app .owner-themed[data-theme="default"]{--owner-accent:#777777;--roster-text:#595959;--roster-dark:#bbbbbb}
+html[data-theme="dark"] .party-app .owner-themed[data-theme]{--owner-accent:var(--roster-dark,#bbc9da)}
+.party-app .plan-grid li b{color:var(--roster-text,#536579)}
+html[data-theme="dark"] .party-app .plan-grid li b{color:var(--roster-dark,#bbc9da)}
+.party-app .plan-grid li{position:relative;padding-inline:9px}
+.party-app .plan-grid li::before{content:"";position:absolute;left:0;width:4px;height:15px;border-radius:3px;background:var(--owner-accent)}
+.party-app .plan-grid.with-rates li{padding-right:0}
+html[data-theme="dark"] .party-app .plan-grid li[data-theme="peacock"]::before{background:#7b2943;box-shadow:0 0 0 1px #e995a8}
