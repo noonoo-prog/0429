@@ -727,3 +727,89 @@ html[data-theme="dark"] .rate-selected .rate-editor-status.is-pending{color:#7dd
 #partyBossPanel [data-pb-rate-bar] button{padding:6px 10px;min-width:0;white-space:nowrap}
 /* Keep the viewport as the scroll container for the save bar. */
 body:has(#partyBossPanel:not([hidden]),#rateManagerPanel:not([hidden])){overflow-x:clip;overflow-y:visible}
+
+/* Party plan: view saved groups independently of the editor. */
+.party-app:has(#partyBossPanel:not([hidden])){padding-top:14px}
+.party-header:has([data-party-tab="plan"].active){display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 auto 14px;max-width:1180px}
+.party-header:has([data-party-tab="plan"].active) .party-intro{display:none}
+.party-header:has([data-party-tab="plan"].active) .workspace-actions{order:1;margin:0 0 0 auto;padding:0}
+.party-header:has([data-party-tab="plan"].active) .party-tabs{margin:0;padding:0;border:0}
+#partyBossPanel .party-boss-shell[hidden]{display:none!important}
+.plan-overview{--ink:#284779;--tint:#e3edfc;--edge:#cbdcf4;margin:0 0 16px}
+html[data-theme="dark"] .plan-overview{--ink:#c2dbff;--tint:#293950;--edge:#425875}
+.plan-overview button{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font-weight:750;font-size:13px;padding:7px 13px;cursor:pointer}
+.plan-overview button:hover,.plan-overview button:focus-visible{border-color:var(--ink)}
+.plan-bar,.plan-title,.plan-tools,.plan-grid header,.plan-grid li{display:flex;align-items:center}
+.plan-bar,.plan-title{justify-content:space-between;gap:10px}
+.plan-bar strong{font-size:16px}
+.plan-bar small{font-size:12px;color:var(--muted);margin-left:4px}
+.plan-bar button{padding:4px 0;background:none;border:none;font-size:13px;color:var(--ink);min-height:35px}
+.plan-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(244px,100%),1fr));gap:8px}
+.plan-choices button{text-align:left;display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;line-height:1.45;overflow-wrap:anywhere}
+.plan-choices b{color:var(--ink);font-size:12px;white-space:nowrap}
+.plan-choices button[aria-pressed=true],.plan-choice:has([aria-pressed=true]) [data-pb-slot-load]{color:white;background:#2959a5;border-color:#2959a5}
+.plan-choices button[aria-pressed=true] b{color:white}
+.plan-title{margin:22px 0 14px;flex-wrap:wrap}
+.plan-title h2{font-size:25px;line-height:1.25;letter-spacing:-.045em;margin:0;display:flex;align-items:center;gap:9px}
+.plan-title h2 span{font-size:13px;background:var(--tint);color:var(--ink);padding:5px 9px;border-radius:7px;letter-spacing:0}
+.plan-title p,.plan-note{font-size:13px;color:var(--muted);margin:6px 0 0}
+.plan-note{margin:12px 0;line-height:1.55;word-break:keep-all}
+.plan-tools{gap:7px}
+.plan-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:14px}
+.plan-grid article{background:var(--surface);border:1px solid var(--edge);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.plan-grid header{justify-content:center;background:var(--tint);color:var(--ink);height:40px;gap:10px;font-size:16px;line-height:1}
+.plan-grid header span{border-left:1px solid var(--edge);padding-left:10px;font-size:13px;font-weight:700}
+.plan-grid ul{list-style:none;padding:3px 16px;margin:0}
+.plan-grid li{justify-content:center;min-height:35px;gap:5px;font-variant-numeric:tabular-nums}
+.plan-grid li+li{border-top:1px solid var(--line)}
+.plan-grid li b{font-size:16px;font-weight:800;color:color-mix(in srgb,var(--owner-accent,#637490) 79%,#101928);overflow-wrap:anywhere}
+html[data-theme="dark"] .plan-grid li b{color:color-mix(in srgb,var(--owner-accent,#8592a4) 61%,white)}
+.plan-grid [data-theme=guest]{--owner-accent:#8550de!important}
+.plan-grid.with-rates li,.plan-grid.with-rates header{justify-content:space-between}
+.plan-grid.with-rates header{padding:0 14px}
+.plan-grid.with-rates header strong{margin-left:auto}
+.plan-grid li span{font-size:13px;font-weight:700}
+@media(max-width:960px){
+ .plan-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .plan-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:740px){
+ .party-header:has([data-party-tab="plan"].active) .workspace-actions{order:0}
+ .party-header:has([data-party-tab="plan"].active) .party-tabs{width:100%}
+ .plan-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .plan-grid ul{padding:2px 9px}
+ .plan-grid header{height:34px;font-size:15px;gap:7px}
+ .plan-grid li{min-height:31px}
+ .plan-grid li b{font-size:14px}
+ .plan-title{margin:14px 0 10px;gap:8px}
+ .plan-title h2{font-size:21px}
+ .plan-title p,.plan-note{font-size:12px}.plan-title p span{display:none}
+ .plan-choices{gap:6px}
+ .plan-choices button{padding:6px 10px;min-height:46px;font-size:13px;gap:0 6px}
+ .plan-choices b{font-size:11px}
+ .plan-tools{width:auto}
+ .plan-tools button{flex:1;min-height:42px;padding:6px;font-size:13px}
+ .plan-grid.with-rates li b,.plan-grid.with-rates header{font-size:13px}
+ .plan-grid.with-rates li span,.plan-grid.with-rates header span{font-size:11px}
+ .plan-grid.with-rates header{padding:0 8px;gap:5px}
+ .plan-grid.with-rates header span{padding-left:5px}
+}
+@media(max-width:370px){.plan-grid.with-rates{grid-template-columns:1fr}}
+
+.plan-choice{display:flex;min-width:0}
+.plan-choice [data-plan-view]{border-radius:10px 0 0 10px;flex:1;flex-direction:column;align-items:flex-start;justify-content:center}
+.plan-choice [data-pb-slot-load]{border-radius:0 10px 10px 0;border-left:0;padding:6px 10px;color:var(--ink);background:var(--tint);white-space:nowrap}
+.plan-choice:has([aria-pressed=true]) [data-pb-slot-load]{box-shadow:inset 1px 0 #ffffff50}
+.plan-choice [data-pb-slot-load]:hover{filter:brightness(.92)}
+.plan-choices>[data-plan-view]{justify-content:center}
+@media(max-width:740px){
+ .plan-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .plan-choice{flex-direction:column}
+ .plan-choice [data-plan-view]{border-radius:10px 10px 0 0;padding:5px 3px;align-items:center;text-align:center;font-size:12px;line-height:1.35;word-break:keep-all}
+ .plan-choice [data-pb-slot-load]{border:1px solid var(--line);border-radius:0 0 10px 10px;min-height:40px}
+ .plan-choice:has([aria-pressed=true]) [data-pb-slot-load]{border-color:#2959a5;box-shadow:inset 0 1px #ffffff50}
+ .plan-choices>[data-plan-view]{grid-column:1/-1;min-height:36px}
+ .plan-tools button{padding:6px 10px}
+}
+
+.plan-rebuild{font-size:13px;font-weight:750;background:#2959a5;color:white;border:none;border-radius:9px;padding:10px 14px;margin:6px 8px 6px 0}
