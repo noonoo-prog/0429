@@ -181,7 +181,8 @@ function ownerThemeFor(name){
     "꿈품은":"dream",
     "달하늘의별을":"sky",
     "띵스":"ochre",
-    "뱅욱아":"teal"
+    "뱅욱아":"teal",
+    "황광석":"violet"
   })[String(name||"").trim()]||"default";
 }
 function chooseCharacters(owners,guests,manuals){
