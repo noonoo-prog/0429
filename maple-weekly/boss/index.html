@@ -32,7 +32,7 @@
 .board-party-members .compact-member:not(:last-child):after{content:"·";margin-left:4px}
 .board-party-details-link{border:0;background:transparent;color:var(--muted);font:inherit;font-size:10px;text-decoration:underline;cursor:pointer;padding:3px}
 .board-party-more{color:var(--muted)}
-html[data-theme="dark"] .board-party-members [data-theme="peacock"],html[data-theme="dark"] #boardPartyDetails [data-theme="peacock"]{--owner-accent:#d27a98}
+
 #boardPartyDetails{width:min(420px,calc(100% - 32px));max-height:80vh;overflow:auto;border:1px solid var(--line-strong);border-radius:16px;background:var(--surface,#fff);color:var(--text,#222);padding:20px}
 #boardPartyDetails::backdrop{background:#0008}
 #boardPartyDetails h3{margin:0 0 16px}
@@ -263,6 +263,33 @@ body .board-party-total-rate{color:var(--muted);white-space:nowrap}
 .is-monthly .board-party-members,.is-monthly .board-party-summary{display:flex!important;flex-wrap:wrap!important;height:auto!important;max-height:none!important;white-space:normal!important;min-width:0;max-width:100%;row-gap:3px}
 .is-monthly .board-party-members .compact-member{max-width:100%;white-space:normal!important;overflow-wrap:anywhere}
 </style>
+
+<style id="board-owner-palette">
+body [data-theme="default"]{--owner-swatch:#778390;--owner-ink:#59616c;--owner-night:#bbc9da}
+body [data-theme="ottok"]{--owner-swatch:#ff6900;--owner-ink:#df5200;--owner-night:#ff9226}
+body [data-theme="tsujyo"]{--owner-swatch:#ff5fa2;--owner-ink:#cf176e;--owner-night:#ff77c2}
+body [data-theme="peacock"]{--owner-swatch:#7b2943;--owner-ink:#7b2943;--owner-night:#e995a8}
+body [data-theme="dream"]{--owner-swatch:#a1ee24;--owner-ink:#518000;--owner-night:#bcff58}
+body [data-theme="sky"]{--owner-swatch:#52d6ff;--owner-ink:#0078a6;--owner-night:#72e0ff}
+body [data-theme="ochre"]{--owner-swatch:#be9314;--owner-ink:#896700;--owner-night:#e5cd56}
+body [data-theme="teal"]{--owner-swatch:#192d79;--owner-ink:#192d79;--owner-night:#9aaeff}
+body [data-theme="violet"]{--owner-swatch:#ff2525;--owner-ink:#e31313;--owner-night:#ff7770}
+body :is(.owner-tab,.owner-themed)[data-theme]{
+ --owner-accent:var(--owner-ink,#59616c);
+ --owner-line:color-mix(in srgb,var(--owner-swatch,#778390) 42%,var(--surface,#fff));
+}
+html[data-theme="dark"] body :is(.owner-tab,.owner-themed)[data-theme]{
+ --owner-accent:var(--owner-night,#bbc9da);
+ --owner-line:color-mix(in srgb,var(--owner-accent) 42%,var(--surface,#222));
+}
+body .owner-tab{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+body .owner-tab::before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:var(--owner-swatch,#8893a2)}
+html body :is(.owner-tab.active,.char-tab.active,.picker-character.selected){
+ background:color-mix(in srgb,var(--owner-swatch,#8893a2) 16%,var(--surface,#fff));
+ border-color:var(--owner-swatch,#8893a2);color:var(--owner-accent)
+}
+html[data-theme="dark"] body .owner-tab::before{background:var(--owner-accent)}
+</style>
 </head>
 <body>
 <div class="app-shell">
@@ -366,7 +393,7 @@ body .board-party-total-rate{color:var(--muted);white-space:nowrap}
 
 <div class="toast" id="toast"></div>
 <noscript><div style="padding:24px;font-family:sans-serif">JavaScript를 켜야 보스 현황판을 사용할 수 있어요.</div></noscript>
-<script defer src="./app.js?v=owner-teal-v1"></script>
+<script defer src="./app.js?v=board-colors-1230"></script>
 <dialog id="manageDialog" aria-labelledby="manageTitle">
   <div class="manage-dialog-head">
     <div><h3 id="manageTitle">보스판 관리</h3><p id="manageOwnerLabel">보기 전용</p></div>
