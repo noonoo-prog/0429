@@ -961,3 +961,23 @@ html[data-theme=dark] .party-app .plan-overview{--ink:var(--brand);--tint:var(--
  .party-app .plan-choices{padding-bottom:14px}
  .party-app .plan-title{margin:16px 0 12px;gap:12px}
 }
+
+/* Shared difficulty badges and direct roster colors */
+.party-app .party-tier{display:inline-block;padding:3px 7px;border-radius:6px;font-weight:750}
+.party-app :is(.party-tier,select[data-direct-difficulty],select[data-pb-quick-difficulty])[data-difficulty]{background:var(--tier-bg,var(--surface));color:var(--tier-text,#fff);font-weight:750}
+.party-app [data-difficulty="이지"]{--tier-bg:#9ba3ab}
+.party-app [data-difficulty="노말"]{--tier-bg:#5e9fe9}
+.party-app [data-difficulty="하드"]{--tier-bg:#ff4e5b}
+.party-app [data-difficulty="카오스"]{--tier-bg:#111;--tier-text:#ffd64d}
+.party-app [data-difficulty="익스트림"]{--tier-bg:#111;--tier-text:#ff4052}
+.party-app [data-difficulty="데스티니"]{--tier-bg:#624294}
+.party-app [data-difficulty="챔피언"]{--tier-bg:#945f21}
+.party-app select[data-difficulty] option{background:var(--surface);color:var(--text)}
+.party-app :is(.direct-character-card,.direct-party-member).owner-themed{
+ --owner-color:var(--owner-accent);
+ background:color-mix(in srgb,var(--owner-color) 10%,var(--surface));
+ border-color:color-mix(in srgb,var(--owner-color) 22%,var(--surface));
+ border-inline-start-color:var(--owner-color)
+}
+.party-app :is(.direct-character-card b,.direct-party-member-name){color:var(--roster-text)}
+html[data-theme=dark] .party-app :is(.direct-character-card b,.direct-party-member-name){color:var(--roster-dark)}
