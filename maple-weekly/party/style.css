@@ -871,3 +871,78 @@ html:not([data-theme="dark"]) .party-app .plan-grid li:is([data-theme="dream"],[
 html[data-theme="dark"] .party-app .plan-grid li[data-theme="teal"]{background:color-mix(in srgb,#192d79 50%,var(--surface))}
 .party-app .plan-grid li.owner-themed[data-theme="ottok"]{background:color-mix(in srgb,#ff6900 19%,var(--surface))}
 html[data-theme="dark"] .party-app .plan-grid li.owner-themed[data-theme="ottok"]{background:color-mix(in srgb,#ff6900 14%,var(--surface))}
+
+/* Party workspace */
+:root body:has(.party-app){
+ --bg:#f6f7fb;--surface:#fff;--surface-soft:#f2f4fa;--line:#e3e6ef;--text:#1c2338;--muted:#657086;
+ --brand:#5355cd;--wash:#eeefff;--party-blue:#5355cd;--lift:0 3px 10px #24325a05,0 1px 2px #24325a06;
+ background:var(--bg);color:var(--text);
+}
+html[data-theme=dark] body:has(.party-app){
+ --bg:#131621;--surface:#1d2231;--surface-soft:#252b3d;--line:#31394d;--text:#eef0fa;--muted:#abb4cc;
+ --brand:#b3b3ff;--wash:#303254;--lift:none;
+}
+.party-app,.party-app :is(button,select,input){font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;letter-spacing:-.025em}
+.party-app .party-header{display:flex;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--line);margin:0 auto 18px;max-width:1180px}
+.party-app .party-header .party-intro{display:none}
+.party-app .party-header .workspace-actions{order:1;margin:0 0 0 auto;padding:0}
+.party-app .party-header .party-tabs{margin:0;padding:0;border:0;gap:24px}
+.party-app .party-tabs .party-tab{background:none;color:var(--muted);border:none;border-bottom:2px solid transparent;border-radius:0;padding:12px 2px;min-width:0;font-size:14px;font-weight:600}
+.party-app .party-tabs .party-tab.active{color:var(--brand);border-color:var(--brand);font-weight:750}
+.party-app .party-tab span{display:none}
+.party-app .party-tabs .party-tab:hover,.party-app .plan-bar button:hover{color:var(--brand)}
+.party-app .workspace-actions :is(a,button){background:none;border-color:transparent;color:var(--muted);font-weight:600}
+.party-app .plan-overview{--ink:var(--brand);--edge:var(--line);--tint:var(--wash)}
+.party-app .plan-bar strong{font-size:14px;font-weight:700}
+.party-app .plan-bar button,.party-app .plan-bar small{font-size:12px;font-weight:550;color:var(--muted)}
+.party-app .plan-bar{margin-bottom:4px}
+.party-app .plan-choices{gap:12px}
+.party-app .plan-choice,.party-app .plan-choices>button{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;align-items:center}
+.party-app .plan-choices button{font-weight:600;font-size:13px}
+.party-app .plan-choice button{background:none;border:none;color:var(--text);box-shadow:none}
+.party-app .plan-choices b{font-size:11px;color:var(--muted);font-weight:600}
+.party-app .plan-choice [data-pb-slot-load]{padding:6px 9px;margin:0 5px;min-height:32px;border-radius:8px;font-size:12px;background:var(--surface-soft);color:var(--muted)}
+.party-app .plan-choice:has([aria-pressed=true]),.party-app .plan-choices>button[aria-pressed=true]{background:var(--wash);border-color:var(--brand);color:var(--text)}
+.party-app .plan-choices [aria-pressed=true] b{color:var(--brand)}
+.party-app .plan-choice:has([aria-pressed=true]) [data-pb-slot-load],.party-app .plan-tools button[aria-pressed=true],.party-app .plan-rebuild{background:#5355cd;color:white;box-shadow:none}
+.party-app .plan-choice:hover{border-color:var(--brand)}
+.party-app button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.party-app .plan-title{margin:32px 0 18px}
+.party-app .plan-title h2{font-size:26px;font-weight:750}
+.party-app .plan-title h2 span{font-size:11px;border-radius:20px;padding:5px 10px;font-weight:700}
+.party-app .plan-title p,.party-app .plan-note{font-size:12px;font-weight:450}
+.party-app .plan-tools button{font-size:13px;font-weight:600;min-height:36px;padding:7px 14px}
+.party-app .plan-grid article{border-radius:16px;box-shadow:var(--lift)}
+.party-app .plan-grid header{background:none;justify-content:flex-start;color:var(--text);padding:0 16px;height:46px;font-size:15px;gap:8px}
+.party-app .plan-grid header span{border:0;padding:4px 7px;border-radius:20px;background:var(--surface-soft);color:var(--muted);font-size:11px;font-weight:600}
+.party-app .plan-grid header strong{color:var(--brand)}
+.party-app .plan-grid ul{padding:0 10px 10px}
+.party-app .plan-grid li.owner-themed{justify-content:flex-start;gap:8px;border-radius:8px;position:relative;isolation:isolate}
+.party-app .plan-grid li.owner-themed::before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:var(--owner-accent)}
+.party-app .plan-grid li.owner-themed::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--surface);opacity:.36;z-index:-1}
+.party-app .plan-grid li.owner-themed b{font-size:14px;font-weight:650;letter-spacing:-.02em}
+.party-app .plan-grid li span{margin-left:auto;font-weight:600;font-size:12px;color:var(--text)}
+.party-app .plan-grid footer{background:none!important;color:var(--muted)!important;padding:0 0 10px!important;font-size:12px!important}
+.party-app .plan-note{margin:16px 0}
+@media(max-width:740px){
+ .party-app .party-header .workspace-actions{order:0}
+ .party-app .party-header .party-tabs{width:100%;gap:6px}
+ .party-app .party-tabs .party-tab{padding:8px 0;font-size:13px}
+ .party-app .plan-choices{gap:6px}
+ .party-app .plan-choice button{width:100%;font-size:11px;padding:4px 0}
+ .party-app .plan-choice [data-pb-slot-load]{margin:3px 0 0;justify-content:center;padding:5px 0;font-size:11px}
+ .party-app .plan-title{margin:22px 0 12px}
+ .party-app .plan-title h2{font-size:20px}
+ .party-app .plan-grid header{height:38px;padding:0 9px;font-size:13px;gap:4px}
+ .party-app .plan-grid header span{padding:3px 5px;font-size:10px}
+ .party-app .plan-grid ul{padding:0 6px 6px}
+ .party-app .plan-grid li.owner-themed{gap:5px}
+ .party-app .plan-grid li.owner-themed b{font-size:13px}
+ .party-app .plan-grid.with-rates li.owner-themed b,.party-app .plan-grid li span{font-size:11px}
+ .party-app .plan-grid.with-rates li.owner-themed::before{display:none}
+}
+html body:has(.party-app){--accent:var(--brand)}
+html[data-theme=dark] .party-app .party-tabs .party-tab.active{background:transparent;border-color:var(--brand);color:var(--brand)}
+html[data-theme=dark] .party-app .plan-overview{--ink:var(--brand);--tint:var(--wash);--edge:var(--line)}
+.party-app .party-footer{max-width:1180px;margin-inline:auto}
+.party-app :is(.rate-pick-section,.rate-selected,.recruit-section,.party-boss-result){border-radius:14px;box-shadow:var(--lift)}
