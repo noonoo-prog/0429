@@ -1417,17 +1417,22 @@ function planOverview(chars){
       '<button type="button" data-pb-slot-load="'+x.i+'" aria-label="'+(x.i+1)+'번 슬롯 불러오기" '+(SAVING||BUILDING||COMPARING?'disabled':'')+'>불러오기</button></div>';
   });
   html+='<button type="button" data-plan-view="-1" aria-pressed="'+(active===-1)+'"><b>'+(DIRTY?'작업 중':'공용 편성')+'</b><span>'+esc(SETTINGS.boss)+'</span></button></div>';
+  var shared=active===-1&&!EDIT_MODE&&RESULT.length>0;
+  if(shared)saved={settings:SETTINGS,result:serializeResult(),savedAt:SHARED_UPDATED_AT};
   if(saved){
     var cfg=saved.settings;
+    var price=Number((BOSS_CRYSTAL_PRICES[cfg.boss]||{})[cfg.difficulty])||0;
     var count=saved.result.reduce(function(n,p){return n+p.memberKeys.length},0);
     var lookup=new Map(chars.map(function(c){return [c.key,c]}));
     (saved.guests||[]).forEach(function(g){lookup.set(guestKey(g),{theme:"guest",name:g.name,ownerName:g.owner||"용병"})});
+    if(shared)RESULT.forEach(function(p){p.members.forEach(function(c){lookup.set(c.key,c)})});
     function rate(key){
+      if(shared)return lookup.get(key).multiplier;
       if(!RATE_READY||!hasDifficultyRate(cfg.boss,cfg.difficulty,key))return null;
       return Number(DIFFICULTY_RATES[cfg.boss][cfg.difficulty][key]);
     }
     html+='<div class="plan-title"><div><h2>'+esc(cfg.boss)+' <span>'+esc(cfg.difficulty)+'</span></h2>'+
-      '<p>'+saved.result.length+'개 파티 · '+count+'명 <span> · '+esc(formatSlotTime(saved.savedAt))+' 저장</span></p></div>'+
+      '<p>'+saved.result.length+'개 파티 · '+count+'명 <span> · '+(shared&&(DIRTY||!saved.savedAt)?'작업 중':esc(formatSlotTime(saved.savedAt))+' 저장')+'</span></p></div>'+
       '<div class="plan-tools"><button type="button" data-plan-rates aria-pressed="'+showPlanRates+'">'+(showPlanRates?'배율 숨기기':'배율 보기')+'</button>'+
       '</div></div>';
     if(showPlanRates)html+='<div class="plan-note">현재 배율 · 목표 '+formatRate(cfg.targetRate)+' · 미등록 배율은 — 로 표시해요.</div>';
@@ -1442,12 +1447,14 @@ function planOverview(chars){
         html+='<li class="owner-themed" data-theme="'+esc(c.theme)+'" title="'+esc(c.ownerName)+'"><b>'+esc(c.name)+'</b>'+
           (showPlanRates?'<span>'+(values[i]===null?'—':formatRate(values[i]))+'</span>':'')+'</li>';
       });
-      html+='</ul></article>';
+      html+='</ul>';
+      if(showPlanRates&&price&&p.memberKeys.length)html+='<footer style="text-align:center;padding:6px;font-size:13px;color:var(--ink);background:var(--tint)">균등 몫 '+formatMeso(price/p.memberKeys.length)+'</footer>';
+      html+='</article>';
     });
     html+='</div>';
     var missingKeys=saved.result.flatMap(function(p){return p.memberKeys}).filter(function(k){return !lookup.has(k)});
     if(missingKeys.length)html+='<p class="plan-note">현재 미등록 · '+esc(missingKeys.map(function(k){return k.split("|")[1]}).join(", "))+' · 불러올 때 현재 캐릭터와 연결을 확인해 주세요.</p>';
-    html+='<p class="plan-note">슬롯 이름을 누르면 명단만 볼 수 있어요. 불러온 뒤 저장하면 공용 편성에 반영돼요.</p>';
+    if(!shared)html+='<p class="plan-note">슬롯 이름을 누르면 명단만 볼 수 있어요. 불러온 뒤 저장하면 공용 편성에 반영돼요.</p>';
   }
   if(!saved&&!RESULT.length&&!EDIT_MODE){
     var owners=new Map();
@@ -1512,14 +1519,15 @@ function renderNow(){
   if(!editing){MANUAL_PICK="";MANUAL_ADD="";MANUAL_DRAG=""}
   var selectedSet=new Set(SELECTED);
   var selected=chars.filter(function(c){return selectedSet.has(c.key)});
-  var html=document.getElementById("rateManagerPanel")?planOverview(chars):"";
+  var hasOverview=!!document.getElementById("rateManagerPanel");
+  var html=hasOverview?planOverview(chars):"";
   html+='<section class="party-boss-shell">';
   html+='<header class="party-boss-head">';
   html+='<div class="party-boss-heading '+(editing?'is-editing':'is-viewing')+'">';
   if(editing){
     html+='<span class="party-boss-kicker">파티 계획 · 편집</span><strong class="party-boss-edit-title">편성 설정</strong>';
   }else{
-    html+='<span class="party-boss-kicker">파티 계획</span><div class="party-boss-boss-title" data-difficulty="'+esc(SETTINGS.difficulty)+'"><strong>'+esc(SETTINGS.boss)+'</strong><span class="party-boss-difficulty-chip">'+esc(SETTINGS.difficulty)+'</span></div>';
+    if(!hasOverview||!RESULT.length)html+='<span class="party-boss-kicker">파티 계획</span><div class="party-boss-boss-title" data-difficulty="'+esc(SETTINGS.difficulty)+'"><strong>'+esc(SETTINGS.boss)+'</strong><span class="party-boss-difficulty-chip">'+esc(SETTINGS.difficulty)+'</span></div>';
   }
   if(!editing){
     html+='<details class="party-quick-boss" '+(QUICK_BOSS_OPEN?'open':'')+'><summary>보스 변경 ▾</summary><div class="party-quick-fields"><label>보스<select data-pb-quick-boss '+(SAVING?'disabled':'')+'>';
@@ -1672,37 +1680,39 @@ function renderNow(){
       var selectedMember=findResultMember(MANUAL_PICK);
       if(selectedMember)html+='<div class="party-boss-manual-pick"><span><b>'+esc(selectedMember.member.name)+'</b> 선택됨 · 대상 파티나 교환할 캐릭터를 골라 주세요.</span><button type="button" data-pb-cancel-pick="1">취소</button></div>';
     }
-    html+='<div class="party-boss-result-grid">';
-    RESULT.forEach(function(p){
-      html+='<article class="party-boss-party-card'+(MANUAL_PICK?" manual-target":"")+'" data-pb-drop-party="'+p.id+'">';
-      var partyMesoEach=crystalPrice()/Math.max(1,p.members.length);
-      html+='<header><div><span>'+p.id+'</span><b>'+p.id+'파티</b><small class="party-member-count">'+p.members.length+'명</small><em hidden></em></div><div class="party-boss-party-totals"><strong></strong><small>균등 몫 '+formatMeso(partyMesoEach)+'</small></div></header>';
-      if(MANUAL_PICK&&findResultMember(MANUAL_PICK).partyIndex!==RESULT.indexOf(p)){
-        html+='<div class="party-boss-drop-actions"><button type="button" data-pb-move-target="'+p.id+'">여기로 이동</button></div>';
-      }
-      if(MANUAL_ADD){
-        var addChar=unassigned.find(function(c){return c.key===MANUAL_ADD});
-        if(addChar){
-          var maxSize=SETTINGS.partySize==="any"?6:Math.max(2,Math.min(6,Number(SETTINGS.partySize)||3));
-          var canAdd=p.members.length<maxSize&&!partyHasOwner(p,ownerKey(addChar),-1);
-          html+='<div class="party-boss-drop-actions"><button type="button" data-pb-add-target="'+p.id+'" '+(!canAdd?'disabled title="같은 주인 또는 인원 제한"':'')+'>여기에 추가</button></div>';
+    if(editing||!hasOverview){
+      html+='<div class="party-boss-result-grid">';
+      RESULT.forEach(function(p){
+        html+='<article class="party-boss-party-card'+(MANUAL_PICK?" manual-target":"")+'" data-pb-drop-party="'+p.id+'">';
+        var partyMesoEach=crystalPrice()/Math.max(1,p.members.length);
+        html+='<header><div><span>'+p.id+'</span><b>'+p.id+'파티</b><small class="party-member-count">'+p.members.length+'명</small><em hidden></em></div><div class="party-boss-party-totals"><strong></strong><small>균등 몫 '+formatMeso(partyMesoEach)+'</small></div></header>';
+        if(MANUAL_PICK&&findResultMember(MANUAL_PICK).partyIndex!==RESULT.indexOf(p)){
+          html+='<div class="party-boss-drop-actions"><button type="button" data-pb-move-target="'+p.id+'">여기로 이동</button></div>';
         }
-      }
-      html+='<div class="party-boss-members">';
-      p.members.forEach(function(c){
-        var picked=MANUAL_PICK===c.key;
-        var other=MANUAL_PICK&&findResultMember(MANUAL_PICK).partyIndex!==RESULT.indexOf(p);
-        html+='<div class="party-boss-member owner-themed'+(picked?" manual-picked":"")+'" data-theme="'+c.theme+'" draggable="'+(editing?'true':'false')+'" data-pb-drag-member="'+esc(c.key)+'" data-pb-swap-drop="'+esc(c.key)+'" data-pb-member-party="'+p.id+'">';
-        html+='<span class="party-boss-member-dot"></span>';
-        html+='<div>'+(editing?'<button type="button" class="party-member-name" data-pb-member-action="'+esc(c.key)+'" data-pb-member-party="'+p.id+'" aria-pressed="'+picked+'">'+esc(c.name)+'</button>':'<b>'+esc(c.name)+'</b>')+(c.external?'<small>'+esc(c.ownerName)+'</small>':'')+'</div>';
-        html+=editing?rateField(c.key,c.name):'<strong>'+formatRate(c.multiplier)+'</strong>';
-        if(editing&&picked)html+='<button type="button" class="party-boss-member-action'+(picked?" selected":"")+(other?" swap":"")+'" data-pb-member-action="'+esc(c.key)+'" data-pb-member-party="'+p.id+'" aria-pressed="'+(picked?"true":"false")+'">'+(picked?"취소":(other?"교환":"이동"))+'</button>';
-        if(editing&&picked)html+='<button type="button" class="party-boss-member-remove" data-pb-remove-member="'+esc(c.key)+'" title="'+esc(c.name)+' 파티에서 빼기 (캐릭터 정보 유지)" aria-label="'+esc(c.name)+' 파티에서 빼기">빼기</button>';
-        html+='</div>';
+        if(MANUAL_ADD){
+          var addChar=unassigned.find(function(c){return c.key===MANUAL_ADD});
+          if(addChar){
+            var maxSize=SETTINGS.partySize==="any"?6:Math.max(2,Math.min(6,Number(SETTINGS.partySize)||3));
+            var canAdd=p.members.length<maxSize&&!partyHasOwner(p,ownerKey(addChar),-1);
+            html+='<div class="party-boss-drop-actions"><button type="button" data-pb-add-target="'+p.id+'" '+(!canAdd?'disabled title="같은 주인 또는 인원 제한"':'')+'>여기에 추가</button></div>';
+          }
+        }
+        html+='<div class="party-boss-members">';
+        p.members.forEach(function(c){
+          var picked=MANUAL_PICK===c.key;
+          var other=MANUAL_PICK&&findResultMember(MANUAL_PICK).partyIndex!==RESULT.indexOf(p);
+          html+='<div class="party-boss-member owner-themed'+(picked?" manual-picked":"")+'" data-theme="'+c.theme+'" draggable="'+(editing?'true':'false')+'" data-pb-drag-member="'+esc(c.key)+'" data-pb-swap-drop="'+esc(c.key)+'" data-pb-member-party="'+p.id+'">';
+          html+='<span class="party-boss-member-dot"></span>';
+          html+='<div>'+(editing?'<button type="button" class="party-member-name" data-pb-member-action="'+esc(c.key)+'" data-pb-member-party="'+p.id+'" aria-pressed="'+picked+'">'+esc(c.name)+'</button>':'<b>'+esc(c.name)+'</b>')+(c.external?'<small>'+esc(c.ownerName)+'</small>':'')+'</div>';
+          html+=editing?rateField(c.key,c.name):'<strong>'+formatRate(c.multiplier)+'</strong>';
+          if(editing&&picked)html+='<button type="button" class="party-boss-member-action'+(picked?" selected":"")+(other?" swap":"")+'" data-pb-member-action="'+esc(c.key)+'" data-pb-member-party="'+p.id+'" aria-pressed="'+(picked?"true":"false")+'">'+(picked?"취소":(other?"교환":"이동"))+'</button>';
+          if(editing&&picked)html+='<button type="button" class="party-boss-member-remove" data-pb-remove-member="'+esc(c.key)+'" title="'+esc(c.name)+' 파티에서 빼기 (캐릭터 정보 유지)" aria-label="'+esc(c.name)+' 파티에서 빼기">빼기</button>';
+          html+='</div>';
+        });
+        html+='</div>'+(editing?'<button type="button" class="party-create-recruit" data-pb-recruit="'+p.id+'">모집글 만들기</button>':'')+'</article>';
       });
-      html+='</div>'+(editing?'<button type="button" class="party-create-recruit" data-pb-recruit="'+p.id+'">모집글 만들기</button>':'')+'</article>';
-    });
-    html+='</div>';
+      html+='</div>';
+    }
     var mesoTotals=ownerMesoTotals();
     var mesoRows=(DATA.owners||[]).map(function(o){return mesoTotals[String(o.id)]}).filter(Boolean);
     var seenGuestOwners=new Set();
