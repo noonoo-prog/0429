@@ -53,24 +53,9 @@ function buildPeople(){
   people=all.filter(function(p){if(found.has(p.key))return false;found.add(p.key);return true});
 }
 function member(key){return people.find(function(p){return p.key===key})||{key:key,name:key.split("|").slice(-1)[0]||"알 수 없음",owner:"미등록",ownerKey:key}}
-var OWNER_PASTELS={
-  "오똑":"#F4D2B8",
-  "츠죠":"#F3C9DC",
-  "피콕":"#E8D6F2",
-  "꿈품은":"#D3E9D8",
-  "달하늘의별을":"#D2E7F5",
-  "띵스":"#F2E4BD",
-  "황광석":"#DCE5EE",
-  "뱅욱아":"#81E2D1",
-  "병캐":"#F4D8CE",
-  "외부":"#E4E2F5"
-};
-var FALLBACK_PASTELS=["#E8DDF5","#D9EAF3","#F5E2D2","#E2EEDB","#F6DCE7","#EDE5D3"];
-function ownerPastel(owner){
-  var name=String(owner||"외부");
-  if(OWNER_PASTELS[name])return OWNER_PASTELS[name];
-  var hash=0;for(var i=0;i<name.length;i++)hash=(hash*31+name.charCodeAt(i))|0;
-  return FALLBACK_PASTELS[Math.abs(hash)%FALLBACK_PASTELS.length];
+var DIRECT_THEMES=new Map([["오똑","ottok"],["츠죠","tsujyo"],["피콕","peacock"],["꿈품은","dream"],["달하늘의별을","sky"],["띵스","ochre"],["황광석","violet"],["뱅욱아","teal"]]);
+function directTheme(owner){
+  return DIRECT_THEMES.get(owner)||"guest";
 }
 function rateFor(boss,difficulty,key){
   var byBoss=DIFFICULTY_RATES[boss]&&DIFFICULTY_RATES[boss][difficulty];
@@ -134,13 +119,13 @@ function groupHtml(g){
   var html='<article class="direct-party-card direct-drop-party" data-r-card="'+esc(g.id)+'" data-r-drop-group="'+esc(g.id)+'">';
   html+='<header class="direct-party-card-head"><div class="direct-party-title"><strong>'+esc(g.name||"새 파티")+'</strong><span>'+members.length+'/'+(Number(g.capacity)||3)+'명</span></div>';
   html+='<div class="direct-party-total"><small>총 배율</small><b>'+formatRate(total)+'</b></div>';
-  html+='<div class="direct-party-boss">'+esc(selectedDifficulty)+' '+esc(selectedBoss)+'</div>';
+  html+='<div class="direct-party-boss"><span class="party-tier" data-difficulty="'+esc(selectedDifficulty)+'">'+esc(selectedDifficulty)+'</span> '+esc(selectedBoss)+'</div>';
   html+='<button type="button" class="recruit-small-btn direct-party-edit-toggle" data-r-action="toggle-edit" data-r-id="'+esc(g.id)+'">'+(editing?'편집 닫기':'편집')+'</button></header>';
   html+='<div class="direct-party-members">';
   if(members.length){
     members.forEach(function(key){
       var p=member(key),rate=rateFor(selectedBoss,selectedDifficulty,key).value;
-      html+='<div class="direct-party-member" style="--owner-color:'+ownerPastel(p.owner)+'"><span class="direct-party-member-name">'+esc(p.name)+'<small>'+esc(p.owner)+'</small></span><b>'+ (rate?formatRate(rate):'미입력') +'</b>';
+      html+='<div class="direct-party-member owner-themed" data-theme="'+directTheme(p.owner)+'"><span class="direct-party-member-name">'+esc(p.name)+'<small>'+esc(p.owner)+'</small></span><b>'+ (rate?formatRate(rate):'미입력') +'</b>';
       if(editing)html+='<button type="button" class="recruit-icon-btn" aria-label="'+esc(p.name)+' 제외" data-r-action="remove-member" data-r-id="'+esc(g.id)+'" data-r-key="'+esc(key)+'">×</button>';
       html+='</div>';
     });
@@ -152,7 +137,7 @@ function groupHtml(g){
     html+='<div class="recruit-block"><div class="recruit-line"><strong>보스와 난이도</strong><button type="button" class="recruit-small-btn" data-r-action="add-boss" data-r-id="'+esc(g.id)+'">+ 보스</button></div>';
     bosses.forEach(function(b,i){
       var choices=activeDifficulties(b.boss);if(choices.indexOf(b.difficulty)<0)choices.push(b.difficulty);
-      html+='<div class="recruit-boss-row"><select aria-label="보스 선택" data-r-edit="boss" data-r-id="'+esc(g.id)+'" data-r-i="'+i+'">'+options(bossOptions(b.boss),b.boss)+'</select><select aria-label="난이도" data-r-edit="difficulty" data-r-id="'+esc(g.id)+'" data-r-i="'+i+'">'+options(choices,b.difficulty)+'</select><span class="recruit-rate-limit direct-boss-total">합산 '+formatRate(members.reduce(function(sum,key){return sum+rateFor(b.boss,b.difficulty,key).value},0))+'</span><button type="button" class="recruit-icon-btn" aria-label="보스 삭제" data-r-action="remove-boss" data-r-id="'+esc(g.id)+'" data-r-i="'+i+'">×</button></div>';
+      html+='<div class="recruit-boss-row"><select aria-label="보스 선택" data-r-edit="boss" data-r-id="'+esc(g.id)+'" data-r-i="'+i+'">'+options(bossOptions(b.boss),b.boss)+'</select><select aria-label="난이도" data-r-edit="difficulty" data-difficulty="'+esc(b.difficulty)+'" data-r-id="'+esc(g.id)+'" data-r-i="'+i+'">'+options(choices,b.difficulty)+'</select><span class="recruit-rate-limit direct-boss-total">합산 '+formatRate(members.reduce(function(sum,key){return sum+rateFor(b.boss,b.difficulty,key).value},0))+'</span><button type="button" class="recruit-icon-btn" aria-label="보스 삭제" data-r-action="remove-boss" data-r-id="'+esc(g.id)+'" data-r-i="'+i+'">×</button></div>';
     });
     html+='</div><div class="recruit-join-row"><select aria-label="파티원 선택" data-r-member-select="'+esc(g.id)+'"><option value="">등록된 캐릭터 선택</option>';
     people.forEach(function(p){if(members.indexOf(p.key)<0)html+='<option value="'+esc(p.key)+'">'+esc(p.name)+' · '+esc(p.owner)+'</option>'});
@@ -173,12 +158,12 @@ function render(){
   var active=state.groups.filter(function(g){return g.status==="recruiting"}).length;
   var difficulties=activeDifficulties(selectedBoss);if(difficulties.indexOf(selectedDifficulty)<0)selectedDifficulty=defaultDifficulty(selectedBoss);
   var html='<div class="recruit-shell"><div class="recruit-heading"><div><strong>직접 편성</strong><p>보스와 난이도를 고르고 캐릭터를 파티 칸으로 끌어 놓으세요.</p></div><button class="recruit-primary" type="button" data-r-action="add-group">+ 파티 편성</button></div>';
-  html+='<div class="direct-boss-picker"><label>보스<select data-direct-boss="1">'+options(BOSSES,selectedBoss)+'</select></label><label>난이도<select data-direct-difficulty="1">'+options(difficulties,selectedDifficulty)+'</select></label></div>';
+  html+='<div class="direct-boss-picker"><label>보스<select data-direct-boss="1">'+options(BOSSES,selectedBoss)+'</select></label><label>난이도<select data-direct-difficulty="1" data-difficulty="'+esc(selectedDifficulty)+'">'+options(difficulties,selectedDifficulty)+'</select></label></div>';
   html+='<section class="direct-roster-panel"><div class="recruit-line"><strong>캐릭터 배율</strong><span class="recruit-muted">배율 카드를 파티로 드래그하세요</span></div><div class="direct-roster-grid">';
   people.forEach(function(p){
     var rate=rateFor(selectedBoss,selectedDifficulty,p.key).value;
     var assigned=state.groups.find(function(g){return (g.members||[]).indexOf(p.key)>=0});
-    html+='<button type="button" class="direct-character-card" style="--owner-color:'+ownerPastel(p.owner)+'" draggable="true" data-r-drag-key="'+esc(p.key)+'" data-r-drag-group="'+(assigned?esc(assigned.id):'')+'"><b>'+esc(p.name)+'</b><small>'+esc(p.owner)+'</small><strong>'+(rate?formatRate(rate):'미입력')+'</strong>'+(assigned?'<em>'+esc(assigned.name||'배정됨')+'</em>':'')+'</button>';
+    html+='<button type="button" class="direct-character-card owner-themed" data-theme="'+directTheme(p.owner)+'" draggable="true" data-r-drag-key="'+esc(p.key)+'" data-r-drag-group="'+(assigned?esc(assigned.id):'')+'"><b>'+esc(p.name)+'</b><small>'+esc(p.owner)+'</small><strong>'+(rate?formatRate(rate):'미입력')+'</strong>'+(assigned?'<em>'+esc(assigned.name||'배정됨')+'</em>':'')+'</button>';
   });
   html+='</div></section>';
   html+='<div class="recruit-toolbar"><div class="recruit-filters">';
