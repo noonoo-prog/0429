@@ -839,11 +839,11 @@ html[data-theme="dark"] .plan-grid li b{color:color-mix(in srgb,var(--owner-acce
 .party-app .owner-themed[data-theme="ottok"]{--owner-accent:#ff7a00;--roster-text:#c45100;--roster-dark:#ffa348}
 .party-app .owner-themed[data-theme="tsujyo"]{--owner-accent:#ff5fa2;--roster-text:#cf176e;--roster-dark:#ff77c2}
 .party-app .owner-themed[data-theme="peacock"]{--owner-accent:#7b2943;--roster-text:#7b2943;--roster-dark:#e995a8}
-.party-app .owner-themed[data-theme="dream"]{--owner-accent:#39a52d;--roster-text:#287c16;--roster-dark:#88e466}
-.party-app .owner-themed[data-theme="sky"]{--owner-accent:#279aff;--roster-text:#006ac9;--roster-dark:#70bbff}
+.party-app .owner-themed[data-theme="dream"]{--owner-accent:#a1ee24;--roster-text:#518000;--roster-dark:#bcff58}
+.party-app .owner-themed[data-theme="sky"]{--owner-accent:#52d6ff;--roster-text:#0078a6;--roster-dark:#72e0ff}
 .party-app .owner-themed[data-theme="ochre"]{--owner-accent:#be9314;--roster-text:#896700;--roster-dark:#e5cd56}
-.party-app .owner-themed[data-theme="teal"]{--owner-accent:#00af9b;--roster-text:#007970;--roster-dark:#42e5cd}
-.party-app .owner-themed[data-theme="violet"]{--owner-accent:#8951ed;--roster-text:#7431cf;--roster-dark:#bda0ff}
+.party-app .owner-themed[data-theme="teal"]{--owner-accent:#192d79;--roster-text:#192d79;--roster-dark:#9aaeff}
+.party-app .owner-themed[data-theme="violet"]{--owner-accent:#ff2525;--roster-text:#e31313;--roster-dark:#ff7770}
 .party-app .owner-themed[data-theme="guest"]{--owner-accent:#768699;--roster-text:#536579;--roster-dark:#acc0d6}
 .party-app .owner-themed[data-theme="default"]{--owner-accent:#777777;--roster-text:#595959;--roster-dark:#bbbbbb}
 html[data-theme="dark"] .party-app .owner-themed[data-theme]{--owner-accent:var(--roster-dark,#bbc9da)}
@@ -867,3 +867,5 @@ html:not([data-theme="dark"]) .party-app .plan-grid li[data-theme="peacock"] b{c
 html[data-theme="dark"] .party-app .plan-grid li.owner-themed{background:color-mix(in srgb,var(--owner-accent) 10%,var(--surface))}
 html[data-theme="dark"] .party-app .plan-grid li[data-theme="peacock"]{background:color-mix(in srgb,#7b2943 38%,var(--surface))}
 @media(max-width:740px){.party-app .plan-grid li.owner-themed{padding-inline:7px}}
+html:not([data-theme="dark"]) .party-app .plan-grid li:is([data-theme="dream"],[data-theme="sky"]){background:color-mix(in srgb,var(--owner-accent) 23%,var(--surface))}
+html[data-theme="dark"] .party-app .plan-grid li[data-theme="teal"]{background:color-mix(in srgb,#192d79 50%,var(--surface))}
