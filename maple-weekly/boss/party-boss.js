@@ -1433,7 +1433,7 @@ function planOverview(chars){
       if(!RATE_READY||!hasDifficultyRate(cfg.boss,cfg.difficulty,key))return null;
       return Number(DIFFICULTY_RATES[cfg.boss][cfg.difficulty][key]);
     }
-    html+='<div class="plan-title"><div><h2>'+esc(cfg.boss)+' <span>'+esc(cfg.difficulty)+'</span></h2>'+
+    html+='<div class="plan-title"><div><h2>'+esc(cfg.boss)+' <span class="party-tier" data-difficulty="'+esc(cfg.difficulty)+'">'+esc(cfg.difficulty)+'</span></h2>'+
       '<p>'+saved.result.length+'개 파티 · '+count+'명 <span> · '+(shared&&(DIRTY||!saved.savedAt)?'작업 중':esc(formatSlotTime(saved.savedAt))+' 저장')+'</span></p></div>'+
       '<div class="plan-tools"><button type="button" data-plan-rates aria-pressed="'+showPlanRates+'">'+(showPlanRates?'배율 숨기기':'배율 보기')+'</button>'+
       '</div></div>';
@@ -1553,7 +1553,7 @@ function renderNow(){
   if(!editing){
     html+='<details class="party-quick-boss" '+(QUICK_BOSS_OPEN?'open':'')+'><summary>보스 변경 ▾</summary><div class="party-quick-fields"><label>보스<select data-pb-quick-boss '+(SAVING?'disabled':'')+'>';
     VISIBLE_BOSSES.forEach(function(b){html+='<option '+(b===SETTINGS.boss?'selected':'')+'>'+esc(b)+'</option>'});
-    html+='</select></label><label>난이도<select data-pb-quick-difficulty '+(SAVING?'disabled':'')+'>';
+    html+='</select></label><label>난이도<select data-pb-quick-difficulty data-difficulty="'+esc(SETTINGS.difficulty)+'" '+(SAVING?'disabled':'')+'>';
     var quickDiffs=difficultyChoices(SETTINGS.boss);if(quickDiffs.indexOf(SETTINGS.difficulty)<0)quickDiffs.push(SETTINGS.difficulty);
     quickDiffs.forEach(function(d){html+='<option '+(d===SETTINGS.difficulty?'selected':'')+'>'+esc(d)+'</option>'});
     html+='</select></label></div></details>';
