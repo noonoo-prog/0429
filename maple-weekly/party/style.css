@@ -836,7 +836,7 @@ html[data-theme="dark"] .plan-grid li b{color:color-mix(in srgb,var(--owner-acce
 }
 
 /* Party owner markers and legible roster text */
-.party-app .owner-themed[data-theme="ottok"]{--owner-accent:#ff7a00;--roster-text:#c45100;--roster-dark:#ffa348}
+.party-app .owner-themed[data-theme="ottok"]{--owner-accent:#ff6900;--roster-text:#df5200;--roster-dark:#ff9226}
 .party-app .owner-themed[data-theme="tsujyo"]{--owner-accent:#ff5fa2;--roster-text:#cf176e;--roster-dark:#ff77c2}
 .party-app .owner-themed[data-theme="peacock"]{--owner-accent:#7b2943;--roster-text:#7b2943;--roster-dark:#e995a8}
 .party-app .owner-themed[data-theme="dream"]{--owner-accent:#a1ee24;--roster-text:#518000;--roster-dark:#bcff58}
@@ -869,3 +869,5 @@ html[data-theme="dark"] .party-app .plan-grid li[data-theme="peacock"]{backgroun
 @media(max-width:740px){.party-app .plan-grid li.owner-themed{padding-inline:7px}}
 html:not([data-theme="dark"]) .party-app .plan-grid li:is([data-theme="dream"],[data-theme="sky"]){background:color-mix(in srgb,var(--owner-accent) 23%,var(--surface))}
 html[data-theme="dark"] .party-app .plan-grid li[data-theme="teal"]{background:color-mix(in srgb,#192d79 50%,var(--surface))}
+.party-app .plan-grid li.owner-themed[data-theme="ottok"]{background:color-mix(in srgb,#ff6900 19%,var(--surface))}
+html[data-theme="dark"] .party-app .plan-grid li.owner-themed[data-theme="ottok"]{background:color-mix(in srgb,#ff6900 14%,var(--surface))}
