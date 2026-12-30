@@ -850,6 +850,20 @@ html[data-theme="dark"] .party-app .owner-themed[data-theme]{--owner-accent:var(
 .party-app .plan-grid li b{color:var(--roster-text,#536579)}
 html[data-theme="dark"] .party-app .plan-grid li b{color:var(--roster-dark,#bbc9da)}
 .party-app .plan-grid li{position:relative;padding-inline:9px}
-.party-app .plan-grid li::before{content:"";position:absolute;left:0;width:4px;height:15px;border-radius:3px;background:var(--owner-accent)}
 .party-app .plan-grid.with-rates li{padding-right:0}
-html[data-theme="dark"] .party-app .plan-grid li[data-theme="peacock"]::before{background:#7b2943;box-shadow:0 0 0 1px #e995a8}
+
+.party-app .plan-grid ul{padding:5px 6px}
+.party-app .plan-grid li.owner-themed{
+  margin-block:2px;
+  min-height:calc(var(--roster-row,35px) - 4px);
+  border:0;
+  border-radius:6px;
+  padding-inline:10px;
+  background:color-mix(in srgb,var(--owner-accent) 13%,var(--surface));
+}
+.party-app .plan-grid li[data-theme="peacock"]{--owner-accent:#7b2943}
+.party-app .plan-grid li b{color:color-mix(in srgb,var(--roster-text,#536579) 90%,black)}
+html:not([data-theme="dark"]) .party-app .plan-grid li[data-theme="peacock"] b{color:#7b2943}
+html[data-theme="dark"] .party-app .plan-grid li.owner-themed{background:color-mix(in srgb,var(--owner-accent) 10%,var(--surface))}
+html[data-theme="dark"] .party-app .plan-grid li[data-theme="peacock"]{background:color-mix(in srgb,#7b2943 38%,var(--surface))}
+@media(max-width:740px){.party-app .plan-grid li.owner-themed{padding-inline:7px}}
