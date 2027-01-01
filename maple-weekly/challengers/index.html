@@ -379,7 +379,7 @@ aside{display:contents}
 </details><details id="outfits"><summary>캐릭터 코디와 이미지</summary><div id="lookRepair" hidden><button id="retryLooks">주간 코디 다시 조회</button><div class="row"><button id="uploadStart"></button><button id="uploadEnd"></button></div><input type="file" id="weekImage" accept="image/png,image/webp" hidden></div><div class="person"><strong id="lookName0">오똑 · 콩똑</strong><small id="info0"></small><div class="row looks"><button id="look0">코디 갱신</button><button id="png0" disabled>캐릭터 저장</button></div><label for="file0">선택일 코디 직접 올리기</label><input type="file" id="file0" accept="image/png,image/webp"><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 선택일 올린 이미지 우선 사용</label><button id="reset0" hidden>선택일 이미지 삭제</button></div><div class="person"><strong>츠죠 · 츠탁</strong><small id="info1"></small><div class="row looks"><button id="look1">코디 갱신</button><button id="png1" disabled>캐릭터 저장</button></div><label for="file1">선택일 코디 직접 올리기</label><input type="file" id="file1" accept="image/png,image/webp"><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 선택일 올린 이미지 우선 사용</label><button id="reset1" hidden>선택일 이미지 삭제</button></div>
 <small>투명 PNG·WebP를 올리면 두 캐릭터의 크기와 위치를 자동으로 맞춰요. 코디를 갱신하면 게임 이미지로 돌아가요. 업로드한 코디는 선택한 날짜에만 저장돼요. 다른 날짜의 코디는 유지돼요.</small></details>
 <details><summary>장비·어빌리티 프리셋</summary><p>게임에서 보스용으로 쓰는 번호를 고르세요. 전날의 같은 번호와 비교해요.</p><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small><small>전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
-<details class="help"><summary>장비 옵션 계산 방법</summary><small id="compareHelp">테두리는 윗잠, 아래 띠는 에디 등급이에요. 윗잠과 에디의 주스탯%와 올스탯%를 합산해요. 성장표에서 엠블렘과 보조무기는 장비와 등급 변화만 간단히 보여줘요. 주간 장비에서 무기·보조무기·엠블렘이 바뀌면 왼쪽에 전날, 오른쪽에 선택일의 잠재옵션을 표시해요. 방무는 줄별로 구분하고, 보공과 직업별 공격력·마력은 윗잠과 에디를 합산해요. 고정 수치는 +로 표시해요.<br>도전자 장비는 다른 장비로 교체했을 때만 표시해요. 모자·상의·하의·신발·어깨·망토도 이때만 표시해요. 추옵은 주스탯 + 공·마 × 4 + 올스탯% × 10으로 환산해요.</small></details></details>
+<details class="help"><summary>장비 옵션 계산 방법</summary><small id="compareHelp">테두리는 윗잠, 아래 띠는 에디 등급이에요. 윗잠과 에디의 주스탯%와 올스탯%를 합산해요. 성장표에서 엠블렘과 보조무기는 장비와 등급 변화만 간단히 보여줘요. 주간 장비에서 무기·보조무기·엠블렘이 바뀌면 왼쪽에 전날, 오른쪽에 선택일의 잠재옵션을 표시해요. 방무는 줄별로 구분하고, 보공·뎀·직업별 공격력·마력은 각 잠재옵션에서 합산해요. 고정 수치는 +로 표시해요.<br>도전자 장비는 다른 장비로 교체했을 때만 표시해요. 모자·상의·하의·신발·어깨·망토도 이때만 표시해요. 추옵은 주스탯 + 공·마 × 4 + 올스탯% × 10으로 환산해요.</small></details></details>
 <details id="mesos"><summary>마감 기록 · 강화 메소 · 솔 에르다</summary><p id="noClose">기록을 먼저 조회하면 마감과 비용을 확인할 수 있어요.</p><div id="repair"><button id="xpFix" hidden></button><small>선택일의 경험치와 장비를 함께 불러와요. 다음 날 새벽 2시 전에는 예약할 수 있어요.</small></div>
 <button id="costRefresh" disabled>강화 메소만 다시 조회</button>
 <small>강화는 스타포스, 잠재는 잠재능력 재설정 비용이에요. 실패한 시도도 포함하고 구매비는 따로 합산해요.</small>
@@ -1404,7 +1404,7 @@ const family=s=>/^반지[1-4]$/.test(s)?'반지':/^펜던트[12]?$/.test(s)?'펜
 function gearOf(p){
  return (p?.gear||[]).map(g=>({...g,slot:({'어깨':'어깨장식','견장':'어깨장식','어깨 장식':'어깨장식','보조 무기':'보조무기','펜던트1':'펜던트','포켓아이템':'포켓 아이템','기계심장':'기계 심장','한벌옷':'상의','배지':'뱃지'}[g.slot]||g.slot)}))
 }
-const statLabels={str:'힘',dex:'덱스',int:'인트',luk:'럭',attack_power:'공',magic_power:'마',all_stat:'올스탯',boss_damage:'보공',damage:'데미지',max_hp:'HP',max_mp:'MP',armor:'방어',speed:'이속',jump:'점프',equipment_level_decrease:'착감'};
+const statLabels={str:'힘',dex:'덱스',int:'인트',luk:'럭',attack_power:'공',magic_power:'마',all_stat:'올스탯',boss_damage:'보공',damage:'뎀',max_hp:'HP',max_mp:'MP',armor:'방어',speed:'이속',jump:'점프',equipment_level_decrease:'착감'};
 function statDiff(old,now){
  if(!old||!now)return [];
  return Object.keys(statLabels).filter(k=>Number(old[k]||0)!==Number(now[k]||0))
@@ -1413,7 +1413,7 @@ function grade(g,p){
  const x=g?.bonus;if(!x)return '';
  const mage=/아크메이지|불독|비숍|마법사/.test(p?.job||'');
  const power=Number(x[mage?'magic_power':'attack_power']||0);
- if(g.slot==='무기')return [(power?(mage?'마':'공')+power:''),Number(x.boss_damage)?'보'+x.boss_damage:''].filter(Boolean).join(' ');
+ if(g.slot==='무기')return [(power?(mage?'마':'공')+power:''),Number(x.boss_damage)?'보공 '+x.boss_damage+'%':'',Number(x.damage)?'뎀 '+x.damage+'%':''].filter(Boolean).join(' · ');
  const v=Number(x[mage?'int':'dex']||0)+power*4+Number(x.all_stat||0)*10;
  return v?String(v):''
 }
@@ -1597,34 +1597,34 @@ const gradeColors={
 const weaponSlots=['무기','보조무기','엠블렘'];
 function weaponStats(item,job){
  const stat=/아크메이지|불독|비숍|마법사/.test(job||'')?'마력':'공격력';
- const lines=[...(item?.lines||[]),...(item?.extraLines||[])].filter(Boolean);
- if(!lines.length)return {stat,values:['—','—','—']};
- const ignore=[];let boss=0,percent=0,flat=0;
+ const lines=[...(item?.lines||[]),...(item?.extraLines||[])].filter(v=>String(v||'').trim()&&!/^(?:없음|미확인|—|-)$/.test(String(v).trim()));
+ if(!lines.length)return {stat,values:['—','—','—','—']};
+ const ignore=[];let boss=0,percent=0,flat=0,damage=0;
  for(const raw of lines){
-  const s=String(raw).replace(/\s+/g,'').replace(/：/g,':');
-  const m=s.match(/^(?:(?:몬스터)?방어율무시|방무):?\+?(\d+(?:\.\d+)?)%$/);
-  if(m){ignore.push(Number(m[1]));continue}
-  const b=s.match(/^(?:보스(?:몬스터)?공격시(?:데미지|대미지)(?:증가)?|보공):?\+?(\d+(?:\.\d+)?)%$/);
-  if(b){boss+=Number(b[1]);continue}
-  const p=s.match(/^(공격력|마력):?\+?(\d+(?:\.\d+)?)(%)?$/);
-  if(p&&p[1]===stat){if(p[3])percent+=Number(p[2]);else flat+=Number(p[2])}
+  const s=String(raw).normalize('NFKC').replace(/[\s\u200b-\u200d\ufeff]/g,'').replace(/：/g,':');
+  const p=s.match(/([+-]?\d+(?:\.\d+)?)(%)$/);
+  const amount=p?Number(p[1]):0;
+  if(p&&/^(?:(?:몬스터)?방어율무시|방무)(?:증가)?[:+]?[-+]?\d/.test(s)){ignore.push(amount);continue}
+  if(p&&/^(?:보스(?:몬스터)?(?:공격시)?(?:데미지|대미지|피해)(?:증가)?|보공)[:+]?[-+]?\d/.test(s)){boss+=amount;continue}
+  if(p&&/^(?:데미지|대미지|뎀)(?:증가)?[:+]?[-+]?\d/.test(s)){damage+=amount;continue}
+  const attack=s.match(/^(공격력|마력):?\+?(\d+(?:\.\d+)?)(%)?$/);
+  if(attack&&attack[1]===stat){if(attack[3])percent+=Number(attack[2]);else flat+=Number(attack[2])}
  }
  const pct=n=>Number(n.toFixed(2))+'%';
  const attack=[percent?pct(percent):'',flat?'+'+flat:''].filter(Boolean).join(' / ')||'0%';
- // Keep independent ignore-defense lines distinct, including duplicate values.
- return {stat,values:[ignore.sort((a,b)=>b-a).map(pct).join('·')||'0%',pct(boss),attack]}
+ return {stat,values:[ignore.sort((a,b)=>b-a).map(pct).join('·')||'0%',pct(boss),attack,pct(damage)]}
 }
 function weaponComparison(e,a,b){
  const prev=weaponStats(e.o,b?.job||a?.job),next=weaponStats(e.g,a?.job||b?.job);
- return ['방무','보공',prev.stat===next.stat?next.stat:'공/마'].map((key,j)=>({
+ return ['방무','보공',prev.stat===next.stat?next.stat:'공/마','뎀'].map((key,j)=>({
   key,left:prev.values[j],right:next.values[j],
   changed:prev.values[j]!==next.values[j]||j===2&&prev.stat!==next.stat
- }))
+ })).filter(row=>row.key!=='뎀'||[row.left,row.right].some(v=>v!=='—'&&v!=='0%'))
 }
 function weaponMini(e,x,y,a,b,w,color){
  const rows=weaponComparison(e,a,b);
  rows.forEach(({key,left,right,changed},j)=>{
-  const cy=y+42+30*j;
+  const cy=y+42+(rows.length>3?24:30)*j;
   const edge=(w-76)/2;
   txt(left,x+edge/2,cy,27,paper.muted,edge-3,'center',650);
   txt(key==='공격력'&&w<380?'공격':key,x+w/2,cy,24,paper.muted,72,'center',700);
@@ -1639,7 +1639,7 @@ function weaponRow(e,x,y,w,h,a,b,color){
  txt(e.slot,x+w*.035,y+header*.55,compact?29:38,paper.ink,w*.25,'left',840);
  txt(caption,x+w*.96,y+header*.55,compact?24:32,color,w*.66,'right',720);
  box(x+w*.035,y+header,w*.93,2,paper.rule,0);
- const cy=y+header+(h-header)/2,dy=(h-header)/3.65;
+ const cy=y+header+(h-header)/2,dy=(h-header)/(rows.length+.65);
  const left=x+w*.32,right=x+w*.68;
  for(const [item,px] of [[e.o,x+w*.127],[e.g,x+w*.873]]){
   if(!item)continue;
@@ -1653,7 +1653,7 @@ function weaponRow(e,x,y,w,h,a,b,color){
   if(item.stars)txt('★'+item.stars,px,cy+dy*1.22,Math.min(dy*.62,32),'#865000',size+12,'center')
  }
  rows.forEach(({key,left:l,right:r,changed},j)=>{
-  const py=cy+(j-1)*dy,sz=Math.min(compact?30:44,dy*.74);
+  const py=cy+(j-(rows.length-1)/2)*dy,sz=Math.min(compact?30:44,dy*.74);
   if(changed)box(x+w*.565,py-dy*.44,w*.23,dy*.88,'#f5f4f6',10);
   txt(l,left,py,sz,paper.muted,w*.225,'center',660);
   txt(compact&&key==='공격력'?'공격':key,x+w*.5,py,Math.min(sz*.82,34),paper.muted,w*.115,'center',720);
@@ -2671,11 +2671,12 @@ function weeklyOutfitImage(i,date){
  return manualSprite(date,i)?.im||week.outfits?.get(i+'|'+date)?.im||(date===day.value?sprites[i]?.im:null)||initialSprite(i,date).im
 }
 function weeklyWeaponValues(slot,lines,job,extra){
- const {stat,values:[ignore,boss,power]}=weaponStats({lines},job);
+ const {stat,values:[ignore,boss,power,damage]}=weaponStats({lines},job);
  const show=v=>v!=='—'&&v!=='0%';
  const values=[];
  if(show(ignore))values.push('방무 '+ignore);
  if(show(boss))values.push('보공 '+boss);
+ if(show(damage))values.push('뎀 '+damage);
  if(extra)values.push(...weeklyExtraValues(slot,lines,job));
  else if(show(power))values.push(stat+' '+power);
  return values
@@ -2795,6 +2796,7 @@ function weeklyInventory(r,until){
      if(c.measureText(next).width+(row.text?indent:0)<=width)row.value=next;
      else rows.push({text:'',value})
     }
+    if(label&&/레전|유니크|에픽|레어/.test(label)&&!(lines||[]).some(v=>String(v||'').trim()&&!/^(?:없음|미확인|—|-)$/.test(String(v).trim())))rows.push({text:'옵션 미조회'});
     return rows.filter(row=>row.text||row.value)
    }
    if(extra){
@@ -2899,7 +2901,7 @@ function dailyOptionRows(g,job){
  if(weaponSlots.includes(g.slot)){
   const rows=[];
   for(const [lines,rank,extra] of [[g.lines,g.pot,false],[g.extraLines,g.extra,true]]){
-   const values=weeklyWeaponValues(g.slot,lines,job,extra).map(v=>v.replace(/^방무 /,'방 ').replace(/^보공 /,'보 ').replace('공격력','공').replace('마력','마'));
+   const values=weeklyWeaponValues(g.slot,lines,job,extra).map(v=>v.replace('공격력','공').replace('마력','마'));
    if(values.length>2)rows.push([values.shift(),ink(rank)]);
    if(values.length)rows.push([values.join(' · '),ink(rank)]);
   }
