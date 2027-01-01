@@ -379,7 +379,7 @@ aside{display:contents}
 </details><details id="outfits"><summary>캐릭터 코디와 이미지</summary><div id="lookRepair" hidden><button id="retryLooks">주간 코디 다시 조회</button><div class="row"><button id="uploadStart"></button><button id="uploadEnd"></button></div><input type="file" id="weekImage" accept="image/png,image/webp" hidden></div><div class="person"><strong id="lookName0">오똑 · 콩똑</strong><small id="info0"></small><div class="row looks"><button id="look0">코디 갱신</button><button id="png0" disabled>캐릭터 저장</button></div><label for="file0">선택일 코디 직접 올리기</label><input type="file" id="file0" accept="image/png,image/webp"><label class="useUpload" id="toggle0" hidden><input type="checkbox" id="prefer0"> 선택일 올린 이미지 우선 사용</label><button id="reset0" hidden>선택일 이미지 삭제</button></div><div class="person"><strong>츠죠 · 츠탁</strong><small id="info1"></small><div class="row looks"><button id="look1">코디 갱신</button><button id="png1" disabled>캐릭터 저장</button></div><label for="file1">선택일 코디 직접 올리기</label><input type="file" id="file1" accept="image/png,image/webp"><label class="useUpload" id="toggle1" hidden><input type="checkbox" id="prefer1"> 선택일 올린 이미지 우선 사용</label><button id="reset1" hidden>선택일 이미지 삭제</button></div>
 <small>투명 PNG·WebP를 올리면 두 캐릭터의 크기와 위치를 자동으로 맞춰요. 코디를 갱신하면 게임 이미지로 돌아가요. 업로드한 코디는 선택한 날짜에만 저장돼요. 다른 날짜의 코디는 유지돼요.</small></details>
 <details><summary>장비·어빌리티 프리셋</summary><p>게임에서 보스용으로 쓰는 번호를 고르세요. 전날의 같은 번호와 비교해요.</p><div class="usage"><small>캐릭터</small><small>장비</small><small>어빌리티</small><strong style="color:#955405">오똑</strong><select id="pre0" aria-label="오똑 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre1" aria-label="오똑 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><strong style="color:#bb3066">츠죠</strong><select id="pre2" aria-label="츠죠 장비 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select><select id="pre3" aria-label="츠죠 어빌리티 프리셋"><option value="1">1번</option><option value="2" selected>2번</option><option value="3">3번</option></select></div><small id="savedPre">번호를 바꾸면 이 브라우저에 저장돼요.</small><small>전투력은 프리셋과 별개로 그날 조회한 최댓값이에요.</small>
-<details class="help"><summary>장비 옵션 계산 방법</summary><small id="compareHelp">테두리는 윗잠, 아래 띠는 에디 등급이에요. 윗잠과 에디의 주스탯%와 올스탯%를 합산해요. 성장표에서 엠블렘과 보조무기는 장비와 등급 변화만 간단히 보여줘요. 주간 장비에서 무기·보조무기·엠블렘이 바뀌면 왼쪽에 전날, 오른쪽에 선택일의 잠재옵션을 표시해요. 방무는 줄별로 구분하고, 보공·뎀·직업별 공격력·마력은 각 잠재옵션에서 합산해요. 고정 수치는 +로 표시해요.<br>도전자 장비는 다른 장비로 교체했을 때만 표시해요. 모자·상의·하의·신발·어깨·망토도 이때만 표시해요. 추옵은 주스탯 + 공·마 × 4 + 올스탯% × 10으로 환산해요.</small></details></details>
+<details class="help"><summary>장비 옵션 계산 방법</summary><small id="compareHelp">테두리는 윗잠, 아래 띠는 에디 등급이에요. 윗잠과 에디의 주스탯%와 올스탯%를 합산해요. 성장표에서 엠블렘과 보조무기는 장비와 등급 변화만 간단히 보여줘요. 주간 장비에서 무기·보조무기·엠블렘이 바뀌면 왼쪽에 전날, 오른쪽에 선택일의 잠재옵션을 표시해요. 방무는 줄별로 구분하고, 보공과 뎀은 서로 합치지 않고 각각 계산하며, 직업별 공격력·마력도 별도로 표시해요. 고정 수치는 +로 표시해요.<br>도전자 장비는 다른 장비로 교체했을 때만 표시해요. 모자·상의·하의·신발·어깨·망토도 이때만 표시해요. 추옵은 주스탯 + 공·마 × 4 + 올스탯% × 10으로 환산해요.</small></details></details>
 <details id="mesos"><summary>마감 기록 · 강화 메소 · 솔 에르다</summary><p id="noClose">기록을 먼저 조회하면 마감과 비용을 확인할 수 있어요.</p><div id="repair"><button id="xpFix" hidden></button><small>선택일의 경험치와 장비를 함께 불러와요. 다음 날 새벽 2시 전에는 예약할 수 있어요.</small></div>
 <button id="costRefresh" disabled>강화 메소만 다시 조회</button>
 <small>강화는 스타포스, 잠재는 잠재능력 재설정 비용이에요. 실패한 시도도 포함하고 구매비는 따로 합산해요.</small>
@@ -2681,6 +2681,13 @@ function weeklyWeaponValues(slot,lines,job,extra){
  else if(show(power))values.push(stat+' '+power);
  return values
 }
+// Boss damage and normal damage are independent categories. When both
+// appear in a potential grade, keep them on different display lines.
+function separateDamageRows(values){
+ const boss=values.some(v=>v.startsWith('보공 ')),damage=values.some(v=>v.startsWith('뎀 '));
+ if(!boss||!damage)return [values];
+ return [values.filter(v=>!v.startsWith('뎀 ')),values.filter(v=>v.startsWith('뎀 '))]
+}
 function weeklyExtraValues(slot,lines,job){
  const stat=potential({slot,lines},job);
  const flat={'공격력':0,'마력':0};
@@ -2791,11 +2798,15 @@ function weeklyInventory(r,until){
     type(600);
     const indent=label?c.measureText(label).width+12:0;
     type(700);
-    for(const value of weeklyWeaponValues(g.slot,lines,job,extra)){
-     const row=rows.at(-1),next=row.value?row.value+' · '+value:value;
-     if(c.measureText(next).width+(row.text?indent:0)<=width)row.value=next;
-     else rows.push({text:'',value})
-    }
+    const groups=separateDamageRows(weeklyWeaponValues(g.slot,lines,job,extra));
+    groups.forEach((group,j)=>{
+     if(j&&group.length)rows.push({text:''});
+     for(const value of group){
+      const row=rows.at(-1),next=row.value?row.value+' · '+value:value;
+      if(c.measureText(next).width+(row.text?indent:0)<=width)row.value=next;
+      else rows.push({text:'',value})
+     }
+    });
     if(label&&/레전|유니크|에픽|레어/.test(label)&&!(lines||[]).some(v=>String(v||'').trim()&&!/^(?:없음|미확인|—|-)$/.test(String(v).trim())))rows.push({text:'옵션 미조회'});
     return rows.filter(row=>row.text||row.value)
    }
@@ -2902,8 +2913,10 @@ function dailyOptionRows(g,job){
   const rows=[];
   for(const [lines,rank,extra] of [[g.lines,g.pot,false],[g.extraLines,g.extra,true]]){
    const values=weeklyWeaponValues(g.slot,lines,job,extra).map(v=>v.replace('공격력','공').replace('마력','마'));
-   if(values.length>2)rows.push([values.shift(),ink(rank)]);
-   if(values.length)rows.push([values.join(' · '),ink(rank)]);
+   for(const group of separateDamageRows(values)){
+    if(group.length>2)rows.push([group.shift(),ink(rank)]);
+    if(group.length)rows.push([group.join(' · '),ink(rank)]);
+   }
   }
   return rows
  }
